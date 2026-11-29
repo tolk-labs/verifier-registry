@@ -1,0 +1,59 @@
+{
+  "code_hash": "71ffff3232be76d27a192239110946543b11ef2ba014aaf44a6d317e202e9da0",
+  "source_bundle_hash": "809b7ac407bdeda883426612a770161ff17ba6e6e90c65afff533dd3c394b564",
+  "payment_tx_hash": "3a5942d147f4728f18de4f2954b1c0bf1bc8de6f364f538eb05ee04222363dda",
+  "verified_at": 1795988613,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.4",
+    "entrypoint": "contracts/jetton_dao/contracts/vote-keeper.func",
+    "params": {
+      "compiler_version": "0.4.4"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/jetton_dao/contracts/error-codes.func",
+      "content_hash": "342ac946f2b9f11723f42d9dcb109f695b8640646235d746a5a9763ee6bf3b4a",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/messages.func",
+      "content_hash": "f2e7fa06b3905cbd2772c9fd527435811ff650adf45ed28b52d1ef8016b1cecb",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/op-codes.func",
+      "content_hash": "9845529bf62131a5e286e785edf7af35313b652658483ea58ea64e427c9c8e82",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/stdlib.func",
+      "content_hash": "df761086af9229bfd1a5bac5e8f2f91a98ac4c842e037f531c2836f5229fcb14",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/types.func",
+      "content_hash": "4b196a8e1288eeaf8b29841c62da6203a973a5d5ad7885a4b5b6a8a108dc423d",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/vote-keeper.func",
+      "content_hash": "02fea8757e617ee8ef5789038da9507298ce181961d5e95dc1fd8f2753aa747c",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
