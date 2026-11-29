@@ -1,0 +1,25 @@
+{
+  "code_hash": "2ebed257fc3de4a4bb253b5470520eeacf55d8e4502aa826d15d7a6be4fa61fa",
+  "source_bundle_hash": "86e8d1ed9a5b3d437809a5dd0afbe1569b25b35714d636035c968f7fb40755e9",
+  "payment_tx_hash": "c8aed7ddd3ca26086aee9e91e1c8e0989c436062a97013e2152698faa2ec0227",
+  "verified_at": 1795925388,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "main.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "imports/constants.fc",
+      "content_hash": "8747b8d818b063a67e310e85811c1929783862a474d332f45e181a362b8606df"
+    },
+    {
+      "path": "main.fc",
+      "content_hash": "fc20d910a9ec89519d2e0d6092984d1310837a3d08327522b591d69d14aa5c7f"
+    }
+  ]
+}
