@@ -1,0 +1,3 @@
+#include "../../contracts/auto/dao-vote-keeper-code.func";
+#include "../../contracts/dao_params.func";
+#include "../../contracts/jetton_dao/contracts/jetton-wallet.func";

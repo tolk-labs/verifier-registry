@@ -1,0 +1,108 @@
+{
+  "code_hash": "12bebb0dc8e202b7e26f721e2547e16bb9ebaec934f657d19f22e76d62bec878",
+  "source_bundle_hash": "155fd9dee3982ca7e4fa9cbc7c241da8e336a865f93cbf4f80e2baebf2a4d09e",
+  "payment_tx_hash": "159984eb3c2c5ef383090cf3b26b303fb37176860d4cc334e95b8adfcd3d1957",
+  "verified_at": 1795985984,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.4",
+    "entrypoint": "wrappers/entrypoints/dao-jetton-wallet.func",
+    "params": {
+      "compiler_version": "0.4.4"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/auto/dao-vote-keeper-code.func",
+      "content_hash": "4c757255b820d6372878632d1373bf31ec79a01d229258a845bbbab99f27188f",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/dao_params.func",
+      "content_hash": "667c5bd03f7835906ce6a345eb8f50e8286eed810b72629a69cdcf3065d35728",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/dao-utils.func",
+      "content_hash": "2865902cc884b309b1eab2dff83902fb664d7e512c47f921b3cb8fb5d57566be",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/error-codes.func",
+      "content_hash": "342ac946f2b9f11723f42d9dcb109f695b8640646235d746a5a9763ee6bf3b4a",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/jetton-utils.func",
+      "content_hash": "dc25cce8bdcd8328328676ecd1684d95bed8292a53ae632b2c6a8e06c045c1d7",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/jetton-wallet-auth.func",
+      "content_hash": "1cd92bf1ad07b461910b616cb76b6a80e05dbc4f38a8176a0845cb7d9e950797",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/jetton-wallet.func",
+      "content_hash": "41a741ea76ffa5642f7805bb29485f547c2f016b2945dcbb3e17981193ed62a4",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/messages.func",
+      "content_hash": "f2e7fa06b3905cbd2772c9fd527435811ff650adf45ed28b52d1ef8016b1cecb",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/op-codes.func",
+      "content_hash": "9845529bf62131a5e286e785edf7af35313b652658483ea58ea64e427c9c8e82",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/params.func",
+      "content_hash": "10338213cba20a89c56480599803693b933d06bdcb628110cf7d8b6ac8ae44be",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/stdlib.func",
+      "content_hash": "df761086af9229bfd1a5bac5e8f2f91a98ac4c842e037f531c2836f5229fcb14",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/jetton_dao/contracts/types.func",
+      "content_hash": "4b196a8e1288eeaf8b29841c62da6203a973a5d5ad7885a4b5b6a8a108dc423d",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "wrappers/entrypoints/dao-jetton-wallet.func",
+      "content_hash": "b54de09accc9e7694cd746d8a3977a78ff12062fb26333bd48ecc87b4639113d",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
