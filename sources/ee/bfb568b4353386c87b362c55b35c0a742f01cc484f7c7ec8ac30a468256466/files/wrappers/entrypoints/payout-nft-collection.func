@@ -1,3 +1,0 @@
-#include "../../contracts/versioning.func";
-#include "../../contracts/auto/payout-nft-item-code.func";
-#include "../../contracts/payout_nft/nft-collection.func";
