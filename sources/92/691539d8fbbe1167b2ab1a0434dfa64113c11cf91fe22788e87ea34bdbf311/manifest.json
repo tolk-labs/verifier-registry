@@ -1,0 +1,108 @@
+{
+  "code_hash": "92691539d8fbbe1167b2ab1a0434dfa64113c11cf91fe22788e87ea34bdbf311",
+  "source_bundle_hash": "90350476da1e56f0095912e3cc37b5dcdd63f1799ac4e90db64f737550310bc2",
+  "payment_tx_hash": "b388e87472c234c02f64d04ae6011229dca38c0854c2fe6af458b2947e28f9e0",
+  "verified_at": 1795985969,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.4",
+    "entrypoint": "contracts/versioning.func",
+    "params": {
+      "compiler_version": "0.4.4"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/asserts.func",
+      "content_hash": "0395d263e899185d204eb6854c6d835bf1c8f2750ddcb4c74918948c4e6f727e",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/auto/git-hash.func",
+      "content_hash": "4bd1863ce4a8a9902dfa104cc0347568b8cb409da4c9527dba72180608153349",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/controller.func",
+      "content_hash": "5f60a18493f820fd70e009c214ae601464484d93329c1d69e17983c8a5fc3f39",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/errors.func",
+      "content_hash": "75d5a8f911cb02aa0e2f5bb1a517d80fbb1fc958912c6d5d66e564c1bf1b8a78",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/governor_requests.func",
+      "content_hash": "6238823e36e980c606d3d0ce7c75d5a4ec6236d2e30b4094b13788b56336f38d",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/halter_requests.func",
+      "content_hash": "f411ffe1aed60af10ce174a252b4704a7a2fe22dbf281845a841309d8174b2c2",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/messages.func",
+      "content_hash": "14295b6b05ef03d3fad61560fc50e5d670085217851fc1b3d9d16e5e02214714",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/network_config_utils.func",
+      "content_hash": "c476a005f959f703bff22f73ca1a54ac043289cb548948e9962f354d39b00ccf",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/op-codes.func",
+      "content_hash": "7f82de25153f63d06d27d4a18ed7a46fca82a24d4aa59525a5772e5af7f54d0a",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/stdlib.func",
+      "content_hash": "d62943037897c50b5093e990555fecb7bae115be761948ea0f95f3f74f17d459",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/sudoer_requests.func",
+      "content_hash": "7c431888ba283b72b41447c3c01c6f26848ae5749589eeb14cc44e3271e877f4",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/types.func",
+      "content_hash": "162668c4647bc758c2d00c9b2698dd95dffea34e6dc468ff5302da9d02e657fc",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/versioning.func",
+      "content_hash": "868a9a9fd06b0ab81241192c33d3bcb0ab09a1fee69ce8356b39c8e4dd595842",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
