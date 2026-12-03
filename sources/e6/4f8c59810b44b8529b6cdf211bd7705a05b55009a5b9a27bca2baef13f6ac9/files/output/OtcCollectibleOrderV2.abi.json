@@ -1,0 +1,656 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "OtcCollectibleOrderV2",
+  "author": "GroypFi",
+  "version": "2.0.0",
+  "description": "GroypFi Telegram collectible OTC: one isolated TEP-62 item escrow, fixed GRAM price, receipt-settled",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InitCollectibleOrder"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleOrderRequest"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftOwnershipAssigned"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "ForwardPayloadRemainder"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PayloadInline"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PayloadInRef"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 18
+    },
+    {
+      "kind": "union",
+      "variants": [
+        {
+          "variant_ty_idx": 19,
+          "prefix_num": 0,
+          "prefix_len": 1,
+          "stack_type_id": 134,
+          "stack_width": 1
+        },
+        {
+          "variant_ty_idx": 20,
+          "prefix_num": 1,
+          "prefix_len": 1,
+          "stack_type_id": 135,
+          "stack_width": 1
+        }
+      ],
+      "stack_width": 2
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftExcesses"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FillCollectibleOrder"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CancelCollectibleOrder"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SweepCollectible"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ProbeCollectibleV2"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleOrderStorage"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleOrderTerms"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 30
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 31
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleOrderLive"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 33
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 34
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftTransfer"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleOrderDataReply"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectibleFillQuoteReply"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "alias",
+      "name": "ForwardPayloadRemainder",
+      "ty_idx": 17,
+      "target_ty_idx": 18
+    },
+    {
+      "kind": "struct",
+      "name": "PayloadInline",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PayloadInRef",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 21
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleOrderRequest",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "nftItem",
+          "ty_idx": 7
+        },
+        {
+          "name": "totalPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "privateTaker",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "InitCollectibleOrder",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1330925106,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "feeWallet",
+          "ty_idx": 7
+        },
+        {
+          "name": "request",
+          "ty_idx": 15
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FillCollectibleOrder",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1330925107,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CancelCollectibleOrder",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 1330925108,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SweepCollectible",
+      "ty_idx": 26,
+      "prefix": {
+        "prefix_num": 1330925109,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "nftItem",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftTransfer",
+      "ty_idx": 36,
+      "prefix": {
+        "prefix_num": 1607220500,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "newOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 14
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 37
+        },
+        {
+          "name": "forwardTonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 17,
+          "client_ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftOwnershipAssigned",
+      "ty_idx": 16,
+      "prefix": {
+        "prefix_num": 85167505,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "previousOwner",
+          "ty_idx": 14
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 17,
+          "client_ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftExcesses",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleOrderTerms",
+      "ty_idx": 30,
+      "fields": [
+        {
+          "name": "nftItem",
+          "ty_idx": 7
+        },
+        {
+          "name": "feeWallet",
+          "ty_idx": 7
+        },
+        {
+          "name": "totalPrice",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleOrderLive",
+      "ty_idx": 33,
+      "fields": [
+        {
+          "name": "privateTaker",
+          "ty_idx": 14
+        },
+        {
+          "name": "pendingBuyer",
+          "ty_idx": 14
+        },
+        {
+          "name": "pendingQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "pendingReserve",
+          "ty_idx": 6
+        },
+        {
+          "name": "completedBuyer",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleOrderStorage",
+      "ty_idx": 28,
+      "fields": [
+        {
+          "name": "status",
+          "ty_idx": 29
+        },
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "maker",
+          "ty_idx": 7
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 11
+        },
+        {
+          "name": "terms",
+          "ty_idx": 32
+        },
+        {
+          "name": "live",
+          "ty_idx": 35
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleOrderDataReply",
+      "ty_idx": 38,
+      "fields": [
+        {
+          "name": "status",
+          "ty_idx": 29
+        },
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "maker",
+          "ty_idx": 7
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 11
+        },
+        {
+          "name": "nftItem",
+          "ty_idx": 14
+        },
+        {
+          "name": "feeWallet",
+          "ty_idx": 14
+        },
+        {
+          "name": "totalPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "privateTaker",
+          "ty_idx": 14
+        },
+        {
+          "name": "pendingBuyer",
+          "ty_idx": 14
+        },
+        {
+          "name": "pendingQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "pendingReserve",
+          "ty_idx": 6
+        },
+        {
+          "name": "completedBuyer",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectibleFillQuoteReply",
+      "ty_idx": 39,
+      "fields": [
+        {
+          "name": "cost",
+          "ty_idx": 6
+        },
+        {
+          "name": "takerFee",
+          "ty_idx": 6
+        },
+        {
+          "name": "makerFee",
+          "ty_idx": 6
+        },
+        {
+          "name": "takerPays",
+          "ty_idx": 6
+        },
+        {
+          "name": "makerGets",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ProbeCollectibleV2",
+      "ty_idx": 27,
+      "prefix": {
+        "prefix_num": 1330927154,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 28
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 16
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 25
+    },
+    {
+      "body_ty_idx": 26
+    },
+    {
+      "body_ty_idx": 27
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 36
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 94550,
+      "name": "get_collectible_order_data",
+      "parameters": [],
+      "return_ty_idx": 38
+    },
+    {
+      "tvm_method_id": 113866,
+      "name": "get_collectible_fill_quote",
+      "parameters": [],
+      "return_ty_idx": 39
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.NotFactory",
+      "err_code": 451
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.NotMaker",
+      "err_code": 452
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.NotItem",
+      "err_code": 454
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.WrongStatus",
+      "err_code": 455
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.NotPrivateTaker",
+      "err_code": 456
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.NotEnoughValue",
+      "err_code": 457
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.WrongWorkchain",
+      "err_code": 461
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.BadReceipt",
+      "err_code": 463
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.BadDeposit",
+      "err_code": 464
+    },
+    {
+      "kind": "enum_member",
+      "name": "OtcCollectibleErrors.UnknownOp",
+      "err_code": 65534
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
