@@ -1,0 +1,660 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultConfig"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Pools"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Accounting"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "tuple"
+    },
+    {
+      "kind": "unknown"
+    },
+    {
+      "kind": "arrayOf",
+      "inner_ty_idx": 16
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 15
+    },
+    {
+      "kind": "addressAny"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 19
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Funds"
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "KeeperFlow"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "alias",
+      "name": "tuple",
+      "ty_idx": 15,
+      "target_ty_idx": 17,
+      "description": "`tuple` represents a TVM tuple. Essentially, it's \"an array of unknown elements\".\nReading an individual element results in `unknown`, cast it to perform some actions:\n```\n// wrong:\nvar elem = someTuple.get(0);    // unknown\nreturn elem + 123;              // error, can not apply `+`\n\n// correct:\nvar elem = someTuple.get(0) as int;\nreturn elem + 123;\n```"
+    },
+    {
+      "kind": "struct",
+      "name": "Funds",
+      "ty_idx": 21,
+      "fields": [
+        {
+          "name": "buyback",
+          "ty_idx": 2
+        },
+        {
+          "name": "liquidity",
+          "ty_idx": 2
+        },
+        {
+          "name": "community",
+          "ty_idx": 2
+        },
+        {
+          "name": "fees",
+          "ty_idx": 2
+        },
+        {
+          "name": "company",
+          "ty_idx": 2
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultConfig",
+      "ty_idx": 12,
+      "fields": [
+        {
+          "name": "gasPerLevel",
+          "ty_idx": 6
+        },
+        {
+          "name": "gasBase",
+          "ty_idx": 6
+        },
+        {
+          "name": "publicStart",
+          "ty_idx": 9
+        },
+        {
+          "name": "paused",
+          "ty_idx": 5
+        },
+        {
+          "name": "fee",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Pools",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "buyback",
+          "ty_idx": 6
+        },
+        {
+          "name": "liquidity",
+          "ty_idx": 6
+        },
+        {
+          "name": "community",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Accounting",
+      "ty_idx": 14,
+      "fields": [
+        {
+          "name": "liabilities",
+          "ty_idx": 6
+        },
+        {
+          "name": "refundsOwed",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "KeeperFlow",
+      "ty_idx": 24,
+      "fields": [
+        {
+          "name": "ceiling",
+          "ty_idx": 6
+        },
+        {
+          "name": "reported",
+          "ty_idx": 6
+        },
+        {
+          "name": "sentSince",
+          "ty_idx": 6
+        },
+        {
+          "name": "reportAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "toKeeper",
+          "ty_idx": 6
+        }
+      ]
+    }
+  ],
+  "storage": {},
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 65802,
+      "name": "memberAddress",
+      "parameters": [
+        {
+          "name": "id",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 2
+    },
+    {
+      "tvm_method_id": 103423,
+      "name": "settings",
+      "parameters": [],
+      "return_ty_idx": 12
+    },
+    {
+      "tvm_method_id": 108380,
+      "name": "poolBalances",
+      "parameters": [],
+      "return_ty_idx": 13
+    },
+    {
+      "tvm_method_id": 124158,
+      "name": "accounting",
+      "parameters": [],
+      "return_ty_idx": 14
+    },
+    {
+      "tvm_method_id": 100977,
+      "name": "feeBalance",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 77274,
+      "name": "payment",
+      "parameters": [
+        {
+          "name": "id",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 88280,
+      "name": "stuckRefund",
+      "parameters": [
+        {
+          "name": "a",
+          "ty_idx": 2
+        }
+      ],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 91475,
+      "name": "walletChange",
+      "parameters": [
+        {
+          "name": "id",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 86329,
+      "name": "isImportOpen",
+      "parameters": [],
+      "return_ty_idx": 5
+    },
+    {
+      "tvm_method_id": 127536,
+      "name": "registrarAddress",
+      "parameters": [],
+      "return_ty_idx": 20
+    },
+    {
+      "tvm_method_id": 130035,
+      "name": "ourJettonWallet",
+      "parameters": [],
+      "return_ty_idx": 20
+    },
+    {
+      "tvm_method_id": 106128,
+      "name": "nextRefund",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 86190,
+      "name": "levelPrice",
+      "parameters": [
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 88373,
+      "name": "treasuryAddress",
+      "parameters": [],
+      "return_ty_idx": 2
+    },
+    {
+      "tvm_method_id": 74521,
+      "name": "funds",
+      "parameters": [],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 125626,
+      "name": "pendingFundChange",
+      "parameters": [
+        {
+          "name": "fund",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 107659,
+      "name": "pendingUpgrade",
+      "parameters": [
+        {
+          "name": "target",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 107943,
+      "name": "memberCodeInfo",
+      "parameters": [],
+      "return_ty_idx": 22
+    },
+    {
+      "tvm_method_id": 114868,
+      "name": "uplineChange",
+      "parameters": [
+        {
+          "name": "userId",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 87419,
+      "name": "uplineBusy",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 100492,
+      "name": "companyPool",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 85411,
+      "name": "fundBook",
+      "parameters": [
+        {
+          "name": "fund",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 23
+    },
+    {
+      "tvm_method_id": 83229,
+      "name": "owner",
+      "parameters": [],
+      "return_ty_idx": 2
+    },
+    {
+      "tvm_method_id": 83454,
+      "name": "registrationTon",
+      "parameters": [
+        {
+          "name": "levels",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 73267,
+      "name": "nextUserId",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 130710,
+      "name": "walletRecordAddress",
+      "parameters": [
+        {
+          "name": "wallet",
+          "ty_idx": 2
+        }
+      ],
+      "return_ty_idx": 2
+    },
+    {
+      "tvm_method_id": 100714,
+      "name": "keeperFlow",
+      "parameters": [],
+      "return_ty_idx": 24
+    },
+    {
+      "tvm_method_id": 90566,
+      "name": "gasReturned",
+      "parameters": [],
+      "return_ty_idx": 1
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_NULL",
+      "err_code": 128
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_INVALID_MSG",
+      "err_code": 130
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ACCESS_DENIED",
+      "err_code": 132
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_REQUEST",
+      "err_code": 2522
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_AUTH",
+      "err_code": 7604
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_TO_TREASURY",
+      "err_code": 12529
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_EXCEEDS_FEES",
+      "err_code": 14277
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_FEE_RANGE",
+      "err_code": 16679
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_EXCEEDS_SURPLUS",
+      "err_code": 19976
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_EXCEEDS_POOL",
+      "err_code": 21342
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_KIND",
+      "err_code": 22001
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_BURN",
+      "err_code": 36469
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_TOO_EARLY",
+      "err_code": 39703
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_UNKNOWN_PAYMENT",
+      "err_code": 41238
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ATTACH_01",
+      "err_code": 41402
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOTHING_TO_FLUSH",
+      "err_code": 44743
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_LEVEL",
+      "err_code": 45467
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_DELAY",
+      "err_code": 46002
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_GASBASE_RANGE",
+      "err_code": 46618
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_GENESIS_ONLY_IMPORT",
+      "err_code": 46858
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_RECORD",
+      "err_code": 51542
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_POOL",
+      "err_code": 52050
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ALREADY_SET",
+      "err_code": 55815
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_ID",
+      "err_code": 56598
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_AUTHORIZED",
+      "err_code": 59118
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_GASPERLEVEL_RANGE",
+      "err_code": 59329
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_TARGET",
+      "err_code": 60101
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_CODE_HASH",
+      "err_code": 60102
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_UPGRADE",
+      "err_code": 60103
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_UPLINE",
+      "err_code": 60104
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_UPLINE_BUSY",
+      "err_code": 60105
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_SPONSOR",
+      "err_code": 60114
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_IMPORT_STATE",
+      "err_code": 60117
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ID_TAKEN",
+      "err_code": 60118
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_TOO_EARLY_RECOVER",
+      "err_code": 60119
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_PAYOUTS_PAUSED",
+      "err_code": 60120
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_ADDRESS",
+      "err_code": 60121
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_IMPORT_CLOSED",
+      "err_code": 62775
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_REFUND",
+      "err_code": 62851
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
