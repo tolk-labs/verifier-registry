@@ -1,0 +1,170 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FundData"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 2
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "FundData",
+      "ty_idx": 12,
+      "fields": [
+        {
+          "name": "kind",
+          "ty_idx": 1
+        },
+        {
+          "name": "owner",
+          "ty_idx": 2
+        },
+        {
+          "name": "jettonWallet",
+          "ty_idx": 13
+        },
+        {
+          "name": "vault",
+          "ty_idx": 13
+        },
+        {
+          "name": "balance",
+          "ty_idx": 1
+        },
+        {
+          "name": "totalIn",
+          "ty_idx": 1
+        },
+        {
+          "name": "totalOut",
+          "ty_idx": 1
+        },
+        {
+          "name": "inflows",
+          "ty_idx": 1
+        },
+        {
+          "name": "nextWithdrawId",
+          "ty_idx": 1
+        }
+      ]
+    }
+  ],
+  "storage": {},
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 69624,
+      "name": "fundData",
+      "parameters": [],
+      "return_ty_idx": 12
+    },
+    {
+      "tvm_method_id": 104128,
+      "name": "balance",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 118409,
+      "name": "totalByKind",
+      "parameters": [
+        {
+          "name": "kind",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 1
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_INVALID_MSG",
+      "err_code": 130
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ACCESS_DENIED",
+      "err_code": 132
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ATTACH_01",
+      "err_code": 41402
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ALREADY_SET",
+      "err_code": 55815
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_FUND_BALANCE",
+      "err_code": 60109
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_FUND_NO_WALLET",
+      "err_code": 60110
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_FUND_TON",
+      "err_code": 60113
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
