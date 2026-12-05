@@ -1,0 +1,963 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "RentalFactory",
+  "description": "Immutable factory for permanent NFT rental vaults",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CreateVault"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultRequest"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingPolicy"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DiscountSchedule"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DiscountTier"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 14
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RetryCreateVault"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultReady"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RecoverRentalNft"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseIdentity"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseParties"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 26
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseQuote"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 28
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 25
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClaimFactorySurplus"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FactoryStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FactoryConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 33
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultCreationRecord"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultInit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultIdentity"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 37
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "VaultConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 39
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 36
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 35
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 22,
+      "value_ty_idx": 42
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PaymentComment"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EnsureVault"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EmergencyReturnNft"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 35,
+      "stack_type_id": 133,
+      "stack_width": 4
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "CreateVault",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1380319233,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "validUntil",
+          "ty_idx": 9
+        },
+        {
+          "name": "request",
+          "ty_idx": 20
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RetryCreateVault",
+      "ty_idx": 21,
+      "prefix": {
+        "prefix_num": 1380319234,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "vaultId",
+          "ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EnsureVault",
+      "ty_idx": 46,
+      "prefix": {
+        "prefix_num": 1380319235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 22
+        },
+        {
+          "name": "recovery",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultReady",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 1380319236,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "vaultId",
+          "ty_idx": 22
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RecoverRentalNft",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1380319237,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "vaultId",
+          "ty_idx": 22
+        },
+        {
+          "name": "identity",
+          "ty_idx": 30
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ClaimFactorySurplus",
+      "ty_idx": 31,
+      "prefix": {
+        "prefix_num": 1380319238,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EmergencyReturnNft",
+      "ty_idx": 47,
+      "prefix": {
+        "prefix_num": 1380712459,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DiscountTier",
+      "ty_idx": 18,
+      "fields": [
+        {
+          "name": "fromDays",
+          "ty_idx": 15,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "discountBps",
+          "ty_idx": 15,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DiscountSchedule",
+      "ty_idx": 16,
+      "fields": [
+        {
+          "name": "count",
+          "ty_idx": 17,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "first",
+          "ty_idx": 18,
+          "default_value": {
+            "kind": "object",
+            "struct_name": "DiscountTier",
+            "fields": [
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              }
+            ]
+          }
+        },
+        {
+          "name": "second",
+          "ty_idx": 18,
+          "default_value": {
+            "kind": "object",
+            "struct_name": "DiscountTier",
+            "fields": [
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              }
+            ]
+          }
+        },
+        {
+          "name": "third",
+          "ty_idx": 18,
+          "default_value": {
+            "kind": "object",
+            "struct_name": "DiscountTier",
+            "fields": [
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 15
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingPolicy",
+      "ty_idx": 14,
+      "fields": [
+        {
+          "name": "pricePerDay",
+          "ty_idx": 6
+        },
+        {
+          "name": "minDays",
+          "ty_idx": 15
+        },
+        {
+          "name": "maxDays",
+          "ty_idx": 15
+        },
+        {
+          "name": "discounts",
+          "ty_idx": 16,
+          "default_value": {
+            "kind": "object",
+            "struct_name": "DiscountSchedule",
+            "fields": [
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "int",
+                  "v": "0"
+                },
+                "cast_to_ty_idx": 17
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "object",
+                  "struct_name": "DiscountTier",
+                  "fields": [
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    },
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    }
+                  ]
+                },
+                "cast_to_ty_idx": 18
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "object",
+                  "struct_name": "DiscountTier",
+                  "fields": [
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    },
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    }
+                  ]
+                },
+                "cast_to_ty_idx": 18
+              },
+              {
+                "kind": "castTo",
+                "inner": {
+                  "kind": "object",
+                  "struct_name": "DiscountTier",
+                  "fields": [
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    },
+                    {
+                      "kind": "castTo",
+                      "inner": {
+                        "kind": "int",
+                        "v": "0"
+                      },
+                      "cast_to_ty_idx": 15
+                    }
+                  ]
+                },
+                "cast_to_ty_idx": 18
+              }
+            ]
+          }
+        },
+        {
+          "name": "autoRelist",
+          "ty_idx": 5
+        },
+        {
+          "name": "revision",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FactoryConfig",
+      "ty_idx": 33,
+      "fields": [
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "protocolFeeRelay",
+          "ty_idx": 7
+        },
+        {
+          "name": "networkId",
+          "ty_idx": 8
+        },
+        {
+          "name": "version",
+          "ty_idx": 9
+        },
+        {
+          "name": "vaultCode",
+          "ty_idx": 3
+        },
+        {
+          "name": "leaseCode",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultConfig",
+      "ty_idx": 39,
+      "fields": [
+        {
+          "name": "protocolFeeRelay",
+          "ty_idx": 7
+        },
+        {
+          "name": "networkId",
+          "ty_idx": 8
+        },
+        {
+          "name": "version",
+          "ty_idx": 9
+        },
+        {
+          "name": "leaseCode",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultIdentity",
+      "ty_idx": 37,
+      "fields": [
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultInit",
+      "ty_idx": 36,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "identity",
+          "ty_idx": 38
+        },
+        {
+          "name": "config",
+          "ty_idx": 40
+        },
+        {
+          "name": "policy",
+          "ty_idx": 19
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultCreationRecord",
+      "ty_idx": 35,
+      "fields": [
+        {
+          "name": "boot",
+          "ty_idx": 41
+        },
+        {
+          "name": "vault",
+          "ty_idx": 7
+        },
+        {
+          "name": "ready",
+          "ty_idx": 5,
+          "default_value": {
+            "kind": "bool",
+            "v": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FactoryStorage",
+      "ty_idx": 32,
+      "fields": [
+        {
+          "name": "config",
+          "ty_idx": 34
+        },
+        {
+          "name": "vaults",
+          "ty_idx": 43,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "shapedTuple",
+              "items": []
+            },
+            "cast_to_ty_idx": 43
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "VaultRequest",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "networkId",
+          "ty_idx": 8
+        },
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 11
+        },
+        {
+          "name": "version",
+          "ty_idx": 9
+        },
+        {
+          "name": "policy",
+          "ty_idx": 19
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseQuote",
+      "ty_idx": 28,
+      "fields": [
+        {
+          "name": "price",
+          "ty_idx": 6
+        },
+        {
+          "name": "duration",
+          "ty_idx": 9
+        },
+        {
+          "name": "proofKey",
+          "ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseParties",
+      "ty_idx": 26,
+      "fields": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "renter",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseIdentity",
+      "ty_idx": 25,
+      "fields": [
+        {
+          "name": "vault",
+          "ty_idx": 7
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "revision",
+          "ty_idx": 11
+        },
+        {
+          "name": "startDeadline",
+          "ty_idx": 9
+        },
+        {
+          "name": "parties",
+          "ty_idx": 27
+        },
+        {
+          "name": "quote",
+          "ty_idx": 29
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PaymentComment",
+      "ty_idx": 44,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "text",
+          "ty_idx": 45
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 32
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 21
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 31
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 44
+    },
+    {
+      "body_ty_idx": 46
+    },
+    {
+      "body_ty_idx": 47
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 78488,
+      "name": "factoryInfo",
+      "parameters": [],
+      "return_ty_idx": 33
+    },
+    {
+      "tvm_method_id": 79451,
+      "name": "vaultAddress",
+      "parameters": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "request",
+          "ty_idx": 20
+        }
+      ],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 105881,
+      "name": "vaultRecord",
+      "parameters": [
+        {
+          "name": "id",
+          "ty_idx": 22
+        }
+      ],
+      "return_ty_idx": 48
+    },
+    {
+      "tvm_method_id": 106414,
+      "name": "minimumValue",
+      "parameters": [
+        {
+          "name": "opcode",
+          "ty_idx": 9
+        }
+      ],
+      "return_ty_idx": 6
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.Unauthorized",
+      "err_code": 800
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InsufficientBudget",
+      "err_code": 802
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InvalidTerms",
+      "err_code": 806
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InvalidIdentity",
+      "err_code": 807
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.NotExpired",
+      "err_code": 808
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.UnknownRecord",
+      "err_code": 811
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.UnknownMessage",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
