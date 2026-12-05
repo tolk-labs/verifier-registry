@@ -1,0 +1,1009 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "RentalLease",
+  "description": "Single rental custody account returning NFT to its immutable vault",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EnsureLease"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "AbortLeaseStart"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FinishLease"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReconcileLease"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "QueryLeaseReport"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RestoreLease"
+    },
+    {
+      "kind": "EnumRef",
+      "enum_name": "LeaseDecision"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EmergencyReturnNft"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClaimLeaseSurplus"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReportAccepted"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReturnConfirmed"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftOwnershipAssigned"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "NftPayload"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InlineNftPayload"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RefNftPayload"
+    },
+    {
+      "kind": "union",
+      "variants": [
+        {
+          "variant_ty_idx": 27,
+          "prefix_num": 0,
+          "prefix_len": 1,
+          "stack_type_id": 134,
+          "stack_width": 1
+        },
+        {
+          "variant_ty_idx": 29,
+          "prefix_num": 1,
+          "prefix_len": 1,
+          "stack_type_id": 131,
+          "stack_width": 1
+        }
+      ],
+      "stack_width": 2
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftExcesses"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "LeaseStored"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseInit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseIdentity"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseParties"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 35
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseQuote"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 37
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 34
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseState"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 33
+    },
+    {
+      "kind": "EnumRef",
+      "enum_name": "LeasePhase"
+    },
+    {
+      "kind": "uintN",
+      "n": 56
+    },
+    {
+      "kind": "union",
+      "variants": [
+        {
+          "variant_ty_idx": 33,
+          "prefix_num": 0,
+          "prefix_len": 8,
+          "stack_type_id": 129,
+          "stack_width": 1
+        },
+        {
+          "variant_ty_idx": 40,
+          "prefix_num": 1,
+          "prefix_len": 8,
+          "stack_type_id": 130,
+          "stack_width": 10
+        }
+      ],
+      "stack_width": 11
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PaymentComment"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftTransfer"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseReport"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "QueryReturnReceipt"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LeaseReady"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "ClaimLeaseSurplus",
+      "ty_idx": 22,
+      "prefix": {
+        "prefix_num": 1380712460,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "QueryReturnReceipt",
+      "ty_idx": 50,
+      "prefix": {
+        "prefix_num": 1381367817,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EnsureLease",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1380712449,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        },
+        {
+          "name": "startDeadline",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseReady",
+      "ty_idx": 51,
+      "prefix": {
+        "prefix_num": 1380712450,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseReport",
+      "ty_idx": 49,
+      "prefix": {
+        "prefix_num": 1380712451,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        },
+        {
+          "name": "decision",
+          "ty_idx": 19
+        },
+        {
+          "name": "startedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "terminal",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReportAccepted",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 1380712452,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FinishLease",
+      "ty_idx": 15,
+      "prefix": {
+        "prefix_num": 1380712453,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "AbortLeaseStart",
+      "ty_idx": 14,
+      "prefix": {
+        "prefix_num": 1380712454,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReconcileLease",
+      "ty_idx": 16,
+      "prefix": {
+        "prefix_num": 1380712455,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReturnConfirmed",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1380712456,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "QueryLeaseReport",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 1380712457,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RestoreLease",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 1380712458,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "identityHash",
+          "ty_idx": 13
+        },
+        {
+          "name": "startDeadline",
+          "ty_idx": 9
+        },
+        {
+          "name": "decision",
+          "ty_idx": 19
+        },
+        {
+          "name": "startedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "terminal",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EmergencyReturnNft",
+      "ty_idx": 21,
+      "prefix": {
+        "prefix_num": 1380712459,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PaymentComment",
+      "ty_idx": 45,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "text",
+          "ty_idx": 28
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "InlineNftPayload",
+      "ty_idx": 27,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 28
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RefNftPayload",
+      "ty_idx": 29,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "alias",
+      "name": "NftPayload",
+      "ty_idx": 26,
+      "target_ty_idx": 30
+    },
+    {
+      "kind": "struct",
+      "name": "NftTransfer",
+      "ty_idx": 46,
+      "prefix": {
+        "prefix_num": 1607220500,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "newOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 47
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 48
+        },
+        {
+          "name": "forwardAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 26
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftOwnershipAssigned",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 85167505,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "previousOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 26
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftExcesses",
+      "ty_idx": 31,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseQuote",
+      "ty_idx": 37,
+      "fields": [
+        {
+          "name": "price",
+          "ty_idx": 6
+        },
+        {
+          "name": "duration",
+          "ty_idx": 9
+        },
+        {
+          "name": "proofKey",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseParties",
+      "ty_idx": 35,
+      "fields": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "renter",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseIdentity",
+      "ty_idx": 34,
+      "fields": [
+        {
+          "name": "vault",
+          "ty_idx": 7
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "sequence",
+          "ty_idx": 11
+        },
+        {
+          "name": "revision",
+          "ty_idx": 11
+        },
+        {
+          "name": "startDeadline",
+          "ty_idx": 9
+        },
+        {
+          "name": "parties",
+          "ty_idx": 36
+        },
+        {
+          "name": "quote",
+          "ty_idx": 38
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseInit",
+      "ty_idx": 33,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "identity",
+          "ty_idx": 39
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "LeasePhase",
+      "ty_idx": 42,
+      "encoded_as_ty_idx": 20,
+      "members": [
+        {
+          "name": "AwaitingNft",
+          "value": "0"
+        },
+        {
+          "name": "CheckingCustody",
+          "value": "1"
+        },
+        {
+          "name": "Active",
+          "value": "2"
+        },
+        {
+          "name": "Aborting",
+          "value": "3"
+        },
+        {
+          "name": "Returning",
+          "value": "4"
+        },
+        {
+          "name": "Closed",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "LeaseDecision",
+      "ty_idx": 19,
+      "encoded_as_ty_idx": 20,
+      "members": [
+        {
+          "name": "Unknown",
+          "value": "0"
+        },
+        {
+          "name": "Activated",
+          "value": "1"
+        },
+        {
+          "name": "Aborted",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LeaseState",
+      "ty_idx": 40,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "boot",
+          "ty_idx": 41
+        },
+        {
+          "name": "phase",
+          "ty_idx": 42,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "int",
+              "v": "0"
+            },
+            "cast_to_ty_idx": 42
+          }
+        },
+        {
+          "name": "initialized",
+          "ty_idx": 5,
+          "default_value": {
+            "kind": "bool",
+            "v": false
+          }
+        },
+        {
+          "name": "startDeadline",
+          "ty_idx": 9,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "decision",
+          "ty_idx": 19,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "int",
+              "v": "0"
+            },
+            "cast_to_ty_idx": 19
+          }
+        },
+        {
+          "name": "startedAt",
+          "ty_idx": 9,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "operation",
+          "ty_idx": 43,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "pendingQuery",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "reportAcknowledged",
+          "ty_idx": 5,
+          "default_value": {
+            "kind": "bool",
+            "v": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "alias",
+      "name": "LeaseStored",
+      "ty_idx": 32,
+      "target_ty_idx": 44
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 32,
+    "storage_at_deployment_ty_idx": 33
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 14
+    },
+    {
+      "body_ty_idx": 15
+    },
+    {
+      "body_ty_idx": 16
+    },
+    {
+      "body_ty_idx": 17
+    },
+    {
+      "body_ty_idx": 18
+    },
+    {
+      "body_ty_idx": 21
+    },
+    {
+      "body_ty_idx": 22
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 25
+    },
+    {
+      "body_ty_idx": 31
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 45
+    },
+    {
+      "body_ty_idx": 46
+    },
+    {
+      "body_ty_idx": 49
+    },
+    {
+      "body_ty_idx": 50
+    },
+    {
+      "body_ty_idx": 51
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 78748,
+      "name": "get_public_key",
+      "parameters": [],
+      "return_ty_idx": 13
+    },
+    {
+      "tvm_method_id": 107130,
+      "name": "leaseIdentity",
+      "parameters": [],
+      "return_ty_idx": 34
+    },
+    {
+      "tvm_method_id": 102064,
+      "name": "leaseState",
+      "parameters": [],
+      "return_ty_idx": 40
+    },
+    {
+      "tvm_method_id": 106414,
+      "name": "minimumValue",
+      "parameters": [
+        {
+          "name": "opcode",
+          "ty_idx": 9
+        }
+      ],
+      "return_ty_idx": 6
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.Unauthorized",
+      "err_code": 800
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InvalidState",
+      "err_code": 801
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InsufficientBudget",
+      "err_code": 802
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InvalidTerms",
+      "err_code": 806
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.InvalidIdentity",
+      "err_code": 807
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.NotExpired",
+      "err_code": 808
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.ConflictingDecision",
+      "err_code": 812
+    },
+    {
+      "kind": "enum_member",
+      "name": "ProtocolErrors.UnknownMessage",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
