@@ -1,0 +1,132 @@
+;; ============================================================================
+;; TONCO V2 on-chain math helpers (iter-5 §4: contract computes liquidity/price)
+;; ----------------------------------------------------------------------------
+;; Iter-5 safety axiom: the keeper does NOT supply liquidity, sqrtP or ticks.
+;; The orchestrator receives only (amount0, amount1) via OP_GRADUATE and computes
+;; everything that ends up on-chain in FUND_ACCOUNT bodies.
+;;
+;; All overflow-prone products use FunC's `muldiv` (513-bit intermediate) so
+;; amounts up to 2^128 and sqrt ratios up to ~2^160 round-trip without wrapping.
+;;
+;; CALLERS (future): orchestrator.fc OP_GRADUATE path — picks sqrtP for
+;; pool-hash order + computes L from (amount0, amount1) at the full-range ticks.
+;; tonco_math_probe.fc exposes each helper via a get-method so ToncoMath.spec.ts
+;; can byte-match against a hand-built @ton/core reference.
+;; ============================================================================
+
+;; Integer square root via Newton iteration.
+;; Converges in <= 9 iterations for any n <= 2^256. The outer `while (y < x)` is
+;; the standard monotone-descent test; it terminates as soon as Newton stops
+;; strictly decreasing, so we never over-shoot the integer floor of sqrt(n).
+int isqrt(int n) {
+    if (n <= 0) { return 0; }
+    int x = n;
+    int y = (x + 1) >> 1;
+    while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1;
+    }
+    return x;
+}
+
+;; Uniswap v3 encodeSqrtRatioX96(amount1, amount0) = sqrt(amount1 / amount0) * 2^96.
+;; We compute sqrt(amount1 * 2^192 / amount0) using muldiv so amount1 << 192 never
+;; overflows a 257-bit TVM int (muldiv uses a 513-bit intermediate).
+int sqrt_price_x96(int amount0, int amount1) {
+    ;; 2^192
+    int q192 = 1 << 192;
+    int ratio = muldiv(amount1, q192, amount0);
+    return isqrt(ratio);
+}
+
+;; Uniswap v3 getLiquidityForAmount0: how much L a given amount0 supports between
+;; sqrt_a and sqrt_b (sqrt_a < sqrt_b). L = amount0 * sqrt_a * sqrt_b / Q96 / (sqrt_b - sqrt_a).
+int liquidity_for_amount0(int sqrt_a, int sqrt_b, int amount0) {
+    int q96 = 1 << 96;
+    int intermediate = muldiv(sqrt_a, sqrt_b, q96);
+    return muldiv(amount0, intermediate, sqrt_b - sqrt_a);
+}
+
+;; Uniswap v3 getLiquidityForAmount1: L = amount1 * Q96 / (sqrt_b - sqrt_a).
+int liquidity_for_amount1(int sqrt_a, int sqrt_b, int amount1) {
+    int q96 = 1 << 96;
+    return muldiv(amount1, q96, sqrt_b - sqrt_a);
+}
+
+;; Uniswap v3 getLiquidityForAmounts: picks the binding side given the current
+;; sqrt price and the range [sqrt_lo, sqrt_hi]. Mirrors sdk.cjs LiquidityMath.
+int max_liquidity_for_amounts(int sqrt_p, int sqrt_lo, int sqrt_hi,
+                              int amount0, int amount1) {
+    if (sqrt_p <= sqrt_lo) {
+        return liquidity_for_amount0(sqrt_lo, sqrt_hi, amount0);
+    }
+    if (sqrt_p < sqrt_hi) {
+        int l0 = liquidity_for_amount0(sqrt_p, sqrt_hi, amount0);
+        int l1 = liquidity_for_amount1(sqrt_lo, sqrt_p, amount1);
+        return min(l0, l1);
+    }
+    return liquidity_for_amount1(sqrt_lo, sqrt_hi, amount1);
+}
+
+;; Uniswap v3 getAmount0Delta (roundUp=true) — the token0 amount needed to
+;; mint `liquidity` between sqrt_a and sqrt_b. Byte-matches
+;; @toncodex/sdk SqrtPriceMath.getAmount0Delta(…, true).
+;;
+;;   amount0 = ceil( ceil(L * Q96 * (sqrt_b - sqrt_a) / sqrt_b) / sqrt_a )
+;;
+;; Caller: orchestrator do_execute — it closes the TON-overpay hole (iter 5.4).
+;; Pumping extra TON onto the orchestrator inflates principal_ton; if we handed
+;; the full pumped balance to TONCO as the TON leg, a crooked pool overpricing
+;; our token could spend MORE TON at ITS sqrtP (and less token) without ever
+;; tripping MINT_NOT_LESS — both legs appear "generous". Sizing the TON leg to
+;; amount*_for_liquidity(L_max) at OUR saved sqrtP forces the pool to settle at
+;; our price; any mismatch overshoots a leg ⇒ MINT_NOT_LESS fires (code 225).
+int amount0_for_liquidity(int sqrt_a, int sqrt_b, int liquidity) {
+    int q96 = 1 << 96;
+    ;; L up to 2^128, L<<96 up to 2^224 — fits 257-bit TVM int.
+    int l_shifted = liquidity * q96;
+    int inner = muldivc(l_shifted, sqrt_b - sqrt_a, sqrt_b);
+    return muldivc(inner, 1, sqrt_a);
+}
+
+;; Uniswap v3 getAmount1Delta (roundUp=true).
+;;   amount1 = ceil( L * (sqrt_b - sqrt_a) / Q96 )
+int amount1_for_liquidity(int sqrt_a, int sqrt_b, int liquidity) {
+    int q96 = 1 << 96;
+    return muldivc(liquidity, sqrt_b - sqrt_a, q96);
+}
+
+;; ---------------------------------------------------------------------------
+;; Full-range bounds per whitelisted tick_spacing (iter-5.2 §2).
+;;
+;; Keeper-supplied tick_spacing ∈ {10, 60, 200}. Our OWN create_pool is always
+;; settings=3 (spacing=200) per iter-5.2 §2 — the keeper does not choose that.
+;; The {10, 60} cases cover Phase A against a THIRD-PARTY pool: that pool was
+;; created by someone else at their own settings, and the keeper reads its
+;; spacing off-chain and tells us. If the keeper lies, TONCO's mint will refuse
+;; (MintOrder vs pool settings) and bounce both legs — safety is unaffected,
+;; only liveness; the keeper retries after the 600s rate-limit.
+;;
+;; tick_full_* = floor(887272 / spacing) * spacing (standard Uniswap v3 full-
+;; range clamp at the given spacing). sqrt_ratio_at_* = TickMath.getSqrtRatioAtTick
+;; AT THAT tick (NOT at MIN_TICK/MAX_TICK). Byte-matched against @toncodex/sdk
+;; 1.0.43 — see tests/ToncoMath.spec.ts.
+;; ---------------------------------------------------------------------------
+
+;; spacing 10 → full-range ticks ±887270
+int tonco::tick_full_lower_10() asm "-887270 PUSHINT";
+int tonco::tick_full_upper_10() asm "887270 PUSHINT";
+int tonco::sqrt_ratio_at_min_tick_10() asm "4295558252 PUSHINT";
+int tonco::sqrt_ratio_at_max_tick_10() asm "1461300573427867316570072651998408279850435624081 PUSHINT";
+
+;; spacing 60 → full-range ticks ±887220
+int tonco::tick_full_lower_60() asm "-887220 PUSHINT";
+int tonco::tick_full_upper_60() asm "887220 PUSHINT";
+int tonco::sqrt_ratio_at_min_tick_60() asm "4306310044 PUSHINT";
+int tonco::sqrt_ratio_at_max_tick_60() asm "1457652066949847389969617340386294118487833376468 PUSHINT";
+
+;; spacing 200 → full-range ticks ±887200
+int tonco::tick_full_lower_200() asm "-887200 PUSHINT";
+int tonco::tick_full_upper_200() asm "887200 PUSHINT";
+int tonco::sqrt_ratio_at_min_tick_200() asm "4310618292 PUSHINT";
+int tonco::sqrt_ratio_at_max_tick_200() asm "1456195216270955103206513029158776779468408838535 PUSHINT";

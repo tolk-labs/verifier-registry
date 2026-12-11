@@ -1,0 +1,854 @@
+;; ============================================================================
+;; TONCO V2 Graduation ORCHESTRATOR  (iter 5 / 5.1 / 5.2 / 5.3 / 5.4)
+;; ----------------------------------------------------------------------------
+;; Per-token graduation orchestrator. State machine is minimal — security comes
+;; from (a) all outgoing destinations/bodies derived on-chain from trusted config,
+;; (b) principal/liquidity computed by the contract, (c) orchestrator-owned TON
+;; is spent only on liquidity; gas for retries/locks is attached by the keeper.
+;;
+;; Flow:
+;;   deploy         : factory relays the StateInit carrying trusted config
+;;                    (router, pTON router wallet, pTON minter, platform,
+;;                    jetton wallet code, locker code).
+;;   OP_GRADUATE    : factory -> orchestrator. Stamps curve/creator/platform,
+;;                    accumulates lp_tokens + received_ton, computes
+;;                    sqrt_price_x96 in pool order (slice_hash of router
+;;                    wallets, iter 5.2 §5) and FIRES
+;;                    POOL_FACTORY_CREATE_POOL(settings=3). (phase 0 funded)
+;;   OP_EXECUTE     : platform keeper. Keeper supplies tick_spacing + the
+;;                    jetton_amount it wants funded (read off-chain from the
+;;                    orchestrator's own jetton-wallet balance). The contract
+;;                    caps 0.995*lp ≤ jetton_amount ≤ lp, computes ticks,
+;;                    principal and liquidity on-chain, and emits the two
+;;                    FUND_ACCOUNT legs. (phase 1)
+;;   OP_RETRY_CREATE: keeper resends create_pool from its own msg_value
+;;                    (iter 5.2 §3 — graph reserves untouched).
+;;   OP_LOCK        : platform routes the Position NFT into the derived locker.
+;;                    Keeper supplies ONLY nft_item; the pool / nft_index /
+;;                    ticks arrive via POSITIONNFT_REPORT_DATA from the NFT
+;;                    itself. No phase guard (iter-5 §5 fix 5) — safety is on
+;;                    sender==platform + user_addr==my_address in REPORT_DATA.
+;;   OP_RECOVER     : keeper rescues stuck funds from Account via fixed bodies.
+;;
+;; ownership_assigned (0x05138d91) is DELIBERATELY not handled (iter-5
+;; §Критичное.1) — only REPORT_DATA advances phase to 2, and REPORT_DATA
+;; is only trusted from pending_lock_nft set by a platform-gated OP_LOCK.
+;; ============================================================================
+
+#include "imports/stdlib.fc";
+#include "imports/params.fc";
+#include "imports/op-codes.fc";
+#include "imports/jetton-utils.fc";
+#include "imports/tonco-op-codes.fc";
+#include "imports/tonco-mint.fc";
+#include "imports/tonco-math.fc";
+
+;; ===== Op codes =====
+const int OP_GRADUATE     = 0x67726164;   ;; "grad" — curve -> factory -> orchestrator relay
+const int OP_EXECUTE      = 0x65786563;   ;; "exec" — keeper -> orchestrator: run FUND_ACCOUNT legs
+const int OP_LOCK         = 0x6c6f636b;   ;; "lock" — keeper -> orchestrator: route the Position NFT
+const int OP_RETRY_CREATE = 0x72747263;   ;; "rtrc" — keeper -> orchestrator: resend create_pool
+const int OP_RECOVER      = 0x7265636f;   ;; "reco" — keeper -> orchestrator: Account refund-me / reset-gas
+
+;; iter-7 outbound — orchestrator -> curve, see bonding_curve.fc TEP-89 gate.
+const int OP_SET_POOL_QID = 0x73716964;   ;; "sqid" — install one-shot secret
+const int OP_POOL_LOCKED  = 0x706c6b64;   ;; "plkd" — open TEP-89 for everyone
+
+;; Sub-ops for OP_RECOVER (iter-5 §8 — both bodies fixed in tonco-mint.fc)
+const int RECOVER_SUB_REFUND_ME = 1;
+const int RECOVER_SUB_RESET_GAS = 2;
+
+;; ===== Gas (nanotons) =====
+int locker_deploy_value() asm "200000000 PUSHINT";
+int nft_forward_value()   asm "100000000 PUSHINT";
+int nft_transfer_value()  asm "250000000 PUSHINT";
+int phase_b_reserve()     asm "500000000 PUSHINT";
+
+;; iter-5.2 §6 — OP_LOCK is now two-step. Keeper's msg_value flows FORWARD
+;; to the NFT via CARRY_REMAINING_VALUE on the GET_DATA, and the echo back
+;; carries it into REPORT_DATA, which spends it on deploy + nft_transfer.
+;; The orchestrator's own balance is never debited — hence NO lock_credit
+;; stored in state (iter-5 §5 fix 6; previously a ghost counter that was
+;; double-subtracted from principal_ton in do_execute).
+int lock_min_value()      asm "600000000 PUSHINT";  ;; 0.6 TON keeper floor on OP_LOCK
+
+;; Minimum graduation balance kept in reserve before paying create_pool / Phase A.
+int create_pool_value()   asm "300000000 PUSHINT";  ;; 0.3 TON paid on first create_pool from graduate balance
+;; iter-7 — value forwarded with OP_SET_POOL_QID / OP_POOL_LOCKED. Covers the curve's
+;; compute + storage; it is absorbed into the curve's balance (no response expected).
+int set_qid_value()       asm "50000000 PUSHINT";   ;; 0.05 TON
+
+;; Liquidity slippage: compute `liquidity` with 0.5% safety shave (iter 5 §4).
+;; `principal × 9950 / 10000`.
+int liquidity_shave_num() asm "9950 PUSHINT";
+int liquidity_shave_den() asm "10000 PUSHINT";
+
+;; iter-5.2 §3 — 10-min rate limit between OP_EXECUTE attempts.
+int execute_cooldown_secs() asm "600 PUSHINT";
+
+;; iter-5.2 §2 — settings for OUR pool (1% fee tier), fixed in code.
+const int POOL_SETTINGS = 3;
+
+;; iter-7 §3 — the only tick_spacing OP_EXECUTE accepts. The iter-7 secret-qid
+;; defense makes the "execute into third-party pool at spacing 10/60" path moot
+;; (an attacker can no longer create a pool against our curve), so narrowing to
+;; our own settings=3 (spacing=200) removes the keeper-controlled parameter the
+;; attacker previously abused via the Q4 vector. Spacings 10 / 60 are intentionally
+;; rejected here even though the TONCO math still supports them.
+const int TICK_SPACING_200 = 200;
+
+;; ===== Storage =====
+;; storage#_ factory:MsgAddress curve_id:uint64 configured:uint1
+;;           config:^[ router:MsgAddress pton_router_wallet:MsgAddress platform:MsgAddress
+;;                     pton_minter:MsgAddress ^jetton_wallet_code ^locker_code ]
+;;           configured==1 => state:^[
+;;             addrs:^[ curve:MsgAddress creator:MsgAddress platform:MsgAddress ]
+;;             run:^[ lp_tokens:Coins received_ton:Coins phase:uint2
+;;                    last_execute_at:uint32 sqrt_price_x96:uint160 our_is_jetton0:uint1
+;;                    pending_lock_nft:MsgAddress grad_ton:Coins ] ]
+;;
+;; iter-5 §T14 — jetton_avail counter REMOVED. TONCO V2 returns refunded
+;; jettons with forward_ton_amount=0 (notification suppressed, only
+;; JETTON_EXCESSES reaches us), so an on-chain counter was unfillable
+;; after a rollback and permanently locked the retry path. The keeper
+;; now reads the real jetton-wallet balance off-chain and declares the
+;; amount via OP_EXECUTE's `jetton_amount` arg; safety is preserved
+;; because (a) 99.5% lower + 100% upper caps bound keeper discretion, (b)
+;; a misdeclared amount makes our own jetton wallet reject the transfer
+;; and bounce — Account ends up with the TON leg alone, OP_RECOVER
+;; refund-me returns it, and the keeper retries with a correct amount.
+global slice factory_address;
+global int   curve_id;
+global int   configured;
+global cell  config_cell;
+global slice router_address;
+global slice pton_router_wallet;
+global slice config_platform;
+global slice pton_minter;
+global slice pool_factory_addr;   ;; iter-5.2 §3.5-#2 — POOL_FACTORY_CREATE_POOL destination
+global cell  jetton_wallet_code;
+global cell  locker_code;
+global slice curve_address;
+global slice creator_address;
+global slice platform_address;
+global int   lp_tokens;
+global int   received_ton;
+global int   phase;
+global int   last_execute_at;
+global int   sqrt_price_x96_val;
+global int   our_is_jetton0;         ;; iter 5.2 §5 — slice-hash ordering flag
+global slice pending_lock_nft;       ;; iter 5.2 §6 — nft_item the keeper asked us to lock
+global int   grad_ton;               ;; iter-5 §5 — graduation deposit, FROZEN at OP_GRADUATE.
+                                      ;; 429 gate (do_execute) must compare principal against this
+                                      ;; frozen base, NOT against received_ton — the latter grows on
+                                      ;; every incoming TON (incl. a non-bounce refund of our own
+                                      ;; Phase-A pTON leg), so using it as a gate base makes the
+                                      ;; retry-after-refund path permanently un-replayable.
+
+() load_data() impure {
+    slice ds = get_data().begin_parse();
+    factory_address = ds~load_msg_addr();
+    curve_id        = ds~load_uint(64);
+    configured      = ds~load_uint(1);
+    config_cell     = ds~load_ref();
+    slice cfg = config_cell.begin_parse();
+    router_address     = cfg~load_msg_addr();
+    pton_router_wallet = cfg~load_msg_addr();
+    config_platform    = cfg~load_msg_addr();
+    ;; nested inner cell (iter-5.2 §3.5-#2):
+    ;;   pton_minter + pool_factory + ^jetton_wallet_code + ^locker_code
+    ;; (5 addresses + 2 refs don't fit in a single cell).
+    slice inner = cfg~load_ref().begin_parse();
+    pton_minter        = inner~load_msg_addr();
+    pool_factory_addr  = inner~load_msg_addr();
+    jetton_wallet_code = inner~load_ref();
+    locker_code        = inner~load_ref();
+    if (configured) {
+        slice st = ds~load_ref().begin_parse();
+        slice a = st~load_ref().begin_parse();
+        curve_address    = a~load_msg_addr();
+        creator_address  = a~load_msg_addr();
+        a~load_msg_addr();              ;; legacy stored platform — IGNORED
+        slice r = st~load_ref().begin_parse();
+        lp_tokens         = r~load_coins();
+        received_ton      = r~load_coins();
+        phase             = r~load_uint(2);
+        last_execute_at   = r~load_uint(32);
+        sqrt_price_x96_val = r~load_uint(160);
+        our_is_jetton0    = r~load_uint(1);
+        pending_lock_nft  = r~load_msg_addr();
+        grad_ton          = r~load_coins();
+    } else {
+        curve_address = factory_address;
+        creator_address = factory_address;
+        lp_tokens = 0;
+        received_ton = 0;
+        phase = 0;
+        last_execute_at = 0;
+        sqrt_price_x96_val = 0;
+        our_is_jetton0 = 0;
+        pending_lock_nft = begin_cell().store_uint(0, 2).end_cell().begin_parse();
+        grad_ton = 0;
+    }
+    platform_address = config_platform;
+}
+
+() save_data() impure {
+    builder b = begin_cell()
+        .store_slice(factory_address)
+        .store_uint(curve_id, 64)
+        .store_uint(configured, 1)
+        .store_ref(config_cell);
+    if (configured) {
+        cell addrs = begin_cell()
+            .store_slice(curve_address)
+            .store_slice(creator_address)
+            .store_slice(platform_address)
+            .end_cell();
+        cell run = begin_cell()
+            .store_coins(lp_tokens)
+            .store_coins(received_ton)
+            .store_uint(phase, 2)
+            .store_uint(last_execute_at, 32)
+            .store_uint(sqrt_price_x96_val, 160)
+            .store_uint(our_is_jetton0, 1)
+            .store_slice(pending_lock_nft)
+            .store_coins(grad_ton)
+            .end_cell();
+        b = b.store_ref(begin_cell().store_ref(addrs).store_ref(run).end_cell());
+    }
+    set_data(b.end_cell());
+}
+
+;; ===== Helpers =====
+slice address_from_state_init(cell state_init) inline {
+    return begin_cell().store_uint(4, 3)
+                       .store_int(workchain(), 8)
+                       .store_uint(cell_hash(state_init), 256)
+                       .end_cell().begin_parse();
+}
+
+cell build_locker_data(int idx, int tl, int tu, slice nft_item, slice pool, slice fee_recipient) inline {
+    return begin_cell()
+        .store_uint(0, 1)
+        .store_uint(idx, 64)
+        .store_int(tl, 32)
+        .store_int(tu, 32)
+        .store_slice(nft_item)
+        .store_slice(pool)
+        .store_slice(fee_recipient)
+        .end_cell();
+}
+
+cell build_locker_state_init(cell data) inline {
+    return begin_cell()
+        .store_uint(0, 2)
+        .store_dict(locker_code)
+        .store_dict(data)
+        .store_uint(0, 1)
+        .end_cell();
+}
+
+() send_body(slice to, int value, cell body) impure {
+    cell msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(to)
+        .store_coins(value)
+        .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, 1);
+}
+
+;; slice_hash of an Address cell (single-ref). FunC's `cell_hash` on a one-ref cell
+;; equals `slice_hash` of the slice it holds — iter 5.2 §5.
+int addr_hash(slice addr) inline {
+    return cell_hash(begin_cell().store_slice(addr).end_cell());
+}
+
+;; iter-7 — generate a non-zero 64-bit secret unpredictable to third parties.
+;; randomize_lt() mixes the transaction LT into the RNG state (seeded from c7's
+;; block randomness), so an attacker preparing a tx against the same block can
+;; neither sample the same value nor guess ours. We mask to 64 bits because
+;; POOL_FACTORY_CREATE_POOL carries query_id as uint64; a cleared-to-zero mask
+;; is remapped to 1 so the curve's "secret != 0" gate always holds.
+int make_pool_secret() impure inline {
+    randomize_lt();
+    int secret = random() & 0xFFFFFFFFFFFFFFFF;
+    if (secret == 0) { secret = 1; }
+    return secret;
+}
+
+() send_set_pool_qid(int secret, int query_id) impure inline {
+    cell body = begin_cell()
+        .store_uint(OP_SET_POOL_QID, 32)
+        .store_uint(query_id, 64)
+        .store_uint(secret, 64)
+        .end_cell();
+    send_body(curve_address, set_qid_value(), body);
+}
+
+;; ===== OP_GRADUATE helper: compute order + stamp secret + fire create_pool ====
+() stamp_order_and_fire_create_pool(int query_id) impure {
+    ;; Derive the two router-wallets for our pair.
+    slice our_router_wallet = calculate_user_jetton_wallet_address(
+        router_address, curve_address, jetton_wallet_code);
+
+    int our_h = addr_hash(our_router_wallet);
+    int pton_h = addr_hash(pton_router_wallet);
+    ;; jetton0 = router_wallet with the LARGER hash (iter 5.2 §5 — PoolV3Contract.orderJettonId).
+    int our0 = (our_h > pton_h) ? -1 : 0;
+    our_is_jetton0 = our0 & 1;
+
+    ;; iter-5 §5 fix 8 + iter-7: stamp sqrt_price_x96 from the EXPECTED pTON leg
+    ;; amount, not from the full received_ton. do_execute's real leg is
+    ;;   principal_ton ≈ received_ton − create_pool_value − set_qid_value − phase_b_reserve
+    ;; (set_qid_value is iter-7: 0.05 TON drawn from balance on OP_SET_POOL_QID).
+    ;; Using `received_ton` would bias the initial pool price, forcing the 0.5%
+    ;; liquidity shave in do_execute to absorb the mismatch instead of real
+    ;; slippage headroom.
+    int expected_pton_leg =
+        received_ton - create_pool_value() - set_qid_value() - phase_b_reserve();
+    if (our_is_jetton0) {
+        ;; our=jetton0, pTON=jetton1  -> sqrtP = sqrt(pton / our) * Q96
+        sqrt_price_x96_val = sqrt_price_x96(lp_tokens, expected_pton_leg);
+    } else {
+        sqrt_price_x96_val = sqrt_price_x96(expected_pton_leg, lp_tokens);
+    }
+
+    ;; Minter addresses in pool order:
+    slice j0_minter = our_is_jetton0 ? curve_address : pton_minter;
+    slice j1_minter = our_is_jetton0 ? pton_minter   : curve_address;
+    ;; Router wallets in pool order:
+    slice j0_wallet = our_is_jetton0 ? our_router_wallet : pton_router_wallet;
+    slice j1_wallet = our_is_jetton0 ? pton_router_wallet : our_router_wallet;
+
+    ;; iter-7 — generate one-shot secret, install it on the curve, and pass it
+    ;; as the pool-factory `query_id`. The order-contract echoes this value into
+    ;; provide_wallet_address, so only our order gets a real jetton-wallet back.
+    ;; OP_SET_POOL_QID lands at the curve (1 hop) before the TEP-89 call from
+    ;; the order-contract (3 hops through factory → order → curve), so the
+    ;; secret is always already in place when the curve has to answer.
+    int secret = make_pool_secret();
+    send_set_pool_qid(secret, query_id);
+
+    cell body = build_create_pool_body_v2(
+        secret, j0_minter, j1_minter, sqrt_price_x96_val, POOL_SETTINGS, j0_wallet, j1_wallet);
+
+    ;; iter-5.2 §3.5-#2 — POOL_FACTORY_CREATE_POOL is the PoolFactory entry
+    ;; point, NOT the router. Historical bug: we sent to router_address,
+    ;; which does not expose create_pool directly.
+    send_body(pool_factory_addr, create_pool_value(), body);
+}
+
+;; ===== OP_EXECUTE: compute principal + liquidity on-chain, send both legs ====
+;; iter-5 §T14: jetton_amount now comes from the keeper (it reads the real
+;; orchestrator-jetton-wallet balance off-chain). On-chain discretion is
+;; bounded by a lower cap (≥ 99.5% lp_tokens — price-protection band) and
+;; an upper cap (≤ lp_tokens).
+;; liquidity is still computed on-chain from the actual leg amounts.
+() do_execute(int tick_spacing, int jetton_amount, int query_id, int my_balance, int msg_value) impure {
+    ;; iter-7 §3 — only spacing=200 (our settings=3) accepted. The iter-7 secret-qid
+    ;; defense prevents an attacker from pre-creating a pool against our pair, so
+    ;; the Phase-A "execute into a third-party pool at spacing 10/60" path is no
+    ;; longer needed and removing it eliminates the keeper-controlled parameter
+    ;; the attacker previously abused (Q4 vector). 431 is OUR error code.
+    throw_unless(431, tick_spacing == TICK_SPACING_200);
+    int tl = tonco::tick_full_lower_200();
+    int tu = tonco::tick_full_upper_200();
+    int sqrt_lo = tonco::sqrt_ratio_at_min_tick_200();
+    int sqrt_hi = tonco::sqrt_ratio_at_max_tick_200();
+
+    ;; iter 5.2 §3 — TON principal = my_balance − msg_value − phase_b_reserve.
+    ;; iter-5 §5 fix 6: NO lock_credit subtraction — the keeper's OP_LOCK
+    ;; msg_value is CARRY_REMAINING_VALUE-forwarded to the NFT, never debited
+    ;; from our balance, so subtracting it here was double-counting.
+    int principal_ton = my_balance - msg_value - phase_b_reserve();
+    throw_unless(415, principal_ton > 0);
+
+    ;; iter-5 §5 — 50% replay gates. The phase==0 lock is gone; instead we gate on
+    ;; availability of real principal + jettons. A bounce credits both back, so
+    ;; a stuck Phase A can be retried. A successful run drains both ⇒ natural block.
+    ;;
+    ;; Gate bases are FROZEN (grad_ton snapshotted at OP_GRADUATE, lp_tokens never
+    ;; changes after). Using the live `received_ton` here would be wrong: TONCO
+    ;; refunds our pTON leg as a regular internal message (not a bounce), which
+    ;; grows received_ton via the generic fallback — so after one real refund we
+    ;; would have received_ton ≈ 2 * grad_ton and principal_ton ≈ grad_ton, and
+    ;; principal_ton * 2 >= received_ton would never hold again (permanent liveness
+    ;; loss on a retry that we EXPLICITLY designed to work).
+    ;;
+    ;; iter 5.4 §II-#2 — base is grad_PRINCIPAL, not gross grad_ton. The expected
+    ;; principal at honest execute = grad_ton − create_pool_value − set_qid_value − phase_b_reserve
+    ;; (same quantity stamped into sqrt_price_x96 in stamp_order_and_fire_create_pool).
+    ;; iter-7 — set_qid_value is subtracted here because the 0.05 TON forwarded with
+    ;; OP_SET_POOL_QID is drawn from the orchestrator's own balance before Phase A,
+    ;; so it also shrinks the grad_principal baseline the 429 gate compares against.
+    ;; Gating against gross grad_ton requires principal ≥ grad_ton/2, which with
+    ;; principal ≈ grad_ton − 0.85 holds only when grad_ton ≥ 1.7 TON — permanently
+    ;; locking cheap-tier / low-SCALE graduations that we WANT to exercise on a
+    ;; throwaway factory. Against grad_principal the gate still catches the real
+    ;; attack (an attacker drains >50% of principal via Account) without breaking
+    ;; honest small-pool graduations.
+    int grad_principal = grad_ton - create_pool_value() - set_qid_value() - phase_b_reserve();
+    throw_unless(429, principal_ton * 2 >= grad_principal);
+    ;; iter 5.3 — 99.5% ≤ jetton_amount ≤ 100% of lp_tokens. The LOWER cap
+    ;; is a PRICE-PROTECTION gate, not a liquidity-floor one:
+    ;;
+    ;; TONCO's `liquidity` is computed from the SMALLER leg. If the keeper
+    ;; declares a jetton_amount well below lp_tokens, the TON leg becomes a
+    ;; reserve-only overflow and MINT_NOT_LESS can no longer protect against
+    ;; a crooked pool (a third-party pool with our token priced 2.25x off
+    ;; fair accepts the mint at keeper=50%: the TON leg soaks up the damage
+    ;; and the jetton leg fits). Tight 99.5% band forces almost-exact match
+    ;; between declared tokens and TONCO's internal amount0/amount1 — any
+    ;; price mismatch now triggers TONCO's own MINT_NOT_LESS (PAY_TO code
+    ;; 225) and refunds both legs cleanly to the orchestrator.
+    ;;
+    ;; 0.5% slack covers rounding + the on-chain `liquidity_shave`; an honest
+    ;; keeper always declares the full wallet balance (= lp_tokens).
+    ;;
+    ;; Upper cap 432 is unchanged — stops the keeper from declaring more
+    ;; than we were ever credited (our jetton wallet would bounce anyway,
+    ;; but failing early saves a round-trip).
+    throw_unless(430, jetton_amount * 1000 >= lp_tokens * 995);
+    throw_unless(432, jetton_amount <= lp_tokens);
+    throw_unless(419, jetton_amount > 0);
+
+    int our_amount = jetton_amount;
+
+    ;; Available amounts in pool order (upper bound for each leg).
+    int a0_avail = our_is_jetton0 ? our_amount : principal_ton;
+    int a1_avail = our_is_jetton0 ? principal_ton : our_amount;
+
+    int l_max = max_liquidity_for_amounts(sqrt_price_x96_val, sqrt_lo, sqrt_hi, a0_avail, a1_avail);
+    throw_unless(424, l_max > 0);
+
+    ;; iter 5.4 — TON-overpay hole patch. Previously each leg carried the
+    ;; FULL available amount (jetton_amount on the our-side, principal_ton on
+    ;; the pTON side). principal_ton = balance - msg_value - reserve, and
+    ;; ANYONE can top up the orchestrator via the fallback handler — so a
+    ;; +50% TON pump before OP_EXECUTE would inflate principal_ton and let a
+    ;; third-party pool with our token ~2.25x overpriced accept the mint:
+    ;; both legs look "generous", the pool settles at ITS sqrtP (uses more
+    ;; TON, less jetton), MINT_NOT_LESS never fires. Sizing EACH leg to
+    ;; amount*_for_liquidity(L_max) at OUR saved sqrtP pins the deal to the
+    ;; honest price — any pool that wants a different ratio ends up needing
+    ;; more of some side than we supplied ⇒ MINT_NOT_LESS fires (code 225).
+    ;;
+    ;; Clamp against available: amount*_for_liquidity rounds up, so the
+    ;; binding side can drift by +1 unit vs. the input. We never want to
+    ;; advertise more than the wallet holds (TONCO bounces short legs).
+    ;;
+    ;; Excess on either side stays in the orchestrator: unused jetton rests
+    ;; on our jetton wallet, unused TON on our own balance; the next
+    ;; OP_EXECUTE (or a successful one that only mints a fraction) leaves
+    ;; the dust recoverable via the normal path.
+    int enough0 = amount0_for_liquidity(sqrt_price_x96_val, sqrt_hi, l_max);
+    int enough1 = amount1_for_liquidity(sqrt_lo, sqrt_price_x96_val, l_max);
+    if (enough0 > a0_avail) { enough0 = a0_avail; }
+    if (enough1 > a1_avail) { enough1 = a1_avail; }
+    throw_unless(433, enough0 > 0);
+    throw_unless(434, enough1 > 0);
+
+    int a0 = enough0;
+    int a1 = enough1;
+    int our_leg_amount = our_is_jetton0 ? enough0 : enough1;
+    int pton_leg_amount = our_is_jetton0 ? enough1 : enough0;
+
+    int liquidity = muldiv(l_max, liquidity_shave_num(), liquidity_shave_den());
+
+    ;; TONCO-04: trusted jetton wallet destinations derived on-chain.
+    slice our_router_wallet = calculate_user_jetton_wallet_address(
+        router_address, curve_address, jetton_wallet_code);
+    slice our_jetton_wallet = calculate_user_jetton_wallet_address(
+        my_address(), curve_address, jetton_wallet_code);
+    slice recipient = my_address();
+
+    ;; iter 5.2 §T12 fix-#1 — keeper msg_value funds GAS only; TON principal
+    ;; flows from orchestrator's own balance inside the pTON leg's value.
+    ;; Historical bug: pton_leg carried msg_value/4 while body declared
+    ;; `amount = principal_ton` ⇒ pTON wallet threw (value < amount + gas),
+    ;; mint never happened, funds stuck forever.
+    ;;
+    ;; Post-review iter-5 §5: keep 0.05 TON of msg_value for orchestrator's
+    ;; OWN compute + action-phase + storage fees so a failed attempt (or a
+    ;; series of them: wrong spacing, pool-side revert, …) doesn't dip into
+    ;; phase_b_reserve. Rule "own TON spent only on liquidity" holds only if
+    ;; every fee the orchestrator pays is covered by the keeper's msg_value.
+    ;; Floor: msg_value ≥ 0.25 TON (0.05 reserve + 0.1 per leg * 2).
+    throw_unless(425, msg_value >= 250000000);
+    int leg_gas_total = msg_value - 50000000;       ;; 0.05 TON compute reserve
+    int our_leg_gas   = leg_gas_total / 2;
+    int pton_leg_gas  = leg_gas_total / 2;
+
+    ;; FUND_ACCOUNT body — IDENTICAL on both legs, (enough0, enough1) in pool order.
+    ;; Each leg carries the OTHER router-wallet so the Account can match halves.
+    cell fa_our  = build_fund_account_v2(
+        pton_router_wallet, a0, a1, liquidity, tl, tu, recipient);
+    cell fa_pton = build_fund_account_v2(
+        our_router_wallet,  a0, a1, liquidity, tl, tu, recipient);
+
+    ;; our-token leg: transfer EXACTLY `our_leg_amount` (= enough on our
+    ;; side) via our-side router jetton wallet. Pure jetton gas — no TON
+    ;; principal rides along. Any surplus our-token stays in our jetton
+    ;; wallet; the next OP_EXECUTE can resweep it.
+    cell our_leg = build_ourtoken_leg_body_v2(
+        query_id, our_leg_amount, router_address, recipient, our_leg_gas / 2, fa_our);
+    send_body(our_jetton_wallet, our_leg_gas, our_leg);
+
+    ;; pTON leg: value = pton_leg_amount + pton_leg_gas. The pTON wallet mints
+    ;; `pton_leg_amount` pTON only if value ≥ amount + its own gas; the extra
+    ;; `pton_leg_gas` covers router hops and the pool-side mint. Any surplus
+    ;; TON (e.g. from a pump of the orchestrator) stays on our own balance.
+    cell pton_leg = build_pton_leg_body_v2(query_id, pton_leg_amount, recipient, fa_pton);
+    send_body(pton_router_wallet, pton_leg_amount + pton_leg_gas, pton_leg);
+
+    phase = 1;
+    last_execute_at = now();
+    save_data();
+}
+
+;; ===== OP_LOCK entry (iter 5.2 §6): keeper supplies ONLY nft_item =========
+;; The keeper's msg_value is CARRY_REMAINING_VALUE-forwarded to the NFT via
+;; the GET_DATA query; the echoed REPORT_DATA carries it back and funds the
+;; deploy + nft_transfer. We do NOT store a counter for it (iter-5 §5 fix 6)
+;; — the orchestrator's own balance is never debited. Phase is NOT advanced
+;; here — phase=2 is set only when REPORT_DATA validates.
+() do_lock_request(slice nft_item, int msg_value, int query_id) impure {
+    ;; Overwrite rather than accumulate — a keeper re-request replaces the
+    ;; target NFT; any prior pending nft_item is forgotten.
+    pending_lock_nft = nft_item;
+
+    cell get_body = build_positionnft_get_data(query_id, my_address());
+    cell msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(nft_item)
+        .store_coins(0)
+        .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .store_ref(get_body)
+        .end_cell();
+    ;; msg_value flows forward with the query; the NFT echoes it on REPORT_DATA.
+    send_raw_message(msg, 64);
+    save_data();
+}
+
+;; ===== POSITIONNFT_REPORT_DATA handler (iter 5.2 §6) ========================
+;; - sender MUST be `pending_lock_nft` (else silent drop — PoC Attack C
+;;   variant: strangers can't strand or kickback deploy funds).
+;; - user_address in the body MUST be my_address() (else silent drop).
+;; - All outbound value comes from `msg_value`; the orchestrator's own
+;;   received_ton reserve is untouched (SEND_MODE 64 on each leg).
+() do_report_data(slice sender_address, slice body, int msg_value) impure {
+    ;; Anti-strand: a stranger pretending to be an NFT gets no state change,
+    ;; no outbound. Their value is absorbed into received_ton (Attack C).
+    if (~ equal_slice_bits(sender_address, pending_lock_nft)) {
+        received_ton += msg_value;
+        save_data();
+        return ();
+    }
+    ;; iter-5 §5 fix 5 — NO phase>=2 guard. In production, after the first
+    ;; successful round the NFT is owned by the locker, so any subsequent
+    ;; REPORT echo from THIS nft_item will carry user_addr=locker, not
+    ;; my_address(), and will be dropped by the kickback-defence check below.
+    ;; Dropping the phase gate lets a fresh OP_LOCK (new pending_lock_nft)
+    ;; drive a new deploy+transfer round.
+
+    ;; iter-5.2 §T12 — deploy + nft_transfer are paid strictly from THIS
+    ;; inbound msg_value. If the NFT short-changed the echo (e.g. it held gas
+    ;; back or a malicious NFT returned a tiny value), we refuse to spend any
+    ;; reserve. Absorb the value as a gift and leave phase at 1 so the keeper
+    ;; can retry with a fresh OP_LOCK + higher credit.
+    ;; iter-5 §5 fix 7: bumped from 0.45 TON (= locker_deploy + nft_transfer,
+    ;; the bare outbound cost) to 0.5 TON — 0.05 TON headroom for compute gas
+    ;; and action-phase fees so a short-by-a-nanoTON echo doesn't fail mid-send.
+    int required_value = locker_deploy_value() + nft_transfer_value() + 50000000;
+    if (msg_value < required_value) {
+        received_ton += msg_value;
+        save_data();
+        return ();
+    }
+
+    slice pool_addr = body~load_msg_addr();
+    slice user_addr = body~load_msg_addr();
+    int nft_index   = body~load_uint(64);
+    body~load_uint(128);               ;; liquidity — orchestrator doesn't need it
+    int tl          = body~load_int(24);
+    int tu          = body~load_int(24);
+    ;; Remaining maybe-refs (feeGrowth, forward_payload) are ignored.
+
+    ;; Kickback defence: NFT must actually be owned by us.
+    if (~ equal_slice_bits(user_addr, my_address())) {
+        received_ton += msg_value;
+        save_data();
+        return ();
+    }
+
+    cell locker_data = build_locker_data(nft_index, tl, tu, pending_lock_nft, pool_addr, platform_address);
+    cell locker_si   = build_locker_state_init(locker_data);
+    slice locker_addr = address_from_state_init(locker_si);
+
+    ;; Deploy locker — gas comes from msg_value (SEND_MODE 1: pay fees separately).
+    cell deploy = begin_cell()
+        .store_uint(0x10, 6)
+        .store_slice(locker_addr)
+        .store_coins(locker_deploy_value())
+        .store_uint(4 + 2 + 1, 1 + 4 + 4 + 64 + 32 + 1 + 1 + 1)
+        .store_ref(locker_si)
+        .store_ref(begin_cell().end_cell())
+        .end_cell();
+    send_raw_message(deploy, 1);
+
+    ;; NFT_TRANSFER back to the nft_item (now pointing at the locker).
+    cell nft_body = begin_cell()
+        .store_uint(op::nft_transfer(), 32)
+        .store_uint(0, 64)
+        .store_slice(locker_addr)
+        .store_slice(locker_addr)
+        .store_uint(0, 1)
+        .store_coins(nft_forward_value())
+        .store_uint(0, 1)
+        .end_cell();
+    send_body(pending_lock_nft, nft_transfer_value(), nft_body);
+
+    ;; iter-7 — the Position NFT has just been handed to the locker, so OUR
+    ;; pool is irrevocably open. Tell the curve to reopen its TEP-89 gate so
+    ;; third-party DEXes (dedust, ston.fi, future TONCO pools, …) can resolve
+    ;; our jetton wallet and route trades normally. Guarded by `phase != 2`
+    ;; so a later REPORT_DATA echo (e.g. a second OP_LOCK round) does not
+    ;; re-emit the signal — the curve ignores a second OP_POOL_LOCKED anyway
+    ;; (pool_locked is already 1), but the extra 0.05 TON gas-forward would
+    ;; be wasted. Idempotent at the curve too.
+    if (phase != 2) {
+        cell locked_body = begin_cell()
+            .store_uint(OP_POOL_LOCKED, 32)
+            .store_uint(0, 64)
+            .end_cell();
+        send_body(curve_address, set_qid_value(), locked_body);
+    }
+
+    phase = 2;
+    save_data();
+}
+
+;; ===== Account recovery (iter-5 §8) ========================================
+() do_recover(slice account_addr, int sub_op, int query_id) impure {
+    cell body = begin_cell().end_cell();
+    if (sub_op == RECOVER_SUB_REFUND_ME) {
+        body = build_account_set_order_refund_me(query_id);
+    }
+    if (sub_op == RECOVER_SUB_RESET_GAS) {
+        body = build_account_reset_gas(query_id);
+    }
+    throw_if(420, (sub_op != RECOVER_SUB_REFUND_ME) & (sub_op != RECOVER_SUB_RESET_GAS));
+
+    cell msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(account_addr)
+        .store_coins(0)
+        .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, 64);
+}
+
+;; ===== Entry point =====
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    slice sender_address = cs~load_msg_addr();
+
+    load_data();
+
+    ;; iter-5 §T14 — bounce handler is a no-op. jetton_avail is gone; the
+    ;; keeper reads the real wallet balance on retry, so we don't need to
+    ;; restore any on-chain counter. A bounced jetton_transfer here simply
+    ;; means our own wallet refused the amount (keeper over-declared) — the
+    ;; jettons stay in our wallet and the next OP_EXECUTE will see them.
+    if (flags & 1) {
+        return ();
+    }
+
+    if (in_msg_body.slice_empty?()) {
+        received_ton += msg_value;
+        configured = 1;
+        save_data();
+        return ();
+    }
+
+    int op = in_msg_body~load_uint(32);
+    int query_id = in_msg_body~load_uint(64);
+
+    ;; iter-5 §T14 — jetton_transfer_notification is informational only. We
+    ;; no longer maintain an on-chain jetton counter (the keeper reads the
+    ;; real balance off-chain for OP_EXECUTE); the TON that rides along is
+    ;; absorbed as a gas top-up.
+    if (op == op::transfer_notification()) {
+        if (configured) {
+            received_ton += msg_value;
+            save_data();
+        }
+        return ();
+    }
+
+    if (op == OP_GRADUATE) {
+        throw_unless(408, equal_slice_bits(sender_address, factory_address));
+        int in_lp_tokens = in_msg_body~load_coins();
+        slice in_curve    = in_msg_body~load_msg_addr();
+        slice in_creator  = in_msg_body~load_msg_addr();
+        curve_address   = in_curve;
+        creator_address = in_creator;
+        lp_tokens      += in_lp_tokens;
+        received_ton   += msg_value;
+        ;; iter-5 §5 — freeze the graduation deposit RIGHT HERE. do_execute's
+        ;; 429 gate uses grad_ton (not received_ton), so a later refund of our
+        ;; own Phase-A legs — which arrives as a regular (non-bounce) message
+        ;; and therefore grows received_ton via the generic fallback — does
+        ;; not make the retry un-replayable. sqrt_price below still uses
+        ;; received_ton, which equals grad_ton at this instant.
+        grad_ton        = received_ton;
+        configured      = 1;
+        if ((lp_tokens > 0) & (received_ton > 0)) {
+            stamp_order_and_fire_create_pool(query_id);
+        }
+        save_data();
+        return ();
+    }
+
+    if (op == OP_EXECUTE) {
+        throw_unless(403, configured);
+        throw_unless(404, equal_slice_bits(sender_address, platform_address));
+        throw_unless(418, now() - last_execute_at >= execute_cooldown_secs());
+        ;; iter-5 §5 — no phase==0 guard: OP_EXECUTE is replayable. do_execute
+        ;; itself gates on principal and jetton_amount (lower + upper caps).
+        ;; A successful run drains the principal; a failed attempt (wrong
+        ;; tick_spacing, wrong jetton_amount, …) leaves funds recoverable
+        ;; via OP_RECOVER refund-me and a fresh OP_EXECUTE with corrected args.
+        int tick_spacing = in_msg_body~load_uint(24);
+        int jetton_amount = in_msg_body~load_coins();
+        do_execute(tick_spacing, jetton_amount, query_id, my_balance, msg_value);
+        return ();
+    }
+
+    if (op == OP_RETRY_CREATE) {
+        throw_unless(406, configured);
+        throw_unless(404, equal_slice_bits(sender_address, platform_address));
+        throw_unless(427, sqrt_price_x96_val > 0);
+        ;; iter-7 — re-roll the secret on every retry. If the previous attempt
+        ;; failed because a third party's provide_wallet_address arrived at the
+        ;; curve before OP_SET_POOL_QID (so the curve answered addr_none and
+        ;; the create_pool stalled), overwriting the secret here is what makes
+        ;; the retry safe: the attacker would need to learn the NEW secret
+        ;; between OP_SET_POOL_QID and the first attack-side TEP-89 call, which
+        ;; is impossible under randomize_lt + random. The 0.05 TON for
+        ;; OP_SET_POOL_QID is paid from the orchestrator balance (same as the
+        ;; first attempt), so grad_principal's subtraction already accounts for it.
+        int secret = make_pool_secret();
+        send_set_pool_qid(secret, query_id);
+
+        ;; Same create_pool body as OP_GRADUATE — settings=3 fixed, our_is_jetton0 known.
+        slice our_router_wallet = calculate_user_jetton_wallet_address(
+            router_address, curve_address, jetton_wallet_code);
+        slice j0_minter = our_is_jetton0 ? curve_address : pton_minter;
+        slice j1_minter = our_is_jetton0 ? pton_minter   : curve_address;
+        slice j0_wallet = our_is_jetton0 ? our_router_wallet : pton_router_wallet;
+        slice j1_wallet = our_is_jetton0 ? pton_router_wallet : our_router_wallet;
+        cell body = build_create_pool_body_v2(
+            secret, j0_minter, j1_minter, sqrt_price_x96_val, POOL_SETTINGS, j0_wallet, j1_wallet);
+        ;; Gas carried entirely from keeper msg_value (iter 5.2 §3).
+        ;; iter-5.2 §3.5-#2 — destination is PoolFactory, not router.
+        cell msg = begin_cell()
+            .store_uint(0x18, 6)
+            .store_slice(pool_factory_addr)
+            .store_coins(0)
+            .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+            .store_ref(body)
+            .end_cell();
+        send_raw_message(msg, 64);  ;; CARRY_REMAINING_VALUE
+        return ();
+    }
+
+    if (op == OP_LOCK) {
+        throw_unless(406, configured);
+        throw_unless(404, equal_slice_bits(sender_address, platform_address));
+        ;; iter-5 §5 fix 5 — NO phase guard. The user-address check in REPORT_DATA
+        ;; (user_addr == my_address()) is what actually prevents a double-lock of
+        ;; the same NFT: once we've transferred it to the locker, the NFT's
+        ;; subsequent REPORT echoes report user=locker and silently drop here.
+        ;; Dropping the phase gate lets the keeper (a) retry after a failed
+        ;; Phase B and (b) lock additional positions in a later round.
+        throw_unless(428, msg_value >= lock_min_value());
+        slice nft_item = in_msg_body~load_msg_addr();
+        do_lock_request(nft_item, msg_value, query_id);
+        return ();
+    }
+
+    if (op == tonco::positionnft_report_data()) {
+        if (configured == 0) { return (); }
+        do_report_data(sender_address, in_msg_body, msg_value);
+        return ();
+    }
+
+    if (op == OP_RECOVER) {
+        throw_unless(406, configured);
+        throw_unless(404, equal_slice_bits(sender_address, platform_address));
+        slice account_addr = in_msg_body~load_msg_addr();
+        int sub_op         = in_msg_body~load_uint(8);
+        do_recover(account_addr, sub_op, query_id);
+        return ();
+    }
+
+    received_ton += msg_value;
+    if (configured) { save_data(); }
+}
+
+;; ===== Getters =====
+(slice, int, int, slice, slice, int, int) get_orchestrator_data() method_id {
+    load_data();
+    return (factory_address, curve_id, configured,
+            curve_address, creator_address, lp_tokens, received_ton);
+}
+
+;; (phase, platform) — pool/nft_index/ticks moved to OP_LOCK body in #5
+(int, slice) get_execution_state() method_id {
+    load_data();
+    return (phase, platform_address);
+}
+
+(slice, slice) get_tonco_config() method_id {
+    load_data();
+    return (router_address, pton_router_wallet);
+}
+
+int get_last_execute_at() method_id {
+    load_data();
+    return last_execute_at;
+}
+
+int get_sqrt_price_x96() method_id {
+    load_data();
+    return sqrt_price_x96_val;
+}
+
+;; iter 5.2 §5 — exposed so tests can verify slice_hash ordering.
+int get_our_is_jetton0() method_id {
+    load_data();
+    return our_is_jetton0;
+}
+
+slice get_pton_minter() method_id {
+    load_data();
+    return pton_minter;
+}
+
+;; iter-5.2 §3.5-#2 — PoolFactory address (POOL_FACTORY_CREATE_POOL destination).
+slice get_pool_factory() method_id {
+    load_data();
+    return pool_factory_addr;
+}
+
+;; iter-5 §5 — graduation deposit, FROZEN at OP_GRADUATE. 429 gate base.
+int get_grad_ton() method_id {
+    load_data();
+    return grad_ton;
+}

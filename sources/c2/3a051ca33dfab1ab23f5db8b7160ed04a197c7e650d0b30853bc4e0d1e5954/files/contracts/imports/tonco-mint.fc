@@ -1,0 +1,247 @@
+;; ============================================================================
+;; TONCO on-chain message builders
+;; ----------------------------------------------------------------------------
+;; This file holds BOTH the legacy V1 builders (still called by the current
+;; orchestrator.fc until ЭТАП 3.5 flips it) and the new V2 (v1.6) builders.
+;; Both sets are byte-match tested against @toncodex/sdk reference bytes.
+;;
+;; V1 reference: @toncodex/sdk 1.0.43 testnet.
+;; V2 reference: @toncodex/sdk 1.3.1-mainnet (dist/sdk.cjs.development.js).
+;;               See docs/tonco-v2-spec.md §Итерация 5.1 for the full TL-B.
+;;
+;; CALLERS:
+;;   * orchestrator.fc (V1 builders, until ЭТАП 3.5 rewrite)
+;;   * tonco_builder_probe.fc (both — exposes each via a get-method so
+;;     tests/Tonco.spec.ts can byte-match against SDK / hand-built reference).
+;;
+;; V2 FIXED VALUES baked in per iter-5 §4 / §9:
+;;   MintOrder.op               = MINT_NOT_LESS = 0   (fail-closed on slippage)
+;;   ReforgeOrder.posNeeded     = 0
+;;   ReforgeOrder.passthrough   = 0
+;;   ReforgeOrder.target_action = 0
+;;   MintOrder.nftReceiver      = caller supplies (orchestrator passes self)
+;;
+;; Mainnet constants (router/factory/pTON) are NOT baked in — injected via
+;; factory init data so swapping them stays a config change. [[mainnet-migration]]
+;; ============================================================================
+
+;; ===== Opcodes — unchanged between V1 and V2 =====
+int tonco::pool_factory_create_pool() asm "0x9e9a8f7f PUSHINT"; ;; POOL_FACTORY_CREATE_POOL
+int tonco::poolv3_fund_account()      asm "0x4468de77 PUSHINT"; ;; POOL_FUND_ACCOUNT (same op in V2)
+int tonco::pton_ton_transfer()        asm "0x01f3835d PUSHINT"; ;; proxyWalletOpcodesV2.tonTransfer
+int op::jetton_transfer()             asm "0xf8a7ea5 PUSHINT";  ;; TEP-74 transfer
+
+;; ===== V2-only opcodes (sdk.cjs ContractOpcodes$1) =====
+int tonco::account_set_order()        asm "0x61d86ffe PUSHINT"; ;; ACCOUNT_SET_ORDER (iter-5 §8)
+int tonco::account_reset_gas()        asm "0x42a0fb43 PUSHINT"; ;; ACCOUNT_RESET_GAS (iter-5 §8)
+int tonco::account_cb_refund_me()     asm "0x89446a42 PUSHINT"; ;; callback FROM Account — not sent
+int tonco::positionnft_get_data()     asm "0xc0c52e3b PUSHINT"; ;; iter-5 §3
+int tonco::positionnft_report_data()  asm "0xdedf1e98 PUSHINT"; ;; iter-5 §3 reply
+int tonco::router_pay_to()            asm "0xa1daa96d PUSHINT"; ;; router→caller excess
+
+;; ===== MintOrder operation flags (ReforgeOrder.d.ts:40-41) =====
+int tonco::mint_not_less()            asm "0 PUSHINT";
+int tonco::mint_as_much_as_possible() asm "1 PUSHINT";
+
+;; ===== Pool config (V1 legacy — ЭТАП 3.5 will swap to per-call tick_spacing) =====
+int tonco::settings_1pct()  asm "3 PUSHINT";
+int tonco::tick_lower_full() asm "-887200 PUSHINT";
+int tonco::tick_upper_full() asm "887200 PUSHINT";
+
+;; ============================================================================
+;; V1 LAYOUTS (@toncodex/sdk 1.0.43 testnet)
+;; ----------------------------------------------------------------------------
+;; (1) CREATE_POOL: whitelist override is a single u1 (=0), no inner cell.
+;; (2) POOLV3_FUND_ACCOUNT: op + other_router_wallet + 2×Coins + liquidity(128)
+;;                          + ticks. NO reforge-order fields.
+;; (3) pTON leg + (4) our-token leg: wrap FUND_ACCOUNT as forward payload.
+;; ============================================================================
+
+cell build_fund_account(slice other_router_wallet, int this_amount, int other_amount,
+                        int liquidity, int tick_lower, int tick_upper) inline {
+    return begin_cell()
+        .store_uint(tonco::poolv3_fund_account(), 32)
+        .store_slice(other_router_wallet)
+        .store_coins(this_amount)
+        .store_coins(other_amount)
+        .store_uint(liquidity, 128)
+        .store_int(tick_lower, 24)
+        .store_int(tick_upper, 24)
+        .end_cell();
+}
+
+cell build_create_pool_body(int query_id, slice jetton0_minter, slice jetton1_minter,
+                            int price_x96, int settings, slice jetton0_wallet, slice jetton1_wallet) inline {
+    return begin_cell()
+        .store_uint(tonco::pool_factory_create_pool(), 32)
+        .store_uint(query_id, 64)
+        .store_slice(jetton0_minter)
+        .store_slice(jetton1_minter)
+        .store_uint(price_x96, 160)
+        .store_uint(settings, 16)
+        .store_uint(0, 1)                       ;; V1: whitelist = nothing (single bit)
+        .store_ref(begin_cell()
+            .store_slice(jetton0_wallet)
+            .store_slice(jetton1_wallet)
+            .end_cell())
+        .end_cell();
+}
+
+cell build_pton_leg_body(int query_id, int pton_amount, slice recipient, cell fund_account) inline {
+    return begin_cell()
+        .store_uint(tonco::pton_ton_transfer(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(pton_amount)
+        .store_slice(recipient)
+        .store_uint(1, 1)
+        .store_ref(fund_account)
+        .end_cell();
+}
+
+cell build_ourtoken_leg_body(int query_id, int jetton_amount, slice router, slice recipient,
+                             int forward_ton, cell fund_account) inline {
+    return begin_cell()
+        .store_uint(op::jetton_transfer(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(jetton_amount)
+        .store_slice(router)
+        .store_slice(recipient)
+        .store_uint(0, 1)
+        .store_coins(forward_ton)
+        .store_uint(1, 1)
+        .store_ref(fund_account)
+        .end_cell();
+}
+
+;; ============================================================================
+;; V2 LAYOUTS (@toncodex/sdk 1.3.1-mainnet / sdk.cjs.development.js)
+;; ----------------------------------------------------------------------------
+;; See spec iter-5.1 for the exact TL-B. These builders are what orchestrator.fc
+;; will call after the ЭТАП 3.5 rewrite. For now they live alongside V1 so
+;; the probe + Tonco.spec.ts can byte-match them without changing anything
+;; else; V1 orchestrator.fc stays green on CI.
+;;
+;; V2 POOL_FUND_ACCOUNT body (NO query_id after op — sdk.cjs:10213-10226):
+;;   op(32) other_router_wallet:MsgAddress
+;;   enough0:Coins enough1:Coins posNeeded:u64 passthrough:u4 target_action:u32
+;;   <4 maybe-ref MintOrder>
+;;
+;; V2 MintOrder cell (sdk.cjs:4171-4174):
+;;   op(32)=MINT_NOT_LESS=0 liquidity(128)
+;;   tickLower:int24 tickUpper:int24 nftReceiver:MsgAddress
+;;
+;; V2 CREATE_POOL (sdk.cjs:6180) — adds maybe-ref whitelist override as last field.
+;; ============================================================================
+
+cell build_mint_order_v2(int liquidity, int tick_lower, int tick_upper, slice nft_receiver) inline {
+    return begin_cell()
+        .store_uint(tonco::mint_not_less(), 32)
+        .store_uint(liquidity, 128)
+        .store_int(tick_lower, 24)
+        .store_int(tick_upper, 24)
+        .store_slice(nft_receiver)
+        .end_cell();
+}
+
+cell build_fund_account_v2(slice other_router_wallet, int enough0, int enough1,
+                           int liquidity, int tick_lower, int tick_upper,
+                           slice nft_receiver) inline {
+    cell mint = build_mint_order_v2(liquidity, tick_lower, tick_upper, nft_receiver);
+    return begin_cell()
+        .store_uint(tonco::poolv3_fund_account(), 32)
+        .store_slice(other_router_wallet)
+        .store_coins(enough0)
+        .store_coins(enough1)
+        .store_uint(0, 64)         ;; posNeeded = 0
+        .store_uint(0, 4)          ;; passthrough = 0
+        .store_uint(0, 32)         ;; target_action = 0
+        .store_maybe_ref(mint)     ;; slot 0 — our single mint order
+        .store_uint(0, 3)          ;; slots 1,2,3 empty (3 zero bits)
+        .end_cell();
+}
+
+cell build_create_pool_body_v2(int query_id, slice jetton0_minter, slice jetton1_minter,
+                               int price_x96, int settings,
+                               slice jetton0_wallet, slice jetton1_wallet) inline {
+    return begin_cell()
+        .store_uint(tonco::pool_factory_create_pool(), 32)
+        .store_uint(query_id, 64)
+        .store_slice(jetton0_minter)
+        .store_slice(jetton1_minter)
+        .store_uint(price_x96, 160)
+        .store_uint(settings, 16)
+        .store_ref(begin_cell()
+            .store_slice(jetton0_wallet)
+            .store_slice(jetton1_wallet)
+            .end_cell())
+        .store_uint(0, 1)   ;; whitelist override = none (we trust factory whitelisted fee tier)
+        .end_cell();
+}
+
+cell build_pton_leg_body_v2(int query_id, int pton_amount, slice refund_address,
+                            cell fund_account) inline {
+    return begin_cell()
+        .store_uint(tonco::pton_ton_transfer(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(pton_amount)
+        .store_slice(refund_address)
+        .store_uint(1, 1)
+        .store_ref(fund_account)
+        .end_cell();
+}
+
+cell build_ourtoken_leg_body_v2(int query_id, int jetton_amount, slice router,
+                                slice response_destination, int forward_ton,
+                                cell fund_account) inline {
+    return begin_cell()
+        .store_uint(op::jetton_transfer(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(jetton_amount)
+        .store_slice(router)
+        .store_slice(response_destination)
+        .store_uint(0, 1)
+        .store_coins(forward_ton)
+        .store_uint(1, 1)
+        .store_ref(fund_account)
+        .end_cell();
+}
+
+;; ============================================================================
+;; V2 Account recovery — two FIXED bodies (iter-5 §8). Keeper triggers; nothing
+;; from the keeper message is interpolated into these bodies.
+;; ============================================================================
+
+cell build_account_set_order_refund_me(int query_id) inline {
+    return begin_cell()
+        .store_uint(tonco::account_set_order(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(0)
+        .store_coins(0)
+        .store_uint(0, 64)
+        .store_uint(0, 4)
+        .store_uint(0, 32)
+        .store_uint(0, 4)        ;; four empty maybe-ref bits — no MintOrders
+        .end_cell();
+}
+
+cell build_account_reset_gas(int query_id) inline {
+    return begin_cell()
+        .store_uint(tonco::account_reset_gas(), 32)
+        .store_uint(query_id, 64)
+        .end_cell();
+}
+
+;; ============================================================================
+;; Position NFT data query — orchestrator sends in OP_LOCK; reply gives us
+;; pool + index for the locker StateInit (iter-5 §3).
+;; ============================================================================
+
+cell build_positionnft_get_data(int query_id, slice target_address) inline {
+    return begin_cell()
+        .store_uint(tonco::positionnft_get_data(), 32)
+        .store_uint(query_id, 64)
+        .store_slice(target_address)
+        .store_uint(0, 1)       ;; include_fee = 0
+        .store_uint(0, 1)       ;; empty forward_payload
+        .end_cell();
+}
