@@ -1,0 +1,2169 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "Phase0NovaClaimGame",
+  "author": "TON Lottery contributors",
+  "version": "0.1.0",
+  "description": "Phase 0 proof-backed Nova-34 claim issuer for the immutable prize master",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FreezeNovaClaimGame"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryFreezeDestinations"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "BuyNovaTicket"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SealNovaDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FinalizeNovaDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ChallengePrematureNovaBeacon"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CancelNovaDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SettleNovaDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RetryNovaSettlement"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReconcileNovaSettlement"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementAck"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementDelivery"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 26
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 27
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReportNovaJackpotHit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryJackpotReport"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryDrawSummary"
+    },
+    {
+      "kind": "uintN",
+      "n": 128
+    },
+    {
+      "kind": "uintN",
+      "n": 5
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryDrawProofData"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 34
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 31
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryTicketRecord"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 37
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryJackpotReportProofs"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 39
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 30
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "OpenNextNovaDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RequestIdleNovaReprice"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RetryNovaReprice"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EpochActivated"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "uintN",
+      "n": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EpochDeliveryContext"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 48
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 49
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClaimKeeperReward"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "KeeperRewardEvent"
+    },
+    {
+      "kind": "uintN",
+      "n": 4
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 52
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClaimNovaPrize"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryClaimEnvelope"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 56
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RefundNovaTicket"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LotteryRefundEnvelope"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 59
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeMintAccepted"
+    },
+    {
+      "kind": "uintN",
+      "n": 96
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaClaimGameStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaClaimGameConfig"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaLifecycleConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 65
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaSettlementConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 67
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaPricingConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 69
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaKeeperRewardState"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 71
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaLiveDraw"
+    },
+    {
+      "kind": "uintN",
+      "n": 33
+    },
+    {
+      "kind": "uintN",
+      "n": 2
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 74
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaEconomicsState"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaSettlementState"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaSettlementRewardState"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 80
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 79
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaMonetaryEpoch"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 83
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaJackpotGateState"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 85
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 36
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 78
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "BankDeposit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReserveDeposit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RetryNativeSettlementAck"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RequestReprice"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "IssuePrizeTokens"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaTicketAccepted"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaDrawSealed"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaDrawResolved"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EpochAppliedAck"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "GrantKeeperReward"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NovaSealQuarantineState"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "NovaLifecycleConfig",
+      "ty_idx": 65,
+      "fields": [
+        {
+          "name": "minimumPurchaseGasBudgetRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "firstCloseTime",
+          "ty_idx": 11
+        },
+        {
+          "name": "sealWindowSeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "safetyDelaySeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "finalizeWindowSeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "sealQuarantineLtDelta",
+          "ty_idx": 11
+        },
+        {
+          "name": "drandGenesisTime",
+          "ty_idx": 9
+        },
+        {
+          "name": "drandPeriodSeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "periodSeconds",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaClaimGameConfig",
+      "ty_idx": 64,
+      "fields": [
+        {
+          "name": "gameId",
+          "ty_idx": 47
+        },
+        {
+          "name": "initializerAddress",
+          "ty_idx": 46
+        },
+        {
+          "name": "prizeMasterAddress",
+          "ty_idx": 46
+        },
+        {
+          "name": "minimumClaimGasBudgetRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "mintMessageValueRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "lifecycle",
+          "ty_idx": 66
+        },
+        {
+          "name": "settlement",
+          "ty_idx": 68
+        },
+        {
+          "name": "pricing",
+          "ty_idx": 70
+        },
+        {
+          "name": "keeperRewards",
+          "ty_idx": 72
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaKeeperRewardState",
+      "ty_idx": 71,
+      "fields": [
+        {
+          "name": "historyRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "historyCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "historyFrontier",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Constant-size commitment state. Events remain offchain; only a Merkle root,\na fixed 64-level append frontier and the one pending sealer are retained."
+    },
+    {
+      "kind": "struct",
+      "name": "NovaPricingConfig",
+      "ty_idx": 69,
+      "fields": [
+        {
+          "name": "priceAdapterAddress",
+          "ty_idx": 46
+        },
+        {
+          "name": "reportGraceSeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "priceResponseSeconds",
+          "ty_idx": 9
+        },
+        {
+          "name": "stablecoinDecimals",
+          "ty_idx": 23
+        },
+        {
+          "name": "targetTicketUsdMicros",
+          "ty_idx": 11
+        },
+        {
+          "name": "fixedPrizeTargetCount",
+          "ty_idx": 33
+        },
+        {
+          "name": "fixedPrizeTargets",
+          "ty_idx": 3
+        },
+        {
+          "name": "targetMinJackUsdMicros",
+          "ty_idx": 11
+        },
+        {
+          "name": "targetMaxJackUsdMicros",
+          "ty_idx": 11
+        },
+        {
+          "name": "requestValueRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "minimumCallerGasRaw",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaMonetaryEpoch",
+      "ty_idx": 83,
+      "fields": [
+        {
+          "name": "epochId",
+          "ty_idx": 11
+        },
+        {
+          "name": "fallback",
+          "ty_idx": 5
+        },
+        {
+          "name": "ticketPriceRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "fixedPrizeCount",
+          "ty_idx": 33
+        },
+        {
+          "name": "fixedPrizeAmounts",
+          "ty_idx": 3
+        },
+        {
+          "name": "minJackRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "maxJackRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "appliedQueryId",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaJackpotGateState",
+      "ty_idx": 85,
+      "fields": [
+        {
+          "name": "state",
+          "ty_idx": 76
+        },
+        {
+          "name": "currentQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "reportDeadline",
+          "ty_idx": 11
+        },
+        {
+          "name": "priceDeadline",
+          "ty_idx": 11
+        },
+        {
+          "name": "jackpotCarryRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "hasJackpotHit",
+          "ty_idx": 5
+        },
+        {
+          "name": "jackpotRewardRecipient",
+          "ty_idx": 46
+        },
+        {
+          "name": "repriceRetryRecipient",
+          "ty_idx": 46
+        },
+        {
+          "name": "emptyStreakStartDrawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "idleRepricePending",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaSettlementConfig",
+      "ty_idx": 67,
+      "fields": [
+        {
+          "name": "bankAddress",
+          "ty_idx": 46
+        },
+        {
+          "name": "reserveAddress",
+          "ty_idx": 46
+        },
+        {
+          "name": "deliveryGasRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "minimumCallerGasRaw",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaSettlementState",
+      "ty_idx": 79,
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "bankAmountRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "reserveAmountRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "bankState",
+          "ty_idx": 76
+        },
+        {
+          "name": "reserveState",
+          "ty_idx": 76
+        },
+        {
+          "name": "bankRetryRecipient",
+          "ty_idx": 46
+        },
+        {
+          "name": "reserveRetryRecipient",
+          "ty_idx": 46
+        },
+        {
+          "name": "reward",
+          "ty_idx": 81
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaSettlementRewardState",
+      "ty_idx": 80,
+      "fields": [
+        {
+          "name": "initialRecipient",
+          "ty_idx": 46
+        },
+        {
+          "name": "bankAttemptId",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "reserveAttemptId",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        }
+      ],
+      "description": "Separate cell: three non-null recipient addresses do not fit the settlement cell."
+    },
+    {
+      "kind": "struct",
+      "name": "NovaLiveDraw",
+      "ty_idx": 74,
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "closeTime",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 75
+        },
+        {
+          "name": "ticketRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "ticketFrontier",
+          "ty_idx": 3
+        },
+        {
+          "name": "escrowRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "status",
+          "ty_idx": 76
+        },
+        {
+          "name": "tonEntropy",
+          "ty_idx": 16
+        },
+        {
+          "name": "expectedRound",
+          "ty_idx": 11
+        },
+        {
+          "name": "sealBlockLt",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaSealQuarantineState",
+      "ty_idx": 99,
+      "fields": [
+        {
+          "name": "sealBlockLt",
+          "ty_idx": 11
+        },
+        {
+          "name": "unlockBlockLt",
+          "ty_idx": 11
+        },
+        {
+          "name": "currentBlockLt",
+          "ty_idx": 11
+        },
+        {
+          "name": "active",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaClaimGameStorage",
+      "ty_idx": 63,
+      "fields": [
+        {
+          "name": "config",
+          "ty_idx": 73
+        },
+        {
+          "name": "historyRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "historyCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "historyFrontier",
+          "ty_idx": 3
+        },
+        {
+          "name": "spentRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "acceptedClaimCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "retriedClaimCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "mintAckCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "mintBounceCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "liveDraw",
+          "ty_idx": 77
+        },
+        {
+          "name": "economics",
+          "ty_idx": 88
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaEconomicsState",
+      "ty_idx": 78,
+      "fields": [
+        {
+          "name": "settlement",
+          "ty_idx": 82
+        },
+        {
+          "name": "epoch",
+          "ty_idx": 84
+        },
+        {
+          "name": "jackpotGate",
+          "ty_idx": 86
+        },
+        {
+          "name": "lastFinalizedSummary",
+          "ty_idx": 87
+        },
+        {
+          "name": "cancelledRefundLiabilityRaw",
+          "ty_idx": 32
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RequestReprice",
+      "ty_idx": 92,
+      "prefix": {
+        "prefix_num": 1380995665,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "responseDeadline",
+          "ty_idx": 11
+        },
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EpochActivated",
+      "ty_idx": 45,
+      "prefix": {
+        "prefix_num": 1162888008,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "epochId",
+          "ty_idx": 11
+        },
+        {
+          "name": "fallback",
+          "ty_idx": 5
+        },
+        {
+          "name": "gramReserveRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "stableReserveRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "deliveryKeeper",
+          "ty_idx": 46
+        },
+        {
+          "name": "deliveryAction",
+          "ty_idx": 47
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 50,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EpochDeliveryContext",
+      "ty_idx": 48,
+      "fields": [
+        {
+          "name": "attemptId",
+          "ty_idx": 11
+        },
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Authenticated Adapter-created context, echoed unchanged by Game.\nFunds for concurrent attempts never share a mutable refund recipient."
+    },
+    {
+      "kind": "struct",
+      "name": "EpochAppliedAck",
+      "ty_idx": 97,
+      "prefix": {
+        "prefix_num": 1162887499,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "epochId",
+          "ty_idx": 11
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 50,
+          "default_value": {
+            "kind": "null"
+          }
+        },
+        {
+          "name": "appliedFallback",
+          "ty_idx": 5,
+          "default_value": {
+            "kind": "bool",
+            "v": false
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryDrawProofData",
+      "ty_idx": 34,
+      "fields": [
+        {
+          "name": "ticketPriceRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "tonEntropy",
+          "ty_idx": 16
+        },
+        {
+          "name": "drandRound",
+          "ty_idx": 11
+        },
+        {
+          "name": "drandRandomness",
+          "ty_idx": 16
+        },
+        {
+          "name": "winningPools",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Game-neutral immutable draw/ticket records. Concrete message opcodes live in\nthe Game ABI, while these cells are shared by all seven immutable instances."
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryDrawSummary",
+      "ty_idx": 31,
+      "fields": [
+        {
+          "name": "historyIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "outcome",
+          "ty_idx": 23
+        },
+        {
+          "name": "jackpotSnapshotRaw",
+          "ty_idx": 32
+        },
+        {
+          "name": "fixedPrizeCount",
+          "ty_idx": 33
+        },
+        {
+          "name": "fixedPrizeAmounts",
+          "ty_idx": 3
+        },
+        {
+          "name": "proofData",
+          "ty_idx": 35
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryTicketRecord",
+      "ty_idx": 37,
+      "fields": [
+        {
+          "name": "ticketIndex",
+          "ty_idx": 9
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 16
+        },
+        {
+          "name": "selections",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryClaimEnvelope",
+      "ty_idx": 56,
+      "fields": [
+        {
+          "name": "summary",
+          "ty_idx": 36
+        },
+        {
+          "name": "ticket",
+          "ty_idx": 38
+        },
+        {
+          "name": "accumulatorProofs",
+          "ty_idx": 3
+        },
+        {
+          "name": "mintProof",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Root has four refs: summary, ticket, accumulator proofs, master mint proof."
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryRefundEnvelope",
+      "ty_idx": 59,
+      "fields": [
+        {
+          "name": "summary",
+          "ty_idx": 36
+        },
+        {
+          "name": "ticket",
+          "ty_idx": 38
+        },
+        {
+          "name": "accumulatorProofs",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Refunds need no mint proof: history, ticket and global-spend proofs are sufficient."
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryJackpotReportProofs",
+      "ty_idx": 39,
+      "fields": [
+        {
+          "name": "historyProof",
+          "ty_idx": 3
+        },
+        {
+          "name": "ticketProof",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryJackpotReport",
+      "ty_idx": 30,
+      "fields": [
+        {
+          "name": "summary",
+          "ty_idx": 36
+        },
+        {
+          "name": "ticket",
+          "ty_idx": 38
+        },
+        {
+          "name": "proofs",
+          "ty_idx": 40
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "LotteryFreezeDestinations",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "prizeBankAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "keeperReserveAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "priceAdapterAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "KeeperRewardEvent",
+      "ty_idx": 52,
+      "fields": [
+        {
+          "name": "eventId",
+          "ty_idx": 11
+        },
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "action",
+          "ty_idx": 53
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Immutable fact created by Game after a useful permissionless action. The\nevent id is also its append-only history index."
+    },
+    {
+      "kind": "struct",
+      "name": "ClaimKeeperReward",
+      "ty_idx": 51,
+      "prefix": {
+        "prefix_num": 1129009751,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "event",
+          "ty_idx": 54
+        },
+        {
+          "name": "historyProof",
+          "ty_idx": 3
+        },
+        {
+          "name": "claimedProof",
+          "ty_idx": 3
+        },
+        {
+          "name": "eligibility",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Permissionless claim submitted to Game. Game verifies history inclusion;\nKeeper Reserve independently proves and records `unclaimed -> claimed`."
+    },
+    {
+      "kind": "struct",
+      "name": "GrantKeeperReward",
+      "ty_idx": 98,
+      "prefix": {
+        "prefix_num": 1263687492,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "event",
+          "ty_idx": 54
+        },
+        {
+          "name": "claimedProof",
+          "ty_idx": 3
+        },
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Authenticated Game instruction. The amount is deliberately absent: Keeper\nReserve derives it from an immutable gas-unit policy and current chain fees."
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementDelivery",
+      "ty_idx": 26,
+      "fields": [
+        {
+          "name": "attemptId",
+          "ty_idx": 11
+        },
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Created by Game and echoed by the authenticated receipt holder."
+    },
+    {
+      "kind": "struct",
+      "name": "BankDeposit",
+      "ty_idx": 89,
+      "prefix": {
+        "prefix_num": 1111770448,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 28,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReserveDeposit",
+      "ty_idx": 90,
+      "prefix": {
+        "prefix_num": 1380205904,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "settlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 28,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementAck",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 1314079043,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "settlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 23
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 28,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RetryNativeSettlementAck",
+      "ty_idx": 91,
+      "prefix": {
+        "prefix_num": 1381187915,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "settlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 23
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 28,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ],
+      "description": "Authenticated Game request to replay an ACK for a principal already proven\naccepted in the recipient's fixed-size settlement receipt ledger."
+    },
+    {
+      "kind": "struct",
+      "name": "FreezeNovaClaimGame",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1179799126,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "prizeMasterAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "destinations",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ClaimNovaPrize",
+      "ty_idx": 55,
+      "prefix": {
+        "prefix_num": 1129074262,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "claim",
+          "ty_idx": 57
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CancelNovaDraw",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1128353366,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RefundNovaTicket",
+      "ty_idx": 58,
+      "prefix": {
+        "prefix_num": 1380339286,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "refund",
+          "ty_idx": 60
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "BuyNovaTicket",
+      "ty_idx": 15,
+      "prefix": {
+        "prefix_num": 1112886870,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "nonce",
+          "ty_idx": 16
+        },
+        {
+          "name": "selections",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaTicketAccepted",
+      "ty_idx": 94,
+      "prefix": {
+        "prefix_num": 1094930006,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketIndex",
+          "ty_idx": 9
+        },
+        {
+          "name": "ticketSecret",
+          "ty_idx": 16
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NovaDrawSealed",
+      "ty_idx": 95,
+      "prefix": {
+        "prefix_num": 1397902934,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "ticketRoot",
+          "ty_idx": 16
+        },
+        {
+          "name": "tonEntropy",
+          "ty_idx": 16
+        },
+        {
+          "name": "expectedRound",
+          "ty_idx": 11
+        },
+        {
+          "name": "sealBlockLt",
+          "ty_idx": 11
+        }
+      ],
+      "description": "Public receipt emitted by every successful seal. `tonEntropy` is derived\nfrom the transaction RANDSEED and cannot be reconstructed later from input\nmessages alone, so committing it here makes archive-only indexer replay\nindependent from transient contract state snapshots."
+    },
+    {
+      "kind": "struct",
+      "name": "NovaDrawResolved",
+      "ty_idx": 96,
+      "prefix": {
+        "prefix_num": 1381387862,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "summary",
+          "ty_idx": 36
+        }
+      ],
+      "description": "Public receipt emitted after either finalization or cancellation. The exact\nsummary cell is also hashed into the append-only draw history accumulator."
+    },
+    {
+      "kind": "struct",
+      "name": "SealNovaDraw",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 1397050966,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FinalizeNovaDraw",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 1179536982,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "round",
+          "ty_idx": 11
+        },
+        {
+          "name": "signature",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ChallengePrematureNovaBeacon",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 1162890838,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "round",
+          "ty_idx": 11
+        },
+        {
+          "name": "signature",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Permissionless proof that the selected Quicknet beacon was already available\nbefore the draw's post-seal chain-progress quarantine ended."
+    },
+    {
+      "kind": "struct",
+      "name": "SettleNovaDraw",
+      "ty_idx": 21,
+      "prefix": {
+        "prefix_num": 1398034006,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RetryNovaSettlement",
+      "ty_idx": 22,
+      "prefix": {
+        "prefix_num": 1381191254,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 23
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReconcileNovaSettlement",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1380011606,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 23
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReportNovaJackpotHit",
+      "ty_idx": 29,
+      "prefix": {
+        "prefix_num": 1246907990,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "report",
+          "ty_idx": 41
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "OpenNextNovaDraw",
+      "ty_idx": 42,
+      "prefix": {
+        "prefix_num": 1330662998,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RequestIdleNovaReprice",
+      "ty_idx": 43,
+      "prefix": {
+        "prefix_num": 1230130774,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drawId",
+          "ty_idx": 11
+        }
+      ],
+      "description": "A per-Game, permissionless recovery after four complete weekly windows\nwithout a ticket. The Game verifies the streak from its own immutable\nschedule; the caller does not supply a count or a price."
+    },
+    {
+      "kind": "struct",
+      "name": "RetryNovaReprice",
+      "ty_idx": 44,
+      "prefix": {
+        "prefix_num": 1380994646,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "IssuePrizeTokens",
+      "ty_idx": 93,
+      "prefix": {
+        "prefix_num": 1230196826,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "claimId",
+          "ty_idx": 62
+        },
+        {
+          "name": "gameId",
+          "ty_idx": 47
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "mintProof",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeMintAccepted",
+      "ty_idx": 61,
+      "prefix": {
+        "prefix_num": 1296649793,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "claimId",
+          "ty_idx": 62
+        },
+        {
+          "name": "gameId",
+          "ty_idx": 47
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "duplicate",
+          "ty_idx": 5
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 63
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 15
+    },
+    {
+      "body_ty_idx": 17
+    },
+    {
+      "body_ty_idx": 18
+    },
+    {
+      "body_ty_idx": 19
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 21
+    },
+    {
+      "body_ty_idx": 22
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 25
+    },
+    {
+      "body_ty_idx": 29
+    },
+    {
+      "body_ty_idx": 42
+    },
+    {
+      "body_ty_idx": 43
+    },
+    {
+      "body_ty_idx": 44
+    },
+    {
+      "body_ty_idx": 45
+    },
+    {
+      "body_ty_idx": 51
+    },
+    {
+      "body_ty_idx": 55
+    },
+    {
+      "body_ty_idx": 58
+    },
+    {
+      "body_ty_idx": 61
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 89
+    },
+    {
+      "body_ty_idx": 90
+    },
+    {
+      "body_ty_idx": 91
+    },
+    {
+      "body_ty_idx": 92
+    },
+    {
+      "body_ty_idx": 93
+    },
+    {
+      "body_ty_idx": 94
+    },
+    {
+      "body_ty_idx": 95
+    },
+    {
+      "body_ty_idx": 96
+    },
+    {
+      "body_ty_idx": 97
+    },
+    {
+      "body_ty_idx": 98
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 108912,
+      "name": "currentHistoryRoot",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 93092,
+      "name": "currentGameId",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 125920,
+      "name": "currentSpentRoot",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 108466,
+      "name": "acceptedClaimCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 121871,
+      "name": "retriedClaimCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 91711,
+      "name": "mintAckCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 126774,
+      "name": "mintBounceCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 82100,
+      "name": "currentLiveDraw",
+      "parameters": [],
+      "return_ty_idx": 74
+    },
+    {
+      "tvm_method_id": 69863,
+      "name": "currentSealQuarantine",
+      "parameters": [],
+      "return_ty_idx": 99
+    },
+    {
+      "tvm_method_id": 111323,
+      "name": "currentSettlement",
+      "parameters": [],
+      "return_ty_idx": 79
+    },
+    {
+      "tvm_method_id": 105274,
+      "name": "currentEpoch",
+      "parameters": [],
+      "return_ty_idx": 83
+    },
+    {
+      "tvm_method_id": 89429,
+      "name": "currentJackpotGate",
+      "parameters": [],
+      "return_ty_idx": 85
+    },
+    {
+      "tvm_method_id": 113487,
+      "name": "currentKeeperRewards",
+      "parameters": [],
+      "return_ty_idx": 71
+    },
+    {
+      "tvm_method_id": 119999,
+      "name": "cancelledRefundLiabilityRaw",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 91816,
+      "name": "finalizedSummary",
+      "parameters": [],
+      "return_ty_idx": 31
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "plain_int",
+      "err_code": 5
+    },
+    {
+      "kind": "enum_member",
+      "name": "AccumulatorErrors.InvalidTreeKind",
+      "err_code": 200
+    },
+    {
+      "kind": "enum_member",
+      "name": "AccumulatorErrors.InvalidProofCell",
+      "err_code": 201
+    },
+    {
+      "kind": "enum_member",
+      "name": "AccumulatorErrors.TrailingProofData",
+      "err_code": 202
+    },
+    {
+      "kind": "enum_member",
+      "name": "AccumulatorErrors.TicketAccumulatorFull",
+      "err_code": 203
+    },
+    {
+      "kind": "enum_member",
+      "name": "AccumulatorErrors.HistoryAccumulatorFull",
+      "err_code": 205
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.Unauthorized",
+      "err_code": 2700
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.NotFrozen",
+      "err_code": 2701
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.AlreadyFrozen",
+      "err_code": 2702
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidSummary",
+      "err_code": 2704
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidTicket",
+      "err_code": 2705
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidProof",
+      "err_code": 2706
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.NoPrize",
+      "err_code": 2707
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InsufficientAttachedValue",
+      "err_code": 2708
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.UnsafeBalance",
+      "err_code": 2709
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.SalesClosed",
+      "err_code": 2710
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.DrawNotClosable",
+      "err_code": 2711
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.DrawNotFinalizable",
+      "err_code": 2712
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidRound",
+      "err_code": 2713
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidSignature",
+      "err_code": 2714
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidGenesis",
+      "err_code": 2715
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidSettlement",
+      "err_code": 2716
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.SettlementNotRetryable",
+      "err_code": 2717
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidJackpotReport",
+      "err_code": 2718
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.ReportDeadlinePassed",
+      "err_code": 2719
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.ReportDeadlineNotReached",
+      "err_code": 2720
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidEpoch",
+      "err_code": 2721
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.RepriceNotRetryable",
+      "err_code": 2722
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.DrawNotCancellable",
+      "err_code": 2723
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.InvalidRefund",
+      "err_code": 2724
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.QuarantineActive",
+      "err_code": 2725
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.QuarantineClosed",
+      "err_code": 2726
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.UnsupportedOwnerWorkchain",
+      "err_code": 2727
+    },
+    {
+      "kind": "enum_member",
+      "name": "NovaClaimErrors.IdleRepriceNotReady",
+      "err_code": 2728
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.4.2"
+}
