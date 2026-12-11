@@ -1,0 +1,1020 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "Phase0PrizeBank",
+  "author": "TON Lottery contributors",
+  "version": "0.3.0",
+  "description": "Phase 0 total native-GRAM redemption over the standard TEP-74 wallet ABI",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "BankDeposit"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementDelivery"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 14
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransferNotification"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonExcesses"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonWalletOperationFailed"
+    },
+    {
+      "kind": "uintN",
+      "n": 1
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonRejectedNotificationReturnFailed"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "AuthorizedJettonRetry"
+    },
+    {
+      "kind": "uintN",
+      "n": 128
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RetryNativeSettlementAck"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeBankStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeBankConfig"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeGameSet"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeGames012"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 30
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeGames34"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 32
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeGames56"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 34
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 29
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrizeJettonConfig"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 37
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 28
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementReceipts"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementReceipts012"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 41
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementReceipts34"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 43
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementReceipts56"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 45
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 40
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonBurn"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTopUp"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativeSettlementAck"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ActivateJettonRetry"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NativePayout"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "PrizeBankConfig",
+      "ty_idx": 28,
+      "fields": [
+        {
+          "name": "games",
+          "ty_idx": 36
+        },
+        {
+          "name": "prizeJetton",
+          "ty_idx": 38
+        },
+        {
+          "name": "minimumGasBudgetRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "walletMessageValueRaw",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeJettonConfig",
+      "ty_idx": 37,
+      "fields": [
+        {
+          "name": "prizeMasterAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "prizeWalletCode",
+          "ty_idx": 3
+        },
+        {
+          "name": "retryVoucherCode",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeBankStorage",
+      "ty_idx": 27,
+      "fields": [
+        {
+          "name": "config",
+          "ty_idx": 39
+        },
+        {
+          "name": "nextRedemptionId",
+          "ty_idx": 11
+        },
+        {
+          "name": "accountedAssetsRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "totalPaidRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "paidRedemptionCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "returnedRedemptionCount",
+          "ty_idx": 11
+        },
+        {
+          "name": "burnBounceCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "returnBounceCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "burnRetryCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "returnRetryCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "settlementReceipts",
+          "ty_idx": 47
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativePayout",
+      "ty_idx": 54,
+      "prefix": {
+        "prefix_num": 1346455876,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "redemptionId",
+          "ty_idx": 11
+        },
+        {
+          "name": "clientRequestId",
+          "ty_idx": 11
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeGames012",
+      "ty_idx": 30,
+      "fields": [
+        {
+          "name": "game0",
+          "ty_idx": 7
+        },
+        {
+          "name": "game1",
+          "ty_idx": 7
+        },
+        {
+          "name": "game2",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Fixed-size immutable set shared by Prize Master, Prize Bank and Keeper\nReserve. Three cells avoid dictionaries and keep storage cost constant."
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeGames34",
+      "ty_idx": 32,
+      "fields": [
+        {
+          "name": "game3",
+          "ty_idx": 7
+        },
+        {
+          "name": "game4",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeGames56",
+      "ty_idx": 34,
+      "fields": [
+        {
+          "name": "game5",
+          "ty_idx": 7
+        },
+        {
+          "name": "game6",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrizeGameSet",
+      "ty_idx": 29,
+      "fields": [
+        {
+          "name": "games012",
+          "ty_idx": 31
+        },
+        {
+          "name": "games34",
+          "ty_idx": 33
+        },
+        {
+          "name": "games56",
+          "ty_idx": 35
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransfer",
+      "ty_idx": 50,
+      "prefix": {
+        "prefix_num": 260734629,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "destination",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 17
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 49
+        },
+        {
+          "name": "forwardTonAmountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 18
+        }
+      ],
+      "description": "TEP-74 message bodies used by the prize Bank and its standard jetton wallet."
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransferNotification",
+      "ty_idx": 16,
+      "prefix": {
+        "prefix_num": 1935855772,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "sender",
+          "ty_idx": 17
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonBurn",
+      "ty_idx": 48,
+      "prefix": {
+        "prefix_num": 1499400124,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 17
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 49
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonExcesses",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTopUp",
+      "ty_idx": 51,
+      "prefix": {
+        "prefix_num": 3547469196,
+        "prefix_len": 32
+      },
+      "fields": []
+    },
+    {
+      "kind": "struct",
+      "name": "JettonWalletOperationFailed",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1244808769,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "kind",
+          "ty_idx": 21
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Jetton 2.1-compatible wallet extension used only after a downstream\noperation has bounced and the wallet has restored the token balance.\nThe wallet owner authenticates the wallet address before acting on it."
+    },
+    {
+      "kind": "struct",
+      "name": "ActivateJettonRetry",
+      "ty_idx": 53,
+      "prefix": {
+        "prefix_num": 1095914585,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "AuthorizedJettonRetry",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 1096111186,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "kind",
+          "ty_idx": 21
+        },
+        {
+          "name": "requestId",
+          "ty_idx": 11
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonRejectedNotificationReturnFailed",
+      "ty_idx": 22,
+      "prefix": {
+        "prefix_num": 1380861516,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "clientQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Only the derived Bank-wallet may report this. Bank assigns a fresh internal\nID; clientQueryId is correlation metadata and is deliberately not identity."
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementDelivery",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "attemptId",
+          "ty_idx": 11
+        },
+        {
+          "name": "refundAddress",
+          "ty_idx": 7
+        }
+      ],
+      "description": "Created by Game and echoed by the authenticated receipt holder."
+    },
+    {
+      "kind": "struct",
+      "name": "BankDeposit",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1111770448,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 15,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementAck",
+      "ty_idx": 52,
+      "prefix": {
+        "prefix_num": 1314079043,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "settlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 26
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 6
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 15,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RetryNativeSettlementAck",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 1381187915,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "settlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "lane",
+          "ty_idx": 26
+        },
+        {
+          "name": "delivery",
+          "ty_idx": 15,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ],
+      "description": "Authenticated Game request to replay an ACK for a principal already proven\naccepted in the recipient's fixed-size settlement receipt ledger."
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementReceipts012",
+      "ty_idx": 41,
+      "fields": [
+        {
+          "name": "game0Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game0SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game0AmountRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "game1Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game1SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game1AmountRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "game2Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game2SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game2AmountRaw",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementReceipts34",
+      "ty_idx": 43,
+      "fields": [
+        {
+          "name": "game3Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game3SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game3AmountRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "game4Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game4SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game4AmountRaw",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementReceipts56",
+      "ty_idx": 45,
+      "fields": [
+        {
+          "name": "game5Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game5SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game5AmountRaw",
+          "ty_idx": 24
+        },
+        {
+          "name": "game6Valid",
+          "ty_idx": 5
+        },
+        {
+          "name": "game6SettlementId",
+          "ty_idx": 11
+        },
+        {
+          "name": "game6AmountRaw",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NativeSettlementReceipts",
+      "ty_idx": 40,
+      "fields": [
+        {
+          "name": "receipts012",
+          "ty_idx": 42
+        },
+        {
+          "name": "receipts34",
+          "ty_idx": 44
+        },
+        {
+          "name": "receipts56",
+          "ty_idx": 46
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 27
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 16
+    },
+    {
+      "body_ty_idx": 19
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 22
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 25
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 48
+    },
+    {
+      "body_ty_idx": 50
+    },
+    {
+      "body_ty_idx": 51
+    },
+    {
+      "body_ty_idx": 52
+    },
+    {
+      "body_ty_idx": 53
+    },
+    {
+      "body_ty_idx": 54
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 101207,
+      "name": "accountedAssetsRaw",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 116012,
+      "name": "totalPaidRaw",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 114572,
+      "name": "nextRedemptionId",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 71772,
+      "name": "freeLiquidityRaw",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 92265,
+      "name": "paidRedemptionCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 78642,
+      "name": "returnedRedemptionCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 125125,
+      "name": "burnRetryCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 69209,
+      "name": "returnRetryCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 86668,
+      "name": "burnBounceCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 86884,
+      "name": "returnBounceCount",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 98486,
+      "name": "prizeWalletAddress",
+      "parameters": [],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 78517,
+      "name": "retryVoucherAddressFor",
+      "parameters": [
+        {
+          "name": "kind",
+          "ty_idx": 21
+        },
+        {
+          "name": "requestId",
+          "ty_idx": 11
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "amountRaw",
+          "ty_idx": 24
+        }
+      ],
+      "return_ty_idx": 7
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "PrizeBankErrors.Unauthorized",
+      "err_code": 2200
+    },
+    {
+      "kind": "enum_member",
+      "name": "PrizeBankErrors.InvalidAmount",
+      "err_code": 2201
+    },
+    {
+      "kind": "enum_member",
+      "name": "PrizeBankErrors.InsufficientAttachedValue",
+      "err_code": 2202
+    },
+    {
+      "kind": "enum_member",
+      "name": "PrizeBankErrors.InvalidRequest",
+      "err_code": 2204
+    },
+    {
+      "kind": "enum_member",
+      "name": "PrizeBankErrors.UnsafeBalance",
+      "err_code": 2205
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.4.2"
+}
