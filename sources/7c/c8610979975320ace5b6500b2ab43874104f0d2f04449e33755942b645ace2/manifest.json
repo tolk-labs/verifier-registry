@@ -1,0 +1,45 @@
+{
+  "code_hash": "7cc8610979975320ace5b6500b2ab43874104f0d2f04449e33755942b645ace2",
+  "source_bundle_hash": "ced455e996441ede6bbebd6478b42fa4237bc7c05f02535de66d351ba3c33a2b",
+  "payment_tx_hash": "a74d059b8be2c4ab6eea1abbc6267b0ca697744ec382a0b50244c49174dec1bf",
+  "verified_at": 1797017988,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/treasury.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/imports/constants.fc",
+      "content_hash": "e91ce07cc54b6ceb255740de2893e131937163efd0120bf16b4e083d3de314d8",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/imports/stdlib.fc",
+      "content_hash": "cd9f61add1ab9b62dfb9dc487c06ef54d487c63d96f98910f9c29fa6a95a929d",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/imports/utils.fc",
+      "content_hash": "a7776e20906efa69721a3f6de9b49712297993f1310c3560b201c62c705f7aff",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/treasury.fc",
+      "content_hash": "16f93c3603a6d05a8bfe94eebe827cf71fa28b114f40208f0db9a5f89084aab3",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
