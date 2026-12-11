@@ -1,0 +1,621 @@
+;; PumpFun Bonding Curve = Jetton Master (TEP-74) + AMM bonding curve
+;;
+;; One instance per launched token. It is BOTH:
+;;   - a standard jetton master (get_jetton_data / get_wallet_address, mints wallets)
+;;   - the market maker for the token (virtual constant-product curve)
+;;
+;; Trading:
+;;   BUY  : user sends TON with op OP_BUY -> curve mints jettons straight to the buyer's wallet.
+;;   SELL : user burns jettons in their wallet -> wallet sends burn_notification here -> curve pays out TON.
+;;
+;; Curve math (virtual constant product, k = ton_reserve * token_reserve):
+;;   buy : tokens_out = token_reserve - (ton_reserve * token_reserve) / (ton_reserve + trade_ton)
+;;   sell: ton_out    = ton_reserve  - (ton_reserve * token_reserve) / (token_reserve + jetton_amount)
+;; ton_reserve includes a VIRTUAL offset so the very first buy has a sane price.
+;; real_ton (actually held by the contract) = ton_reserve - virtual_ton.
+
+#include "imports/stdlib.fc";
+#include "imports/op-codes.fc";
+#include "imports/params.fc";
+#include "imports/jetton-utils.fc";
+
+;; ===== Trading op codes =====
+const int OP_BUY = 0x6275795f;   ;; "buy_"
+const int OP_GRADUATE = 0x67726164;  ;; "grad" — curve -> graduation orchestrator handoff
+;; OP_CREATOR_BUY (iter 6 §2): factory-only, first-tx-only path that lets the creator
+;; buy their own tokens atomically with curve deploy at the standard curve price and
+;; fee. Capped at 10% of curveSupply; TON overshoot above the cap is refunded.
+const int OP_CREATOR_BUY = 0x63727472;  ;; "crtr"
+
+;; ===== Iter-7 secret-qid defense (see docs/tonco-v2-spec.md §O-iter7) =====
+;; The orchestrator installs a one-shot 64-bit secret on this curve in the same
+;; transaction as POOL_FACTORY_CREATE_POOL, passing it as query_id. TEP-89 then
+;; reveals the real jetton wallet only when the probe's query_id matches the
+;; stored secret (one-shot — reset to 0 on reveal). An attacker who front-runs
+;; or follows with their own create_pool cannot predict / reuse the secret, so
+;; their order-contract gets `addr_none` and no attacker pool deploys. After
+;; phase=2 (position NFT locked) the orchestrator sends OP_POOL_LOCKED and the
+;; gate reopens for everyone (third-party DEX discovery, swaps, withdraws).
+const int OP_SET_POOL_QID = 0x73716964;  ;; "sqid" — orchestrator -> curve: install secret
+const int OP_POOL_LOCKED  = 0x706c6b64;  ;; "plkd" — orchestrator -> curve: open TEP-89 for all
+
+;; ===== Gas / value constants (nanotons) =====
+int min_ton_storage()  asm "150000000 PUSHINT";  ;; 0.15 TON kept on the master for storage (rent safety)
+int mint_ton_value()   asm "60000000 PUSHINT";   ;; 0.06 TON forwarded with each mint (wallet deploy + gas)
+int buy_tx_gas()       asm "30000000 PUSHINT";   ;; 0.03 TON reserved for processing the buy itself
+
+;; ===== Fee model (FINALIZED — see memory creator-fee-plan) =====
+;; The trade fee tier is chosen by the creator at launch and stored as an enum.
+;; Two tiers only — never above 1% (TON / MemeRepublic "high-tax" eligibility limit).
+;;   tier 0 = 0.5% (50 bps),  tier 1 = 1% (100 bps, default).
+;; Each trade's fee is split 50/50 (immutable): 50% -> platform, 50% -> creator.
+;;   tier 1 (1%):   platform 0.5% / creator 0.5%
+;;   tier 0 (0.5%): platform 0.25% / creator 0.25%
+const int FEE_PLATFORM_NUM = 50;   ;; platform's share numerator
+const int FEE_SPLIT_DENOM  = 100;  ;; creator gets the remaining 50
+int tier_to_bps(int tier) inline {
+    if (tier == 0) { return 50; }  ;; 0.5%
+    return 100;                    ;; 1% (tier 1 = default; any non-zero clamps here)
+}
+
+;; ===== Storage =====
+;; storage#_ total_supply:Coins admin_address:MsgAddress content:^Cell jetton_wallet_code:^Cell
+;;           curve:^[ id:uint64 graduated:uint1 fee_tier:uint8 grad_tier:uint8 migration_fee:Coins
+;;                    graduation_dest:MsgAddress
+;;                    ^[ factory:MsgAddress creator:MsgAddress platform:MsgAddress ]
+;;                    ^[ ton_reserve:uint128 virtual_ton:uint128 token_reserve:uint128
+;;                       graduation_ton:uint128 ]
+;;                    pool_qid_secret:uint64 pool_qid_secret_ts:uint32 pool_locked:uint1 ] = Storage;
+;; platform = immutable platform_fee_address; creator = token deployer (fee recipient).
+;; grad_tier = graduation-threshold enum chosen by the creator (0 Fast / 1 Standard / 2 Deep);
+;;   graduation_ton (in reserves) is the resolved collect target = pool liquidity + migration_fee.
+;; migration_fee = fixed amount skimmed to the platform at graduation (50 GRAM mainnet); the
+;;   rest of the collected TON funds the TONCO pool.
+;; pool_qid_secret / pool_locked = iter-7 secret-qid defense (see OP_SET_POOL_QID above).
+
+global int   total_supply;
+global slice admin_address;
+global cell  content;
+global cell  jetton_wallet_code;
+;; curve fields
+global int   curve_id;
+global slice factory_address;
+global slice creator_address;
+global slice platform_address;
+global slice graduation_dest;    ;; per-token TONCO graduation orchestrator (set by factory)
+global int   ton_reserve;
+global int   virtual_ton;
+global int   token_reserve;
+global int   graduation_ton;
+global int   graduated;
+global int   fee_tier;   ;; 0 = 0.5%, 1 = 1% (default)
+global int   grad_tier;  ;; 0 = Fast, 1 = Standard (default), 2 = Deep
+global int   migration_fee; ;; fixed amount skimmed to platform at graduation
+global int   pool_qid_secret;    ;; iter-7 — one-shot 64-bit secret; 0 ⇒ TEP-89 locked
+global int   pool_qid_secret_ts; ;; iter-7 — unix ts when secret was stamped; secret expires 60 s later
+global int   pool_locked;        ;; iter-7 — once set, TEP-89 reveals to everyone (post-phase=2)
+
+() load_data() impure {
+    slice ds = get_data().begin_parse();
+    total_supply       = ds~load_coins();
+    admin_address      = ds~load_msg_addr();
+    content            = ds~load_ref();
+    jetton_wallet_code = ds~load_ref();
+    slice cv = ds~load_ref().begin_parse();
+    curve_id  = cv~load_uint(64);
+    graduated = cv~load_uint(1);
+    fee_tier  = cv~load_uint(8);
+    grad_tier = cv~load_uint(8);
+    migration_fee = cv~load_coins();
+    graduation_dest = cv~load_msg_addr();
+    slice a = cv~load_ref().begin_parse();
+    factory_address  = a~load_msg_addr();
+    creator_address  = a~load_msg_addr();
+    platform_address = a~load_msg_addr();
+    slice r = cv~load_ref().begin_parse();
+    ton_reserve    = r~load_uint(128);
+    virtual_ton    = r~load_uint(128);
+    token_reserve  = r~load_uint(128);
+    graduation_ton = r~load_uint(128);
+    ;; iter-7 trailing fields. Factory seeds both at 0 on deploy.
+    pool_qid_secret    = cv~load_uint(64);
+    pool_qid_secret_ts = cv~load_uint(32);
+    pool_locked        = cv~load_uint(1);
+}
+
+() save_data() impure {
+    cell addrs = begin_cell()
+        .store_slice(factory_address)
+        .store_slice(creator_address)
+        .store_slice(platform_address)
+        .end_cell();
+    cell reserves = begin_cell()
+        .store_uint(ton_reserve, 128)
+        .store_uint(virtual_ton, 128)
+        .store_uint(token_reserve, 128)
+        .store_uint(graduation_ton, 128)
+        .end_cell();
+    cell cv = begin_cell()
+        .store_uint(curve_id, 64)
+        .store_uint(graduated, 1)
+        .store_uint(fee_tier, 8)
+        .store_uint(grad_tier, 8)
+        .store_coins(migration_fee)
+        .store_slice(graduation_dest)
+        .store_ref(addrs)
+        .store_ref(reserves)
+        .store_uint(pool_qid_secret, 64)
+        .store_uint(pool_qid_secret_ts, 32)
+        .store_uint(pool_locked, 1)
+        .end_cell();
+    set_data(begin_cell()
+        .store_coins(total_supply)
+        .store_slice(admin_address)
+        .store_ref(content)
+        .store_ref(jetton_wallet_code)
+        .store_ref(cv)
+        .end_cell());
+}
+
+;; ===== Curve pricing (pure) =====
+;; Round the new reserve UP (muldivc) so `*_out` is rounded DOWN —
+;; the house keeps sub-nanoton dust rather than paying it to the trader.
+;; Audit LOW: under plain `muldiv`, cumulative dust let `ton_reserve` sit
+;; 1-2 nanoton below `virtual_ton` on the earliest-launched tokens.
+int quote_buy(int reserve_ton, int reserve_tok, int trade_ton) inline {
+    return reserve_tok - muldivc(reserve_ton, reserve_tok, reserve_ton + trade_ton);
+}
+int quote_sell(int reserve_ton, int reserve_tok, int trade_tok) inline {
+    return reserve_ton - muldivc(reserve_ton, reserve_tok, reserve_tok + trade_tok);
+}
+
+;; ===== Helpers =====
+() send_grams(slice to, int amount, int mode) impure {
+    cell msg = begin_cell()
+        .store_uint(0x10, 6) ;; nobounce
+        .store_slice(to)
+        .store_coins(amount)
+        .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .end_cell();
+    send_raw_message(msg, mode);
+}
+
+;; ===== TEP-89 discoverable get-wallet-address (iter-7 secret-qid gate) =====
+;; TONCO V2's permissionless Pool Factory sends provide_wallet_address to this
+;; master during pool creation; without a take_wallet_address reply carrying a
+;; REAL jetton-wallet address the order-contract bails out and no pool deploys.
+;;
+;; Iter-6 shipped a pre-grad `addr_none` gate; iter-7 widens it to also cover
+;; the post-grad window. A single `graduated` check is not enough: any third
+;; party can send POOL_FACTORY_CREATE_POOL after graduation and, once the
+;; curve answers with the real wallet, their attacker pool deploys at a
+;; chosen fee tier / tick spacing. The keeper then races ours or finds the
+;; attacker pool at the deterministic (j0_wallet, j1_wallet) address —
+;; same price, wrong fee-tier/spacing — and executes into it.
+;;
+;; Defense: the orchestrator installs a fresh 64-bit secret on this curve
+;; (OP_SET_POOL_QID) in the SAME tx as POOL_FACTORY_CREATE_POOL, passing it
+;; as the pool-factory `query_id`. The order-contract then relays that
+;; query_id into its provide_wallet_address call back to us. Only a probe
+;; whose query_id matches the stored secret gets the real wallet; and the
+;; secret is CONSUMED (reset to 0) on reveal so a copycat replay fails.
+;;
+;; After Phase B (position NFT locked, phase=2) the orchestrator sends
+;; OP_POOL_LOCKED and the gate reopens unconditionally so other DEXes can
+;; discover our jetton wallet and route swaps / withdraws normally.
+;;
+;; DO NOT weaken this gate without a replacement defense: see
+;; tests/CurveTep89Gate.spec.ts and tests/PoolPreAttack.spec.ts.
+() on_provide_wallet_address(slice sender_address, slice in_msg_body, int query_id) impure {
+    slice owner_address     = in_msg_body~load_msg_addr();
+    int include_owner_addr  = in_msg_body~load_uint(1);
+
+    int reveal_wallet = 0;
+    if (pool_locked) {
+        reveal_wallet = -1;
+    } elseif (graduated) {
+        ;; iter-7 TTL: secret expires 60 s after OP_SET_POOL_QID. If the
+        ;; honest create_pool strands and the secret is left visible in
+        ;; storage, an attacker who copies it still gets `addr_none` once
+        ;; the window elapses.
+        int age_ok = (now() - pool_qid_secret_ts) <= 60;
+        if ((pool_qid_secret != 0) & (query_id == pool_qid_secret) & age_ok) {
+            reveal_wallet = -1;
+            ;; One-shot: consume the secret so a replay with the same qid
+            ;; (e.g. an attacker who copied it out of our create_pool body)
+            ;; falls back to `addr_none`. Orchestrator reinstalls a fresh
+            ;; secret on OP_RETRY_CREATE if the first create_pool stranded.
+            pool_qid_secret = 0;
+            pool_qid_secret_ts = 0;
+            save_data();
+        }
+    }
+
+    builder body = begin_cell()
+        .store_uint(op::take_wallet_address(), 32)
+        .store_uint(query_id, 64);
+    if (reveal_wallet) {
+        slice wallet_address =
+            calculate_user_jetton_wallet_address(owner_address, my_address(), jetton_wallet_code);
+        body = body.store_slice(wallet_address);
+    } else {
+        ;; MsgAddress = addr_none$00 (2 bits)
+        body = body.store_uint(0, 2);
+    }
+    if (include_owner_addr) {
+        body = body.store_uint(1, 1)
+                   .store_ref(begin_cell().store_slice(owner_address).end_cell());
+    } else {
+        body = body.store_uint(0, 1); ;; Maybe ^MsgAddress = nothing
+    }
+
+    cell msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(sender_address)
+        .store_coins(0)
+        .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1) ;; body stored as ref
+        .store_ref(body.end_cell())
+        .end_cell();
+    send_raw_message(msg, 64); ;; carry remaining inbound value, revert on error
+}
+
+() mint_to(slice to_address, int jetton_amount, int ton_amount, int query_id) impure {
+    cell master_msg = begin_cell()
+        .store_uint(op::internal_transfer(), 32)
+        .store_uint(query_id, 64)
+        .store_coins(jetton_amount)
+        .store_slice(my_address())   ;; from
+        .store_slice(to_address)     ;; response -> excess back to buyer
+        .store_coins(0)              ;; forward_ton_amount
+        .store_uint(0, 1)            ;; empty forward payload
+        .end_cell();
+    cell state_init = calculate_jetton_wallet_state_init(to_address, my_address(), jetton_wallet_code);
+    slice to_wallet = calculate_jetton_wallet_address(state_init);
+    cell msg = begin_cell()
+        .store_uint(0x18, 6)
+        .store_slice(to_wallet)
+        .store_coins(ton_amount)
+        .store_uint(4 + 2 + 1, 1 + 4 + 4 + 64 + 32 + 1 + 1 + 1)
+        .store_ref(state_init)
+        .store_ref(master_msg)
+        .end_cell();
+    send_raw_message(msg, 1); ;; pay fees separately, revert on error
+}
+
+;; ===== Graduation handoff =====
+;; Once the curve crosses graduation_ton, trading locks and the whole remaining
+;; LP allocation + all real TON are handed to the per-token graduation orchestrator
+;; (Model B). The orchestrator custodies them and — once a keeper supplies the TONCO
+;; math — provisions the position and locks the Position NFT (see orchestrator.fc).
+() do_graduation(int query_id) impure {
+    ;; Defensive invariant (audit LOW-3): the constant-product curve makes token_reserve an
+    ;; asymptote that never reaches 0 under any sane config, so a graduation always carries a
+    ;; positive LP allocation to the pool. Assert it rather than silently minting a 0-liquidity
+    ;; pool leg if the factory were ever deployed with a degenerate curve_supply/threshold.
+    throw_unless(86, token_reserve > 0);
+    graduated = 1;
+
+    ;; LP token leg: mint only the fraction of the unsold reserve that matches the pool's
+    ;; TON leg so the pool's starting price == curve's last price (price alignment).
+    ;;   pool_ton  = (real_ton_in_curve) - migration_fee   = (ton_reserve - virtual_ton) - migration_fee
+    ;;   lp_tokens = token_reserve * pool_ton / ton_reserve
+    ;; pool_price = pool_ton / lp_tokens = ton_reserve / token_reserve = curve price exactly.
+    ;; The un-minted remainder is simply not created — supply caps at total_supply + lp_tokens.
+    int pool_ton = (ton_reserve - virtual_ton) - migration_fee;
+    int lp_tokens = muldiv(token_reserve, pool_ton, ton_reserve);
+    throw_unless(86, lp_tokens > 0);
+    token_reserve = 0;
+    total_supply += lp_tokens;
+    mint_to(graduation_dest, lp_tokens, mint_ton_value(), query_id);
+
+    ;; Migration fee: skim a fixed amount to the platform BEFORE funding the pool leg.
+    ;; The remaining collected TON (everything above storage rent and this fee) is what
+    ;; the orchestrator wraps into pTON and deposits as TONCO liquidity.
+    if (migration_fee > 0) {
+        send_grams(platform_address, migration_fee, 1);
+    }
+
+    ;; TON leg: forward all remaining real TON (above storage rent) to the FACTORY,
+    ;; tagged with OP_GRADUATE. The factory authenticates this curve against its registry
+    ;; and relays to the orchestrator (the orchestrator only trusts the factory). Routing
+    ;; through the factory is what makes the handoff un-spoofable (audit CRITICAL).
+    cell body = begin_cell()
+        .store_uint(OP_GRADUATE, 32)
+        .store_uint(query_id, 64)
+        .store_uint(curve_id, 64)        ;; tells the factory which orchestrator to relay to
+        .store_coins(lp_tokens)
+        .store_slice(creator_address)
+        .end_cell();
+    raw_reserve(min_ton_storage(), 0);
+    cell msg = begin_cell()
+        .store_uint(0x10, 6)            ;; nobounce — the factory must keep/forward the funds
+        .store_slice(factory_address)
+        .store_coins(0)
+        .store_uint(1, 1 + 4 + 4 + 64 + 32 + 1 + 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, 128);         ;; carry all remaining balance
+}
+
+;; ===== Buy =====
+() on_buy(slice buyer, int msg_value, int query_id) impure {
+    throw_if(80, graduated);
+    int available = msg_value - mint_ton_value() - buy_tx_gas();
+    throw_unless(81, available > 0);
+
+    int fee = muldiv(available, tier_to_bps(fee_tier), 10000);
+    int trade_ton = available - fee;
+    throw_unless(82, trade_ton > 0);
+
+    int tokens_out = quote_buy(ton_reserve, token_reserve, trade_ton);
+    throw_unless(83, tokens_out > 0);
+    throw_unless(84, tokens_out <= token_reserve);
+
+    ton_reserve   += trade_ton;
+    token_reserve -= tokens_out;
+    total_supply  += tokens_out;
+
+    if (fee > 0) {
+        ;; split the trade fee 50/50: platform 50%, creator 50%
+        int platform_fee = muldiv(fee, FEE_PLATFORM_NUM, FEE_SPLIT_DENOM);
+        int creator_fee  = fee - platform_fee;
+        if (platform_fee > 0) { send_grams(platform_address, platform_fee, 1); }
+        if (creator_fee  > 0) { send_grams(creator_address,  creator_fee,  1); }
+    }
+    mint_to(buyer, tokens_out, mint_ton_value(), query_id);
+
+    if ((ton_reserve - virtual_ton) >= graduation_ton) {
+        do_graduation(query_id);
+    }
+    save_data();
+}
+
+;; ===== Creator-buy (iter 6 §2) =====
+;; Factory-only, first-tx-only path. Lets the creator atomically buy their own tokens
+;; at curve deploy, capped at 10% of the initial curve supply. Overshoot TON is
+;; refunded to the creator. Same price and fee as a normal OP_BUY, so nobody who
+;; comes later can race in front of it — this is the first transaction the curve
+;; ever processes (total_supply == 0 guard enforces that).
+;;
+;; Cap math (reverse-fee): if quote_buy would mint more than `cap` tokens, we solve
+;; the inverse of the constant-product formula for the trade_ton that mints exactly
+;; `cap`:
+;;   cap = token_reserve - k / (ton_reserve + trade_ton)
+;;   trade_ton = k / (token_reserve - cap) - ton_reserve
+;;              = ton_reserve * cap / (token_reserve - cap)
+;; (muldivc rounds UP so the house keeps dust, matching quote_buy's own rounding.)
+;; Then the capped fee is the smallest fee such that `trade_ton + fee` is what the
+;; buyer "spent" at the configured bps: capped_fee = trade_ton * bps / (10000 - bps).
+;; Refund = available - capped_trade_ton - capped_fee.
+() on_creator_buy(int msg_value, int query_id) impure {
+    throw_if(80, graduated);
+    ;; First-tx gate: no tokens may have been minted yet. Any prior buy would have
+    ;; bumped total_supply, so this is the hard proof "we are the first transaction".
+    throw_unless(87, total_supply == 0);
+
+    int available = msg_value - mint_ton_value() - buy_tx_gas();
+    throw_unless(81, available > 0);
+
+    int bps = tier_to_bps(fee_tier);
+    int fee = muldiv(available, bps, 10000);
+    int trade_ton = available - fee;
+    throw_unless(82, trade_ton > 0);
+
+    int tokens_out = quote_buy(ton_reserve, token_reserve, trade_ton);
+    throw_unless(83, tokens_out > 0);
+
+    ;; Cap = 10% of the original curve supply. token_reserve is still the original
+    ;; curveSupply at this point (total_supply==0, no mint happened yet).
+    int cap = token_reserve / 10;
+    int refund = 0;
+    if (tokens_out > cap) {
+        int capped_trade_ton = muldivc(ton_reserve, cap, token_reserve - cap);
+        int capped_fee = muldivc(capped_trade_ton, bps, 10000 - bps);
+        refund = available - capped_trade_ton - capped_fee;
+        if (refund < 0) { refund = 0; }  ;; defensive: rounding can't make refund negative but be explicit
+        trade_ton = capped_trade_ton;
+        fee = capped_fee;
+        tokens_out = cap;
+    }
+    throw_unless(84, tokens_out <= token_reserve);
+
+    ton_reserve   += trade_ton;
+    token_reserve -= tokens_out;
+    total_supply  += tokens_out;
+
+    if (fee > 0) {
+        int platform_fee = muldiv(fee, FEE_PLATFORM_NUM, FEE_SPLIT_DENOM);
+        int creator_fee  = fee - platform_fee;
+        if (platform_fee > 0) { send_grams(platform_address, platform_fee, 1); }
+        if (creator_fee  > 0) { send_grams(creator_address,  creator_fee,  1); }
+    }
+    ;; Refund overshoot to the creator BEFORE the mint message so a bounced mint doesn't
+    ;; swallow the refund. (The curve can't send more than its balance; migration fee /
+    ;; gas accounting above already left `refund + mint_ton_value + min_ton_storage`.)
+    if (refund > 0) {
+        send_grams(creator_address, refund, 1);
+    }
+    mint_to(creator_address, tokens_out, mint_ton_value(), query_id);
+
+    ;; Graduation cannot trigger here: cap is 10% of curveSupply, and graduation needs
+    ;; (ton_reserve - virtual_ton) >= graduation_ton (half a pool worth of TON). But guard
+    ;; anyway in case of a wildly misconfigured future tier.
+    if ((ton_reserve - virtual_ton) >= graduation_ton) {
+        do_graduation(query_id);
+    }
+    save_data();
+}
+
+;; ===== Sell (via burn_notification from a jetton wallet) =====
+() on_burn_notification(slice sender, slice in_msg_body, int query_id) impure {
+    throw_if(85, graduated);             ;; trading is locked after graduation — fail fast
+    int jetton_amount   = in_msg_body~load_coins();
+    slice from_address  = in_msg_body~load_msg_addr();   ;; token owner who sold
+    slice response_addr = in_msg_body~load_msg_addr();   ;; (unused payout target; we pay from_address)
+
+    ;; only the genuine jetton wallet of from_address may notify us
+    throw_unless(74,
+        equal_slice_bits(calculate_user_jetton_wallet_address(from_address, my_address(), jetton_wallet_code), sender));
+
+    int ton_out = quote_sell(ton_reserve, token_reserve, jetton_amount);
+    int fee = muldiv(ton_out, tier_to_bps(fee_tier), 10000);
+    int net = ton_out - fee;
+
+    ton_reserve   -= ton_out;
+    token_reserve += jetton_amount;
+    total_supply  -= jetton_amount;
+
+    if (fee > 0) {
+        ;; split the trade fee 50/50: platform 50%, creator 50%
+        int platform_fee = muldiv(fee, FEE_PLATFORM_NUM, FEE_SPLIT_DENOM);
+        int creator_fee  = fee - platform_fee;
+        if (platform_fee > 0) { send_grams(platform_address, platform_fee, 1); }
+        if (creator_fee  > 0) { send_grams(creator_address,  creator_fee,  1); }
+    }
+    if (net > 0) {
+        send_grams(from_address, net, 1);
+    }
+    save_data();
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    if (in_msg_body.slice_empty?()) { ;; deploy / top-up
+        return ();
+    }
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    if (flags & 1) { ;; ignore bounced
+        return ();
+    }
+    slice sender_address = cs~load_msg_addr();
+
+    int op = in_msg_body~load_uint(32);
+    int query_id = in_msg_body~load_uint(64);
+
+    load_data();
+
+    if (op == OP_BUY) {
+        on_buy(sender_address, msg_value, query_id);
+        return ();
+    }
+    if (op == OP_CREATOR_BUY) {
+        ;; Factory-only path: the only legitimate sender is our own factory, and the
+        ;; curve must still be in its initial state (total_supply == 0 is re-checked
+        ;; inside on_creator_buy for belt-and-braces).
+        throw_unless(122, equal_slice_bits(sender_address, factory_address));
+        on_creator_buy(msg_value, query_id);
+        return ();
+    }
+    if (op == op::burn_notification()) {
+        on_burn_notification(sender_address, in_msg_body, query_id);
+        return ();
+    }
+    if (op == op::provide_wallet_address()) {
+        on_provide_wallet_address(sender_address, in_msg_body, query_id);
+        return ();
+    }
+    if (op == OP_SET_POOL_QID) {
+        ;; iter-7: orchestrator installs a fresh one-shot secret before every
+        ;; POOL_FACTORY_CREATE_POOL (both OP_GRADUATE and OP_RETRY_CREATE paths).
+        ;; Gate: only our graduation_dest (set by the factory at deploy), only
+        ;; after graduation, only while the pool hasn't been locked yet.
+        throw_unless(128, equal_slice_bits(sender_address, graduation_dest));
+        throw_unless(129, graduated);
+        throw_unless(130, pool_locked == 0);
+        int new_secret = in_msg_body~load_uint(64);
+        throw_unless(131, new_secret != 0);
+        pool_qid_secret = new_secret;
+        pool_qid_secret_ts = now();
+        save_data();
+        return ();
+    }
+    if (op == OP_POOL_LOCKED) {
+        ;; iter-7: orchestrator confirms Phase B (position NFT locked). After
+        ;; this, TEP-89 reopens unconditionally so third-party DEXes can route
+        ;; against our jetton wallet. Idempotent (re-send is a no-op).
+        throw_unless(132, equal_slice_bits(sender_address, graduation_dest));
+        throw_unless(133, graduated);
+        pool_locked = 1;
+        pool_qid_secret = 0;
+        pool_qid_secret_ts = 0;
+        save_data();
+        return ();
+    }
+    throw(0xffff);
+}
+
+;; ===== Get methods =====
+(int, int, slice, cell, cell) get_jetton_data() method_id {
+    load_data();
+    ;; mintable reflects reality: the curve mints on each buy WHILE trading, but after
+    ;; graduation supply is frozen (no admin-mint path exists) -> report not-mintable so
+    ;; rug-checkers don't false-positive on a graduated token.
+    return (total_supply, graduated ? 0 : -1, admin_address, content, jetton_wallet_code);
+}
+
+slice get_wallet_address(slice owner_address) method_id {
+    load_data();
+    return calculate_user_jetton_wallet_address(owner_address, my_address(), jetton_wallet_code);
+}
+
+;; (id, ton_reserve, virtual_ton, token_reserve, total_supply, graduated, graduation_ton, fee_bps)
+;; fee_bps is derived from the stored tier so the frontend keeps reading a bps value.
+(int, int, int, int, int, int, int, int) get_curve_data() method_id {
+    load_data();
+    return (curve_id, ton_reserve, virtual_ton, token_reserve, total_supply, graduated, graduation_ton, tier_to_bps(fee_tier));
+}
+
+(slice, slice, slice) get_curve_addresses() method_id {
+    load_data();
+    return (factory_address, creator_address, platform_address);
+}
+
+slice get_graduation_dest() method_id {
+    load_data();
+    return graduation_dest;
+}
+
+;; current price in nanotons per 1.0 token (1e9 units), scaled by 1e9
+int get_price() method_id {
+    load_data();
+    if (token_reserve == 0) { return 0; }
+    return muldiv(ton_reserve, 1000000000, token_reserve);
+}
+
+;; estimate tokens received for a gross TON amount (incl. fee + gas deductions)
+int get_buy_estimate(int ton_in) method_id {
+    load_data();
+    int available = ton_in - mint_ton_value() - buy_tx_gas();
+    if (available <= 0) { return 0; }
+    int fee = muldiv(available, tier_to_bps(fee_tier), 10000);
+    int trade_ton = available - fee;
+    if (trade_ton <= 0) { return 0; }
+    return quote_buy(ton_reserve, token_reserve, trade_ton);
+}
+
+;; estimate net TON received for selling `token_in` tokens
+int get_sell_estimate(int token_in) method_id {
+    load_data();
+    int ton_out = quote_sell(ton_reserve, token_reserve, token_in);
+    int fee = muldiv(ton_out, tier_to_bps(fee_tier), 10000);
+    return ton_out - fee;
+}
+
+;; raw fee tier enum (0 = 0.5%, 1 = 1%)
+int get_fee_tier() method_id {
+    load_data();
+    return fee_tier;
+}
+
+;; graduation-threshold enum (0 = Fast, 1 = Standard, 2 = Deep) and the fixed
+;; migration fee skimmed to the platform at graduation.
+(int, int) get_graduation_tier() method_id {
+    load_data();
+    return (grad_tier, migration_fee);
+}
+
+;; iter-7 — exposed for tests. (pool_qid_secret, pool_qid_secret_ts, pool_locked)
+(int, int, int) get_pool_qid_state() method_id {
+    load_data();
+    return (pool_qid_secret, pool_qid_secret_ts, pool_locked);
+}
