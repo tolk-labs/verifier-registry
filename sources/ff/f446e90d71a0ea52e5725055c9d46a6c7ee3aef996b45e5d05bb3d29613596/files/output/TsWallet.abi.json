@@ -1,0 +1,559 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "MemberInfo"
+    },
+    {
+      "kind": "addressAny"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "LevelState"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 16
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 15,
+      "value_ty_idx": 18
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SeqView"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 1
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "tuple"
+    },
+    {
+      "kind": "unknown"
+    },
+    {
+      "kind": "arrayOf",
+      "inner_ty_idx": 23
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 22
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1
+      ]
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "alias",
+      "name": "tuple",
+      "ty_idx": 22,
+      "target_ty_idx": 24,
+      "description": "`tuple` represents a TVM tuple. Essentially, it's \"an array of unknown elements\".\nReading an individual element results in `unknown`, cast it to perform some actions:\n```\n// wrong:\nvar elem = someTuple.get(0);    // unknown\nreturn elem + 123;              // error, can not apply `+`\n\n// correct:\nvar elem = someTuple.get(0) as int;\nreturn elem + 123;\n```"
+    },
+    {
+      "kind": "struct",
+      "name": "LevelState",
+      "ty_idx": 16,
+      "fields": [
+        {
+          "name": "active",
+          "ty_idx": 5
+        },
+        {
+          "name": "frozen",
+          "ty_idx": 5
+        },
+        {
+          "name": "freeKind",
+          "ty_idx": 15
+        },
+        {
+          "name": "spots",
+          "ty_idx": 17
+        },
+        {
+          "name": "cycles",
+          "ty_idx": 9
+        },
+        {
+          "name": "heldRecycle",
+          "ty_idx": 6
+        },
+        {
+          "name": "heldRecycleStart",
+          "ty_idx": 9
+        },
+        {
+          "name": "l2Held",
+          "ty_idx": 6
+        },
+        {
+          "name": "l2Start",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "MemberInfo",
+      "ty_idx": 12,
+      "fields": [
+        {
+          "name": "id",
+          "ty_idx": 1
+        },
+        {
+          "name": "setup",
+          "ty_idx": 5
+        },
+        {
+          "name": "wallet",
+          "ty_idx": 14
+        },
+        {
+          "name": "sponsor",
+          "ty_idx": 1
+        },
+        {
+          "name": "kind",
+          "ty_idx": 1
+        },
+        {
+          "name": "maxLevel",
+          "ty_idx": 1
+        },
+        {
+          "name": "linked",
+          "ty_idx": 5
+        },
+        {
+          "name": "childIndex",
+          "ty_idx": 1
+        },
+        {
+          "name": "childCount",
+          "ty_idx": 1
+        },
+        {
+          "name": "claimable",
+          "ty_idx": 1
+        },
+        {
+          "name": "payoutDue",
+          "ty_idx": 1
+        },
+        {
+          "name": "payoutInFlight",
+          "ty_idx": 1
+        },
+        {
+          "name": "buyback",
+          "ty_idx": 1
+        },
+        {
+          "name": "ecosystemOwed",
+          "ty_idx": 1
+        },
+        {
+          "name": "pendingTotal",
+          "ty_idx": 1
+        },
+        {
+          "name": "pendingGas",
+          "ty_idx": 1
+        },
+        {
+          "name": "promoCount",
+          "ty_idx": 1
+        },
+        {
+          "name": "outboxSize",
+          "ty_idx": 1
+        },
+        {
+          "name": "feeExempt",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SeqView",
+      "ty_idx": 20,
+      "fields": [
+        {
+          "name": "count",
+          "ty_idx": 9
+        },
+        {
+          "name": "oldestAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "nextSeq",
+          "ty_idx": 9
+        }
+      ]
+    }
+  ],
+  "storage": {},
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 71178,
+      "name": "info",
+      "parameters": [],
+      "return_ty_idx": 12
+    },
+    {
+      "tvm_method_id": 119714,
+      "name": "levelsView",
+      "parameters": [],
+      "return_ty_idx": 19
+    },
+    {
+      "tvm_method_id": 91215,
+      "name": "spillWaiting",
+      "parameters": [],
+      "return_ty_idx": 20
+    },
+    {
+      "tvm_method_id": 109216,
+      "name": "levelState",
+      "parameters": [
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 16
+    },
+    {
+      "tvm_method_id": 85120,
+      "name": "child",
+      "parameters": [
+        {
+          "name": "idx",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 109270,
+      "name": "pendingHeadId",
+      "parameters": [
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 126129,
+      "name": "pending",
+      "parameters": [
+        {
+          "name": "pid",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 25
+    },
+    {
+      "tvm_method_id": 84901,
+      "name": "outboxAt",
+      "parameters": [
+        {
+          "name": "i",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 25
+    },
+    {
+      "tvm_method_id": 87871,
+      "name": "layerHoldHeadId",
+      "parameters": [
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 86927,
+      "name": "layerHold",
+      "parameters": [
+        {
+          "name": "id",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 25
+    },
+    {
+      "tvm_method_id": 81480,
+      "name": "codeInfo",
+      "parameters": [],
+      "return_ty_idx": 26
+    },
+    {
+      "tvm_method_id": 119176,
+      "name": "sponsorInfo",
+      "parameters": [],
+      "return_ty_idx": 27
+    },
+    {
+      "tvm_method_id": 76771,
+      "name": "formerSponsorIndex",
+      "parameters": [
+        {
+          "name": "sponsorId",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 127922,
+      "name": "hasLayerReceipt",
+      "parameters": [
+        {
+          "name": "activator",
+          "ty_idx": 1
+        },
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 5
+    },
+    {
+      "tvm_method_id": 79405,
+      "name": "freeAvailable",
+      "parameters": [
+        {
+          "name": "level",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 90870,
+      "name": "gasInfo",
+      "parameters": [],
+      "return_ty_idx": 27
+    },
+    {
+      "tvm_method_id": 86084,
+      "name": "releaseVersion",
+      "parameters": [],
+      "return_ty_idx": 1
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_NULL",
+      "err_code": 128
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_INVALID_MSG",
+      "err_code": 130
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_GRANT",
+      "err_code": 6874
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_AUTH",
+      "err_code": 7604
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BURN_HIGHEST",
+      "err_code": 21097
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_OUT_OF_ORDER",
+      "err_code": 23734
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_PROMO",
+      "err_code": 24467
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOTHING_TO_RELEASE",
+      "err_code": 37132
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ALREADY_SET_UP",
+      "err_code": 37615
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_GENESIS",
+      "err_code": 38001
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ATTACH_01",
+      "err_code": 41402
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_VAULT_ONLY",
+      "err_code": 41529
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_QUALIFYING",
+      "err_code": 43819
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_SPOT_FILLED",
+      "err_code": 44045
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOTHING_TO_FLUSH",
+      "err_code": 44743
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_LEVEL",
+      "err_code": 45467
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_PROMO_PENDING",
+      "err_code": 49088
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_FREE_PROMO",
+      "err_code": 49314
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_AUTO_PAYOUT_ONLY",
+      "err_code": 52297
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_SPONSOR_CHANGE",
+      "err_code": 60104
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_HOLDS_LEFT",
+      "err_code": 60106
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_UPGRADE",
+      "err_code": 60107
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_CODE_MISMATCH",
+      "err_code": 60112
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_IMPORT_STATE",
+      "err_code": 60117
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
