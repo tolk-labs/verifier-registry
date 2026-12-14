@@ -1,0 +1,1110 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "Round",
+  "author": "lotton",
+  "version": "1.0.0",
+  "description": "Lotton round: ticket sales in USDT, prize reserve, drand draw and payout",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransferNotification"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "TakeWalletAddress"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 7
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 16
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InitRound"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Draw"
+    },
+    {
+      "kind": "bitsN",
+      "n": 384
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 21
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FallbackArm"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FallbackDraw"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "WinnerProof"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Payout"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "TopUp"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonExcesses"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundState"
+    },
+    {
+      "kind": "uintN",
+      "n": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundTerms"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 31
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DrawState"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 33
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundData",
+      "type_args_ty_idx": [
+        29
+      ]
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 29,
+      "stack_type_id": 129,
+      "stack_width": 8
+    },
+    {
+      "kind": "genericT",
+      "name_t": "S"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundData",
+      "type_args_ty_idx": [
+        38
+      ]
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 38
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ProvideWalletAddress"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InitBatch"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundInfo"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoundDrawInfo"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PurchaseRejected"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PurchaseAccepted"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SoldOut"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Drawn"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "WinnerSet"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PayoutSent"
+    }
+  ],
+  "struct_instantiations": [
+    {
+      "ty_idx": 36,
+      "struct_name": "RoundData<RoundState>",
+      "monomorphic_fields_ty_idx": [
+        7,
+        9,
+        37
+      ]
+    }
+  ],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "RoundState",
+      "ty_idx": 29,
+      "fields": [
+        {
+          "name": "state",
+          "ty_idx": 30
+        },
+        {
+          "name": "sold",
+          "ty_idx": 9
+        },
+        {
+          "name": "purchaseSeq",
+          "ty_idx": 9,
+          "description": "Purchases accepted so far: the sequence number of the next receipt."
+        },
+        {
+          "name": "usdtWallet",
+          "ty_idx": 13,
+          "description": "Learnt from the USDT master's take_wallet_address; null until then."
+        },
+        {
+          "name": "terms",
+          "ty_idx": 32
+        },
+        {
+          "name": "tickets",
+          "ty_idx": 3,
+          "description": "The ticket map's root (src/round/bitmap.tolk)."
+        },
+        {
+          "name": "draw",
+          "ty_idx": 35
+        }
+      ],
+      "description": "The Round's state; null until InitRound."
+    },
+    {
+      "kind": "struct",
+      "name": "RoundTerms",
+      "ty_idx": 31,
+      "fields": [
+        {
+          "name": "prize",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "version",
+          "ty_idx": 19
+        },
+        {
+          "name": "vault",
+          "ty_idx": 7
+        },
+        {
+          "name": "usdtMaster",
+          "ty_idx": 7
+        },
+        {
+          "name": "batchCode",
+          "ty_idx": 3
+        }
+      ],
+      "description": "The terms fixed by InitRound."
+    },
+    {
+      "kind": "struct",
+      "name": "DrawState",
+      "ty_idx": 33,
+      "fields": [
+        {
+          "name": "drandRound",
+          "ty_idx": 11,
+          "description": "The drand round fixed at sell-out, and when drand emits it."
+        },
+        {
+          "name": "drawAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "armedAt",
+          "ty_idx": 9,
+          "description": "When FallbackArm ran (0: not armed), and the randomness of the block it ran in."
+        },
+        {
+          "name": "armSeed",
+          "ty_idx": 34
+        },
+        {
+          "name": "winningNumber",
+          "ty_idx": 9
+        },
+        {
+          "name": "winner",
+          "ty_idx": 13
+        },
+        {
+          "name": "winnerSeq",
+          "ty_idx": 9,
+          "description": "The receipt that proved the winner."
+        },
+        {
+          "name": "payoutAt",
+          "ty_idx": 9,
+          "description": "When the prize was last sent (0: never)."
+        }
+      ],
+      "description": "The draw and the payout; zeros until the round sells out."
+    },
+    {
+      "kind": "struct",
+      "name": "RoundInfo",
+      "ty_idx": 45,
+      "fields": [
+        {
+          "name": "roundId",
+          "ty_idx": 9
+        },
+        {
+          "name": "version",
+          "ty_idx": 19
+        },
+        {
+          "name": "state",
+          "ty_idx": 30,
+          "description": "0 AwaitingWallet, 1 Open, 2 AwaitingBeacon, 3 Drawn, 4 WinnerKnown (also 0 before InitRound,\nwith ticketCount 0)"
+        },
+        {
+          "name": "prize",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "sold",
+          "ty_idx": 9
+        },
+        {
+          "name": "prizeReserve",
+          "ty_idx": 6,
+          "description": "Calculated cumulative prize share for tickets sold so far (accounting value; check the\nRound's USDT jetton wallet directly for its live token balance)."
+        },
+        {
+          "name": "purchaseSeq",
+          "ty_idx": 9
+        },
+        {
+          "name": "drandRound",
+          "ty_idx": 11
+        },
+        {
+          "name": "drawAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "winningNumber",
+          "ty_idx": 9
+        },
+        {
+          "name": "winner",
+          "ty_idx": 13
+        },
+        {
+          "name": "usdtWallet",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RoundDrawInfo",
+      "ty_idx": 46,
+      "fields": [
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "vault",
+          "ty_idx": 13
+        },
+        {
+          "name": "batchCode",
+          "ty_idx": 42,
+          "description": "The receipt code; receipt `seq` is at ticketBatchAddress(round, seq, code)."
+        },
+        {
+          "name": "fallbackFrom",
+          "ty_idx": 9,
+          "description": "From when FallbackArm is allowed (0 before sell-out)."
+        },
+        {
+          "name": "armedAt",
+          "ty_idx": 9,
+          "description": "When FallbackArm ran (0: not armed); FallbackDraw is allowed FALLBACK_ARM_DELAY later."
+        },
+        {
+          "name": "winnerSeq",
+          "ty_idx": 9,
+          "description": "The receipt that proved the winner."
+        },
+        {
+          "name": "payoutAt",
+          "ty_idx": 9,
+          "description": "When the prize was last sent (0: never); Payout is allowed PAYOUT_RETRY_INTERVAL later."
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RoundData",
+      "ty_idx": 39,
+      "type_params": [
+        "S"
+      ],
+      "fields": [
+        {
+          "name": "factory",
+          "ty_idx": 7
+        },
+        {
+          "name": "roundId",
+          "ty_idx": 9
+        },
+        {
+          "name": "state",
+          "ty_idx": 40
+        }
+      ],
+      "description": "Round, one per (Factory, round id)."
+    },
+    {
+      "kind": "struct",
+      "name": "InitRound",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 1280573697,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "prize",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "ticketCount",
+          "ty_idx": 9
+        },
+        {
+          "name": "version",
+          "ty_idx": 19
+        },
+        {
+          "name": "vault",
+          "ty_idx": 7
+        },
+        {
+          "name": "usdtMaster",
+          "ty_idx": 7
+        },
+        {
+          "name": "batchCode",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Factory -> Round, once, right after deploy."
+    },
+    {
+      "kind": "struct",
+      "name": "Draw",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1280573698,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "signature",
+          "ty_idx": 22
+        }
+      ],
+      "description": "anyone -> Round: the drand signature, exactly 48 bytes (loading a ref of any other length throws)."
+    },
+    {
+      "kind": "struct",
+      "name": "FallbackArm",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 1280573699,
+        "prefix_len": 32
+      },
+      "fields": [],
+      "description": "anyone -> Round"
+    },
+    {
+      "kind": "struct",
+      "name": "FallbackDraw",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1280573700,
+        "prefix_len": 32
+      },
+      "fields": [],
+      "description": "anyone -> Round"
+    },
+    {
+      "kind": "struct",
+      "name": "Payout",
+      "ty_idx": 26,
+      "prefix": {
+        "prefix_num": 1280573701,
+        "prefix_len": 32
+      },
+      "fields": [],
+      "description": "anyone -> Round"
+    },
+    {
+      "kind": "struct",
+      "name": "TopUp",
+      "ty_idx": 27,
+      "prefix": {
+        "prefix_num": 1280573702,
+        "prefix_len": 32
+      },
+      "fields": [],
+      "description": "anyone -> Round (or Vault): adds TON to the storage reserve."
+    },
+    {
+      "kind": "struct",
+      "name": "WinnerProof",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 1280573703,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "seq",
+          "ty_idx": 9
+        },
+        {
+          "name": "number",
+          "ty_idx": 9
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        }
+      ],
+      "description": "TicketBatch -> Round"
+    },
+    {
+      "kind": "struct",
+      "name": "InitBatch",
+      "ty_idx": 44,
+      "prefix": {
+        "prefix_num": 1280573953,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "numbers",
+          "ty_idx": 3
+        }
+      ],
+      "description": "Round -> TicketBatch, with the deploy. `numbers`: the purchase's ticket numbers, a number list (see\nthe top of this file) of 1..100 numbers, so up to four cells."
+    },
+    {
+      "kind": "struct",
+      "name": "PurchaseAccepted",
+      "ty_idx": 49,
+      "prefix": {
+        "prefix_num": 1280631041,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "seq",
+          "ty_idx": 9
+        },
+        {
+          "name": "buyer",
+          "ty_idx": 7
+        },
+        {
+          "name": "count",
+          "ty_idx": 9
+        },
+        {
+          "name": "numbers",
+          "ty_idx": 3
+        },
+        {
+          "name": "paid",
+          "ty_idx": 6
+        },
+        {
+          "name": "externalBase",
+          "ty_idx": 6
+        },
+        {
+          "name": "prizeReserve",
+          "ty_idx": 6
+        },
+        {
+          "name": "sold",
+          "ty_idx": 9
+        }
+      ],
+      "description": "`numbers`: the purchase's ticket numbers, a number list like InitBatch's."
+    },
+    {
+      "kind": "struct",
+      "name": "PurchaseRejected",
+      "ty_idx": 47,
+      "prefix": {
+        "prefix_num": 1280631042,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "buyer",
+          "ty_idx": 7
+        },
+        {
+          "name": "reason",
+          "ty_idx": 48
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SoldOut",
+      "ty_idx": 50,
+      "prefix": {
+        "prefix_num": 1280631043,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "drandRound",
+          "ty_idx": 11
+        },
+        {
+          "name": "drawAt",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Drawn",
+      "ty_idx": 51,
+      "prefix": {
+        "prefix_num": 1280631044,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "number",
+          "ty_idx": 9
+        },
+        {
+          "name": "source",
+          "ty_idx": 48
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "WinnerSet",
+      "ty_idx": 52,
+      "prefix": {
+        "prefix_num": 1280631045,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "seq",
+          "ty_idx": 9
+        },
+        {
+          "name": "owner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PayoutSent",
+      "ty_idx": 53,
+      "prefix": {
+        "prefix_num": 1280631046,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransfer",
+      "ty_idx": 41,
+      "prefix": {
+        "prefix_num": 260734629,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "destination",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 13
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 42
+        },
+        {
+          "name": "forwardTonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransferNotification",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1935855772,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "sender",
+          "ty_idx": 13
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonExcesses",
+      "ty_idx": 28,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ProvideWalletAddress",
+      "ty_idx": 43,
+      "prefix": {
+        "prefix_num": 745978227,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "ownerAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "includeAddress",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "TakeWalletAddress",
+      "ty_idx": 15,
+      "prefix": {
+        "prefix_num": 3513996288,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "walletAddress",
+          "ty_idx": 13
+        },
+        {
+          "name": "ownerAddress",
+          "ty_idx": 17
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 36
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 15
+    },
+    {
+      "body_ty_idx": 18
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 25
+    },
+    {
+      "body_ty_idx": 26
+    },
+    {
+      "body_ty_idx": 27
+    },
+    {
+      "body_ty_idx": 28
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 28
+    },
+    {
+      "body_ty_idx": 41
+    },
+    {
+      "body_ty_idx": 43
+    },
+    {
+      "body_ty_idx": 44
+    }
+  ],
+  "emitted_events": [
+    {
+      "body_ty_idx": 47
+    },
+    {
+      "body_ty_idx": 49
+    },
+    {
+      "body_ty_idx": 50
+    },
+    {
+      "body_ty_idx": 51
+    },
+    {
+      "body_ty_idx": 52
+    },
+    {
+      "body_ty_idx": 53
+    }
+  ],
+  "get_methods": [
+    {
+      "tvm_method_id": 106366,
+      "name": "get_round",
+      "parameters": [],
+      "return_ty_idx": 45
+    },
+    {
+      "tvm_method_id": 106699,
+      "name": "get_draw",
+      "parameters": [],
+      "return_ty_idx": 46,
+      "description": "What the client needs beyond get_round to drive the draw, the fallback and the payout."
+    },
+    {
+      "tvm_method_id": 103438,
+      "name": "is_taken",
+      "parameters": [
+        {
+          "name": "number",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 5,
+      "description": "Whether ticket `number` is taken; a number outside 1..ticketCount reads as taken."
+    },
+    {
+      "tvm_method_id": 115638,
+      "name": "get_bitmap_chunk",
+      "parameters": [
+        {
+          "name": "index",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 1,
+      "description": "Chunk `index` of the ticket map, numbers index * 256 + 1 .. index * 256 + 256 as a uint256: number\nindex * 256 + p + 1 is bit 255 - p (the first number is the most significant bit), set when the\nnumber is taken or past the last ticket. All set for a chunk past the end, and before InitRound\n(as is_taken: a round without terms sells nothing)."
+    },
+    {
+      "tvm_method_id": 106992,
+      "name": "get_ticket_map",
+      "parameters": [],
+      "return_ty_idx": 42,
+      "description": "The ticket map's root cell, to read the whole map at once (layout: src/round/bitmap.tolk); null\nbefore InitRound."
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NOT_FACTORY",
+      "description": "InitRound from anyone but the Factory in the Round's data.",
+      "err_code": 701
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_INITIALIZED",
+      "description": "InitRound to a Round that is already initialised.",
+      "err_code": 702
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_INVALID_TERMS",
+      "description": "InitRound with terms isValidRound refuses: 10 x price x count != 13 x prize, no tickets, more\nthan MAX_TICKET_COUNT, or a zero price.",
+      "err_code": 703
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_LOW_VALUE",
+      "description": "The message carries less TON than its handling needs (src/common/fees.tolk).",
+      "err_code": 704
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NOT_AWAITING_BEACON",
+      "description": "Draw, FallbackArm or FallbackDraw while the Round is not waiting for its beacon (state 2).",
+      "err_code": 705
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_BAD_SIGNATURE",
+      "description": "Draw with a signature that is not drand quicknet's of the Round's drand round (or an exotic cell).",
+      "err_code": 706
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_FALLBACK_EARLY",
+      "description": "FallbackArm before FALLBACK_DELAY after the scheduled drand time, or FallbackDraw before\nFALLBACK_ARM_DELAY after FallbackArm.",
+      "err_code": 707
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_FALLBACK_ARMED",
+      "description": "FallbackArm when the fallback is armed already.",
+      "err_code": 708
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_FALLBACK_NOT_ARMED",
+      "description": "FallbackDraw before FallbackArm.",
+      "err_code": 709
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NOT_DRAWN",
+      "description": "WinnerProof while the winning number is not drawn yet, or after the winner is known (state 3).",
+      "err_code": 710
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NOT_BATCH",
+      "description": "WinnerProof from anything but a receipt (TicketBatch) of this Round.",
+      "err_code": 711
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NOT_WINNING_NUMBER",
+      "description": "WinnerProof for a number other than the winning one.",
+      "err_code": 712
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_NO_WINNER",
+      "description": "Payout before the winner is known (state 4).",
+      "err_code": 713
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_PAYOUT_EARLY",
+      "description": "Payout within PAYOUT_RETRY_INTERVAL of the last one.",
+      "err_code": 714
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ROUND_UNKNOWN_MESSAGE",
+      "description": "A message the Round does not handle (plain TON, text comments, TopUp and excesses are accepted).",
+      "err_code": 715
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NO_TICKETS",
+      "description": "winningNumber was asked for a round with no tickets: a caller bug, never valid input.",
+      "err_code": 901
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
