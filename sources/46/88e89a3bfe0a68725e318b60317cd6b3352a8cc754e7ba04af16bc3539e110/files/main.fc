@@ -1,0 +1,5 @@
+;; Gemborn collection: one entry file, so the published source compiles the same whatever order the files are listed in.
+#include "stdlib.fc";
+#include "op-codes.fc";
+#include "params.fc";
+#include "gemborn-collection.fc";
