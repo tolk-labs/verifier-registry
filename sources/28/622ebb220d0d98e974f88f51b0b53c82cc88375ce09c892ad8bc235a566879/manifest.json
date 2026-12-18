@@ -1,0 +1,59 @@
+{
+  "code_hash": "28622ebb220d0d98e974f88f51b0b53c82cc88375ce09c892ad8bc235a566879",
+  "source_bundle_hash": "744693b7f7caf4902218a06179de9f35bae12ff8a7202e00d919c14bcab45a53",
+  "payment_tx_hash": "379c4f0cc44ed4511a894da8838894c44d1bebbbef5d0f7b51b47c0c131f6e23",
+  "verified_at": 1797625099,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6",
+    "entrypoint": "contracts/mgr-jetton/master.fc",
+    "params": {
+      "compiler_version": "0.4.6"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/mgr-jetton/gas.fc",
+      "content_hash": "dabfca0cf3a34c023cc9428afa84ee46aecb095608214e5571254f83d1381ffb",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/mgr-jetton/jetton-utils.fc",
+      "content_hash": "2ca87a7fde528a62f9befe6bd410d6baef7bd11ae66020769cc9e45389154df6",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/mgr-jetton/master.fc",
+      "content_hash": "7f00cab983f4957c356f0ad9af60cb89f729c845bc24f9c1d445a0e00ce97bd1",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/mgr-jetton/op-codes.fc",
+      "content_hash": "51c14bc87a7f668530fa5df623f0ad20d73062a2e8284b5a9ed9dcc163900a71",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/mgr-jetton/stdlib.fc",
+      "content_hash": "003246e6de12e46e43a4896c9197a7efcec722fc8e4a5427e24703d6f30cc2db",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/mgr-jetton/workchain.fc",
+      "content_hash": "cc1927d6dc2339075d08cada868f238ab2e1b475974e9fad9fae284732e23a7c",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
