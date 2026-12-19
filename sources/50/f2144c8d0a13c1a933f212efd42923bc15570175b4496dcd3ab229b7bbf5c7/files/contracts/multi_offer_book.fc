@@ -1,0 +1,718 @@
+;; ============================================================================
+;; SplitMint MultiOfferBook (~4.2 KB FunC, Singleton Protocol Contract — 0 B in LP Vaults)
+;; - Buyers lock ONE down-payment deposit (`down_payment` for installment or `offer_price`
+;;   for 100% cash) covering either up to N explicit 4-digit `.ton` domain hashes
+;;   (`pattern_type == 0`) or a rarity pattern (`1..6`: any 4-digit, no-'4', 2-unique,
+;;   AABB, ABBA, AAAA) without pre-locking LP pool liquidity!
+;; - Buyers can cancel anytime while ACTIVE (`0x4d4f4632`) and get 100% deposit back.
+;; - Any matching `.ton` domain owner sends standard TEP-62 `nft_transfer` to MultiOfferBook:
+;;   * Verifies authentic TON DNS NFT address (`TON_DOMAINS_CODE` StateInit hash)
+;;   * Never throws inside `OP_OWNERSHIP_ASSIGNED` — on any mismatch / expiry / race,
+;;     immediately sends `OP_NFT_TRANSFER` back to `prev_owner`!
+;;   * For 100% cash offers (`down_payment >= offer_price`): pays seller & delivers NFT to buyer in 1 tx.
+;;   * For installment offers (`down_payment < offer_price`): holds NFT in `FILLING` state,
+;;     requests financing from `DnsMintVault` (single or syndicated), releases NFT to `LoanDealEscrow`
+;;     and pays seller ONLY upon receiving `>= offer_price` (`0x4d4f4634`), or restores offer &
+;;     returns NFT to seller if vault bounces or aborts (`0x4d4f4635` / `0x4d4f4633`)!
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+cell null() asm "PUSHNULL";
+int cell_null?(cell c) asm "ISNULL";
+int slice_bits(slice s) asm "SBITS";
+int slice_refs(slice s) asm "SREFS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, int) load_coins(slice s) asm( -> 1 0) "LDGRAMS";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+(slice, cell) load_dict(slice s) asm( -> 1 0) "LDDICT";
+slice skip_bits(slice s, int len) asm "SDSKIPFIRST";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+builder store_dict(builder b, cell c) asm(c b) "STDICT";
+int equal_slices(slice a, slice b) asm "SDEQ";
+int cell_hash(cell c) asm "HASHCU";
+(int, int) parse_std_addr(slice s) asm "REWRITESTDADDR";
+(slice, int) udict_get?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGET" "NULLSWAPIFNOT";
+cell udict_set_builder(cell dict, int key_len, int index, builder value) asm(value index dict key_len) "DICTUSETB";
+cell udict_set_ref(cell dict, int key_len, int index, cell value) asm(value index dict key_len) "DICTUSETREF";
+(cell, int) udict_delete?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUDEL";
+(cell, int) udict_get_ref?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGETOPTREF" "DUP" "ISNULL" "NOT";
+slice my_address() asm "MYADDR";
+int now() asm "NOW";
+() raw_reserve(int amount, int mode) impure asm "RAWRESERVE";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+
+const int OP_NFT_TRANSFER             = 0x5fcc3d14;
+const int OP_OWNERSHIP_ASSIGNED       = 0x05138d91;
+const int OP_EXCESSES                 = 0xd53276db;
+const int OP_VAULT_BUY_DOMAIN         = 0x10000003;
+const int OP_VAULT_BUY_SYNDICATED     = 0x10000005;
+
+const int OP_CREATE_MULTI_OFFER       = 0x4d4f4631; ;; "MOF1"
+const int OP_CANCEL_MULTI_OFFER       = 0x4d4f4632; ;; "MOF2"
+const int OP_RESET_FILLING_OFFER      = 0x4d4f4633; ;; "MOF3"
+const int OP_MULTIOFFER_FILL_PAY      = 0x4d4f4634; ;; "MOF4" (from LoanDealEscrow)
+const int OP_MULTIOFFER_VAULT_ABORT   = 0x4d4f4635; ;; "MOF5" (from DnsMintVault on orderMode=2 abort)
+
+const int STATE_ACTIVE                = 1;
+const int STATE_FILLING               = 2;
+
+const int MIN_BOOK_RESERVE            = 20000000;    ;; 0.02 TON
+const int MIN_OFFER_PRICE             = 10000000000; ;; 10 TON
+const int CREATE_GAS_OVERHEAD         = 40000000;    ;; 0.04 TON
+const int NFT_RETURN_GAS              = 65000000;    ;; 0.065 TON
+const int FILLING_TIMEOUT_SEC         = 180;         ;; 3-minute safety timeout
+
+global slice g_owner;
+global slice g_ton_dns_collection;
+global int g_cash_fee_bps;
+global int g_next_offer_id;
+global int g_active_count;
+global int g_filled_count;
+global cell g_ton_dns_item_code;
+global cell g_offers;
+global cell g_nft_to_offer;
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    g_owner = ds~load_msg_addr();
+    g_ton_dns_collection = ds~load_msg_addr();
+    g_cash_fee_bps = ds~load_uint(16);
+    g_next_offer_id = ds~load_uint(64);
+    g_active_count = ds~load_uint(32);
+    g_filled_count = ds~load_uint(32);
+    g_ton_dns_item_code = ds~load_ref();
+    g_offers = ds~load_dict();
+    g_nft_to_offer = (ds.slice_bits() >= 1) ? ds~load_dict() : null();
+}
+
+() save_data() impure inline_ref {
+    set_data(
+        begin_cell()
+            .store_slice(g_owner)
+            .store_slice(g_ton_dns_collection)
+            .store_uint(g_cash_fee_bps, 16)
+            .store_uint(g_next_offer_id, 64)
+            .store_uint(g_active_count, 32)
+            .store_uint(g_filled_count, 32)
+            .store_ref(g_ton_dns_item_code)
+            .store_dict(g_offers)
+            .store_dict(g_nft_to_offer)
+            .end_cell()
+    );
+}
+
+() send_msg(slice to_addr, int val, int mode, int bounce, cell body) impure inline_ref {
+    int flags = bounce ? 0x18 : 0x10;
+    cell msg = begin_cell()
+        .store_uint(flags, 6)
+        .store_slice(to_addr)
+        .store_coins(val)
+        .store_uint(0, 106)
+        .store_uint(1, 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, mode);
+}
+
+() send_nft_out(slice nft_addr, int query_id, slice to_addr, slice resp_addr, int val, int mode) impure inline_ref {
+    cell body = begin_cell()
+        .store_uint(OP_NFT_TRANSFER, 32)
+        .store_uint(query_id, 64)
+        .store_slice(to_addr)
+        .store_slice(resp_addr)
+        .store_uint(0, 1)
+        .store_coins(1000000) ;; 0.001 TON notify
+        .store_uint(0, 1)
+        .end_cell();
+    send_msg(nft_addr, val, mode, 0, body);
+}
+
+cell pack_offer(
+    int state,
+    int pattern_type,
+    slice buyer,
+    int offer_price,
+    int down_payment,
+    int locked_ton,
+    int created_at,
+    int expires_at,
+    cell targets_dict,
+    slice active_vault,
+    int filling_started_at,
+    slice pending_nft,
+    slice pending_seller
+) inline_ref {
+    cell ext = begin_cell()
+        .store_slice(active_vault)
+        .store_uint(filling_started_at, 32)
+        .store_slice(pending_nft)
+        .store_slice(pending_seller)
+        .end_cell();
+    return begin_cell()
+        .store_uint(state, 8)
+        .store_uint(pattern_type, 8)
+        .store_slice(buyer)
+        .store_coins(offer_price)
+        .store_coins(down_payment)
+        .store_coins(locked_ton)
+        .store_uint(created_at, 32)
+        .store_uint(expires_at, 32)
+        .store_dict(targets_dict)
+        .store_ref(ext)
+        .end_cell();
+}
+
+(int, int, slice, int, int, int, int, int, cell, slice, int, slice, slice) unpack_offer(cell c) inline_ref {
+    slice s = c.begin_parse();
+    int state = s~load_uint(8);
+    int pattern_type = s~load_uint(8);
+    slice buyer = s~load_msg_addr();
+    int offer_price = s~load_coins();
+    int down_payment = s~load_coins();
+    int locked_ton = s~load_coins();
+    int created_at = s~load_uint(32);
+    int expires_at = s~load_uint(32);
+    cell targets_dict = s~load_dict();
+    slice ext = s~load_ref().begin_parse();
+    slice active_vault = ext~load_msg_addr();
+    int filling_started_at = ext~load_uint(32);
+    slice pending_nft = ext~load_msg_addr();
+    slice pending_seller = ext~load_msg_addr();
+    return (state, pattern_type, buyer, offer_price, down_payment, locked_ton, created_at, expires_at, targets_dict, active_vault, filling_started_at, pending_nft, pending_seller);
+}
+
+(int, slice) verify_four_digit_dns_item(cell label_cell) inline_ref {
+    slice ls = label_cell.begin_parse();
+    if ((ls.slice_refs() != 0) | (ls.slice_bits() != 32)) {
+        return (0, my_address());
+    }
+    int d0 = ls~load_uint(8);
+    int d1 = ls~load_uint(8);
+    int d2 = ls~load_uint(8);
+    int d3 = ls~load_uint(8);
+    int ok = (d0 >= 48) & (d0 <= 57) & (d1 >= 48) & (d1 <= 57) & (d2 >= 48) & (d2 <= 57) & (d3 >= 48) & (d3 <= 57);
+    if (~ ok) {
+        return (0, my_address());
+    }
+    int item_index = cell_hash(label_cell);
+    cell item_data = begin_cell()
+        .store_uint(item_index, 256)
+        .store_slice(g_ton_dns_collection)
+        .end_cell();
+    cell state_init = begin_cell()
+        .store_uint(0, 2)
+        .store_uint(1, 1)
+        .store_ref(g_ton_dns_item_code)
+        .store_uint(1, 1)
+        .store_ref(item_data)
+        .store_uint(0, 1)
+        .end_cell();
+    slice expected_addr = begin_cell()
+        .store_uint(4, 3)
+        .store_int(0, 8)
+        .store_uint(cell_hash(state_init), 256)
+        .end_cell()
+        .begin_parse();
+    return (-1, expected_addr);
+}
+
+int matches_offer_pattern(int pattern_type, cell label_cell, cell targets_dict) inline_ref {
+    if (pattern_type == 0) {
+        if (cell_null?(targets_dict)) {
+            return 0;
+        }
+        (_, int found) = udict_get?(targets_dict, 256, cell_hash(label_cell));
+        return found;
+    }
+    if (pattern_type == 1) {
+        return -1; ;; any 4-digit
+    }
+    slice ls = label_cell.begin_parse();
+    int d0 = ls~load_uint(8);
+    int d1 = ls~load_uint(8);
+    int d2 = ls~load_uint(8);
+    int d3 = ls~load_uint(8);
+    if (pattern_type == 2) {
+        return (d0 != 52) & (d1 != 52) & (d2 != 52) & (d3 != 52); ;; 4-digit without '4'
+    }
+    if (pattern_type == 3) {
+        int mask = (1 << (d0 - 48)) | (1 << (d1 - 48)) | (1 << (d2 - 48)) | (1 << (d3 - 48));
+        int uniq = 0;
+        int i = 0;
+        while (i < 10) {
+            if (mask & (1 << i)) {
+                uniq += 1;
+            }
+            i += 1;
+        }
+        return uniq == 2;
+    }
+    if (pattern_type == 4) {
+        return (d0 == d1) & (d2 == d3); ;; AABB (includes AAAA)
+    }
+    if (pattern_type == 5) {
+        return (d0 == d3) & (d1 == d2); ;; ABBA (includes AAAA)
+    }
+    if (pattern_type == 6) {
+        return (d0 == d1) & (d1 == d2) & (d2 == d3); ;; AAAA
+    }
+    return 0;
+}
+
+() unwind_filling_offer(int offer_id, int refund_added, int check_vault_sender, slice sender_addr) impure inline_ref {
+    (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+    if (~ found) {
+        return ();
+    }
+    (int state, int pattern_type, slice buyer, int offer_price, int down_payment, int locked_ton, int created_at, int expires_at, cell targets_dict, slice active_vault, int filling_started_at, slice pending_nft, slice pending_seller) = unpack_offer(rec);
+    if (state != STATE_FILLING) {
+        return ();
+    }
+    if (check_vault_sender) {
+        if (~ equal_slices(sender_addr, active_vault)) {
+            return ();
+        }
+    }
+    int restored_ton = locked_ton + refund_added;
+    if (restored_ton > NFT_RETURN_GAS) {
+        ;; Keep buyer's original deposit intact (deducting at most NFT return gas from leftover transit gas)
+        if (refund_added >= NFT_RETURN_GAS) {
+            restored_ton -= NFT_RETURN_GAS;
+        }
+    }
+    cell updated = pack_offer(
+        STATE_ACTIVE,
+        pattern_type,
+        buyer,
+        offer_price,
+        down_payment,
+        restored_ton,
+        created_at,
+        expires_at,
+        targets_dict,
+        buyer,
+        0,
+        buyer,
+        buyer
+    );
+    (_, int nft_hash) = parse_std_addr(pending_nft);
+    (g_nft_to_offer, _) = udict_delete?(g_nft_to_offer, 256, nft_hash);
+    g_offers = udict_set_ref(g_offers, 64, offer_id, updated);
+    save_data();
+
+    send_nft_out(pending_nft, offer_id, pending_seller, pending_seller, NFT_RETURN_GAS, 1);
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    slice sender_addr = cs~load_msg_addr();
+
+    load_data();
+
+    ;; ------------------------------------------------------------------------
+    ;; 1. Bounced messages (e.g. DnsMintVault bounced BuyWebdomDomain / BuySyndicatedWebdomDomain)
+    ;; ------------------------------------------------------------------------
+    if (flags & 1) {
+        if (in_msg_body.slice_bits() >= 128) {
+            in_msg_body = in_msg_body.skip_bits(32); ;; 0xffffffff
+            int bounced_op = in_msg_body~load_uint(32);
+            if ((bounced_op == OP_VAULT_BUY_DOMAIN) | (bounced_op == OP_VAULT_BUY_SYNDICATED)) {
+                int offer_id = in_msg_body~load_uint(64);
+                unwind_filling_offer(offer_id, msg_value, 1, sender_addr);
+            }
+        }
+        return ();
+    }
+
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+    int op = in_msg_body~load_uint(32);
+
+    ;; ------------------------------------------------------------------------
+    ;; 2. CreateMultiOffer (0x4d4f4631)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_CREATE_MULTI_OFFER) {
+        (int wc, _) = parse_std_addr(sender_addr);
+        throw_unless(401, wc == 0);
+        int query_id = in_msg_body~load_uint(64);
+        int offer_price = in_msg_body~load_coins();
+        int down_payment = in_msg_body~load_coins();
+        int pattern_type = in_msg_body~load_uint(8);
+        int expires_at = in_msg_body~load_uint(32);
+        slice pref_vault = in_msg_body~load_msg_addr();
+        cell targets_dict = in_msg_body~load_dict();
+
+        throw_unless(402, (offer_price >= MIN_OFFER_PRICE) & (down_payment >= MIN_OFFER_PRICE) & (down_payment <= offer_price));
+        throw_unless(403, (pattern_type >= 0) & (pattern_type <= 6));
+        if (pattern_type == 0) {
+            throw_unless(404, ~ cell_null?(targets_dict));
+        }
+        throw_unless(405, (expires_at > now() + 180) & (expires_at <= now() + 2592000));
+
+        int locked_ton = 0;
+        if (down_payment >= offer_price) {
+            ;; 100% cash multi-offer
+            throw_unless(406, msg_value >= offer_price + 100000000);
+            locked_ton = offer_price;
+        } else {
+            ;; Installment multi-offer: locks down_payment + fee/gas buffer attached by buyer
+            throw_unless(406, msg_value >= down_payment + 1350000000 + CREATE_GAS_OVERHEAD);
+            locked_ton = msg_value - CREATE_GAS_OVERHEAD;
+        }
+
+        int offer_id = g_next_offer_id;
+        g_next_offer_id += 1;
+        g_active_count += 1;
+        cell rec = pack_offer(
+            STATE_ACTIVE,
+            pattern_type,
+            sender_addr,
+            offer_price,
+            down_payment,
+            locked_ton,
+            now(),
+            expires_at,
+            targets_dict,
+            pref_vault,
+            0,
+            sender_addr,
+            sender_addr
+        );
+        g_offers = udict_set_ref(g_offers, 64, offer_id, rec);
+        save_data();
+
+        raw_reserve(locked_ton + 10000000, 4); ;; ReserveAddOriginalBalance: locks exact deposit + 0.01 storage
+        cell ok_body = begin_cell()
+            .store_uint(0, 32)
+            .store_uint(0x53706c69744d696e, 64) ;; "SplitMin"
+            .store_uint(0x74204f6666657220, 64) ;; "t Offer "
+            .store_uint(0x63726561746564, 56)   ;; "created"
+            .end_cell();
+        send_msg(sender_addr, 0, 130, 0, ok_body);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 3. CancelMultiOffer (0x4d4f4632)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_CANCEL_MULTI_OFFER) {
+        int query_id = in_msg_body~load_uint(64);
+        int offer_id = in_msg_body~load_uint(64);
+        (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+        throw_unless(407, found);
+        (int state, _, slice buyer, _, _, int locked_ton, _, int expires_at, _, _, _, _, _) = unpack_offer(rec);
+        throw_unless(408, state == STATE_ACTIVE);
+        throw_unless(409, equal_slices(sender_addr, buyer) | (now() > expires_at));
+
+        (g_offers, _) = udict_delete?(g_offers, 64, offer_id);
+        if (g_active_count > 0) {
+            g_active_count -= 1;
+        }
+        save_data();
+
+        int before_bal = my_balance - msg_value;
+        int target_bal = (before_bal > locked_ton + MIN_BOOK_RESERVE) ? (before_bal - locked_ton) : MIN_BOOK_RESERVE;
+        raw_reserve(target_bal, 0);
+
+        cell refund_body = begin_cell()
+            .store_uint(0, 32)
+            .store_uint(0x4d756c74694f6666, 64) ;; "MultiOff"
+            .store_uint(0x657220726566756e, 64) ;; "er refun"
+            .store_uint(0x646564, 24)           ;; "ded"
+            .end_cell();
+        send_msg(buyer, 0, 128, 0, refund_body);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 4. ResetFillingOffer after 180s timeout (0x4d4f4633)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_RESET_FILLING_OFFER) {
+        throw_unless(401, msg_value >= NFT_RETURN_GAS + 15000000);
+        int query_id = in_msg_body~load_uint(64);
+        int offer_id = in_msg_body~load_uint(64);
+        (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+        throw_unless(407, found);
+        (int state, _, _, _, _, _, _, _, _, _, int filling_started_at, _, _) = unpack_offer(rec);
+        throw_unless(410, (state == STATE_FILLING) & (now() > filling_started_at + FILLING_TIMEOUT_SEC));
+        unwind_filling_offer(offer_id, 0, 0, sender_addr);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 5. Payment from LoanDealEscrow completing an installment fill (0x4d4f4634)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_MULTIOFFER_FILL_PAY) {
+        slice domain_addr = in_msg_body~load_msg_addr();
+        (_, int nft_hash) = parse_std_addr(domain_addr);
+        (slice id_slice, int id_found) = udict_get?(g_nft_to_offer, 256, nft_hash);
+        throw_unless(411, id_found);
+        int offer_id = id_slice~load_uint(64);
+        (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+        throw_unless(411, found);
+        (int state, _, slice buyer, int offer_price, _, int rem_locked_ton, _, _, _, _, _, slice pending_nft, slice pending_seller) = unpack_offer(rec);
+        throw_unless(412, (state == STATE_FILLING) & equal_slices(pending_nft, domain_addr));
+        throw_unless(413, msg_value >= offer_price + 80000000);
+
+        (g_nft_to_offer, _) = udict_delete?(g_nft_to_offer, 256, nft_hash);
+        (g_offers, _) = udict_delete?(g_offers, 64, offer_id);
+        if (g_active_count > 0) {
+            g_active_count -= 1;
+        }
+        g_filled_count += 1;
+        save_data();
+
+        int before_bal = my_balance - msg_value;
+        int target_bal = (before_bal > rem_locked_ton + MIN_BOOK_RESERVE) ? (before_bal - rem_locked_ton) : MIN_BOOK_RESERVE;
+        raw_reserve(target_bal, 0);
+
+        ;; 1. Pay seller 100% of `offer_price`!
+        cell pay_comment = begin_cell()
+            .store_uint(0, 32)
+            .store_uint(0x53706c69744d696e, 64) ;; "SplitMin"
+            .store_uint(0x74204f6666657220, 64) ;; "t Offer "
+            .store_uint(0x7061796f7574, 48)     ;; "payout"
+            .end_cell();
+        send_msg(pending_seller, offer_price, 1, 0, pay_comment);
+
+        ;; 2. Refund any unused buyer fee/gas buffer from `rem_locked_ton` back to `buyer`
+        if (rem_locked_ton > 15000000) {
+            send_msg(buyer, rem_locked_ton - 5000000, 3, 0, begin_cell().store_uint(OP_EXCESSES, 32).store_uint(offer_id, 64).end_cell());
+        }
+
+        ;; 3. Deliver the `.ton` NFT straight to `sender_addr` (`LoanDealEscrow`)!
+        send_nft_out(pending_nft, offer_id, sender_addr, pending_seller, 0, 128);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 6. Soft-abort refund from DnsMintVault on orderMode == 2 (0x4d4f4635)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_MULTIOFFER_VAULT_ABORT) {
+        slice domain_addr = in_msg_body~load_msg_addr();
+        (_, int nft_hash) = parse_std_addr(domain_addr);
+        (slice id_slice, int id_found) = udict_get?(g_nft_to_offer, 256, nft_hash);
+        if (id_found) {
+            int offer_id = id_slice~load_uint(64);
+            unwind_filling_offer(offer_id, msg_value, 1, sender_addr);
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 7. Seller sends `.ton` NFT to accept a Multi-Offer (OP_OWNERSHIP_ASSIGNED)
+    ;;    NEVER `throw` here — always return NFT to `prev_owner` on any check failure!
+    ;; ------------------------------------------------------------------------
+    if (op == OP_OWNERSHIP_ASSIGNED) {
+        int query_id = in_msg_body~load_uint(64);
+        slice prev_owner = in_msg_body~load_msg_addr();
+        if (msg_value < NFT_RETURN_GAS + 20000000) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+
+        ;; Parse Either Cell ^Cell forward_payload
+        slice fp = in_msg_body;
+        if (fp.slice_bits() >= 1) {
+            int is_ref = fp~load_uint(1);
+            if (is_ref) {
+                if (fp.slice_refs() < 1) {
+                    raw_reserve(0, 4);
+                    send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+                    return ();
+                }
+                fp = fp~load_ref().begin_parse();
+            }
+        }
+
+        if ((fp.slice_bits() < 64) | (fp.slice_refs() < 1)) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+        int offer_id = fp~load_uint(64);
+        cell label_cell = fp~load_ref();
+
+        ;; Verify `sender_addr` is an authentic 4-digit `.ton` TON DNS NFT item!
+        (int valid_dns, slice expected_nft_addr) = verify_four_digit_dns_item(label_cell);
+        if ((~ valid_dns) | (~ equal_slices(sender_addr, expected_nft_addr))) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+
+        (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+        if (~ found) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+
+        (int state, int pattern_type, slice buyer, int offer_price, int down_payment, int locked_ton, int created_at, int expires_at, cell targets_dict, slice pref_vault, _, _, _) = unpack_offer(rec);
+        int eligible = (state == STATE_ACTIVE) & (now() <= expires_at) & (~ equal_slices(prev_owner, buyer));
+        if (eligible) {
+            eligible = matches_offer_pattern(pattern_type, label_cell, targets_dict);
+        }
+        if (~ eligible) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+
+        ;; Case A: 100% Cash Multi-Offer (`down_payment >= offer_price`) -> instant 1-tx payout & NFT delivery!
+        if (down_payment >= offer_price) {
+            (g_offers, _) = udict_delete?(g_offers, 64, offer_id);
+            if (g_active_count > 0) {
+                g_active_count -= 1;
+            }
+            g_filled_count += 1;
+            save_data();
+
+            int fee = (offer_price * g_cash_fee_bps) / 10000;
+            int seller_pay = offer_price - fee;
+            int before_bal = my_balance - msg_value;
+            int target_bal = (before_bal > locked_ton + MIN_BOOK_RESERVE) ? (before_bal - locked_ton) : MIN_BOOK_RESERVE;
+            raw_reserve(target_bal, 0);
+
+            if (fee > 5000000) {
+                send_msg(g_owner, fee, 3, 0, begin_cell().end_cell());
+            }
+            cell pay_comment = begin_cell()
+                .store_uint(0, 32)
+                .store_uint(0x53706c69744d696e, 64)
+                .store_uint(0x74204f6666657220, 64)
+                .store_uint(0x7061796f7574, 48)
+                .end_cell();
+            send_msg(prev_owner, seller_pay, 1, 0, pay_comment);
+            send_nft_out(sender_addr, offer_id, buyer, prev_owner, 0, 128);
+            return ();
+        }
+
+        ;; Case B: Installment Multi-Offer (`down_payment < offer_price`) -> hold NFT & pull financing from DnsMintVault!
+        if (fp.slice_refs() < 1) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+        slice bundle = fp~load_ref().begin_parse();
+        if ((bundle.slice_bits() < 275) | (bundle.slice_refs() < 1)) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+        slice vault_addr = bundle~load_msg_addr();
+        int vault_send_amount = bundle~load_coins();
+        int is_syndicated = bundle~load_uint(1);
+        cell buy_proof = bundle~load_ref();
+
+        int vault_ok = (vault_send_amount >= down_payment + 320000000) & (vault_send_amount <= locked_ton);
+        if (is_syndicated) {
+            if (bundle.slice_refs() < 1) {
+                vault_ok = 0;
+            }
+        }
+        ;; If buyer pinned a specific vault (different from buyer's own address), enforce it
+        if ((~ equal_slices(pref_vault, buyer)) & (~ equal_slices(vault_addr, pref_vault))) {
+            vault_ok = 0;
+        }
+        if (~ vault_ok) {
+            raw_reserve(0, 4);
+            send_nft_out(sender_addr, query_id, prev_owner, prev_owner, 0, 128);
+            return ();
+        }
+
+        cell vault_body = null();
+        if (is_syndicated) {
+            cell peers_cell = bundle~load_ref();
+            vault_body = begin_cell()
+                .store_uint(OP_VAULT_BUY_SYNDICATED, 32)
+                .store_uint(offer_id, 64)
+                .store_ref(label_cell)
+                .store_slice(my_address())
+                .store_coins(offer_price)
+                .store_coins(down_payment)
+                .store_ref(peers_cell)
+                .store_ref(buy_proof)
+                .end_cell();
+        } else {
+            vault_body = begin_cell()
+                .store_uint(OP_VAULT_BUY_DOMAIN, 32)
+                .store_uint(offer_id, 64)
+                .store_ref(label_cell)
+                .store_slice(my_address())
+                .store_coins(offer_price)
+                .store_coins(down_payment)
+                .store_ref(buy_proof)
+                .end_cell();
+        }
+
+        int rem_locked = locked_ton - vault_send_amount;
+        cell filling_rec = pack_offer(
+            STATE_FILLING,
+            pattern_type,
+            buyer,
+            offer_price,
+            down_payment,
+            rem_locked,
+            created_at,
+            expires_at,
+            targets_dict,
+            vault_addr,
+            now(),
+            sender_addr,
+            prev_owner
+        );
+        (_, int nft_hash) = parse_std_addr(sender_addr);
+        g_nft_to_offer = udict_set_builder(g_nft_to_offer, 256, nft_hash, begin_cell().store_uint(offer_id, 64));
+        g_offers = udict_set_ref(g_offers, 64, offer_id, filling_rec);
+        save_data();
+
+        int before_bal = my_balance - msg_value;
+        int target_bal = (before_bal > vault_send_amount - NFT_RETURN_GAS)
+            ? (before_bal - vault_send_amount + NFT_RETURN_GAS)
+            : MIN_BOOK_RESERVE;
+        raw_reserve(target_bal, 0);
+        send_msg(vault_addr, 0, 128, 1, vault_body);
+        return ();
+    }
+}
+
+;; ============================================================================
+;; Get-Methods for Backend Indexer, UI & Telegram Bot
+;; ============================================================================
+
+(slice, slice, int, int, int, int) get_book_stats() method_id {
+    load_data();
+    return (
+        g_owner,
+        g_ton_dns_collection,
+        g_cash_fee_bps,
+        g_next_offer_id,
+        g_active_count,
+        g_filled_count
+    );
+}
+
+cell get_all_offers() method_id {
+    load_data();
+    return g_offers;
+}
+
+(int, int, int, slice, int, int, int, int, int, cell, slice) get_offer(int offer_id) method_id {
+    load_data();
+    (cell rec, int found) = udict_get_ref?(g_offers, 64, offer_id);
+    if (~ found) {
+        return (0, 0, 0, g_owner, 0, 0, 0, 0, 0, null(), g_owner);
+    }
+    (int state, int pattern_type, slice buyer, int offer_price, int down_payment, int locked_ton, int created_at, int expires_at, cell targets_dict, slice active_vault, _, _, _) = unpack_offer(rec);
+    return (-1, state, pattern_type, buyer, offer_price, down_payment, locked_ton, created_at, expires_at, targets_dict, active_vault);
+}

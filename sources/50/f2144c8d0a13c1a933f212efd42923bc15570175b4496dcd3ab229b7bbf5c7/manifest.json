@@ -1,0 +1,24 @@
+{
+  "code_hash": "50f2144c8d0a13c1a933f212efd42923bc15570175b4496dcd3ab229b7bbf5c7",
+  "source_bundle_hash": "711213cdb6201384bd5c2f1b84ddf8f41b543dc9908a14faa34ef910a0869271",
+  "payment_tx_hash": "358003b70d19f8424f9ad8c2d48ff4fb9700a61291411a500e587ab4fb8344dc",
+  "verified_at": 1797704233,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/multi_offer_book.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/multi_offer_book.fc",
+      "content_hash": "4e59d04932cab7b4a4c0fbf38fbb723d0f1514a47d60201c144e1f008d9c64c1",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
