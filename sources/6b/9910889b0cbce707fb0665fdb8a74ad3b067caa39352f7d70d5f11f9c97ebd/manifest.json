@@ -1,0 +1,24 @@
+{
+  "code_hash": "6b9910889b0cbce707fb0665fdb8a74ad3b067caa39352f7d70d5f11f9c97ebd",
+  "source_bundle_hash": "bca5f57998546899232f82e69b838bbca34b172e2896aca3cbf99618135039e8",
+  "payment_tx_hash": "49a5573c81fec19ace63aa5dbc59c67342af685ec76bedc64015e46b2aa227d5",
+  "verified_at": 1797704205,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/loan_deal_escrow.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/loan_deal_escrow.fc",
+      "content_hash": "48c04f57b8af226088252cdb01f3c387216bac4620ece4f0b21a1163ee9bfb9d",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}

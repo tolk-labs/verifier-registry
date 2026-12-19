@@ -1,0 +1,882 @@
+;; ============================================================================
+;; Per-Domain Installment Custody & Multi-Marketplace Escrow v8 (FunC)
+;; - Deterministic 1-to-1 per (vault, domain_address): initial data = 0(1b) + vault + domain_address
+;; - Exposes standard Getgems/TonAPI `get_sale_data()` (method_id = 72748, magic = 0x46495850 "FIXP")
+;;   so TonAPI (`indirect_ownership=true`) & Tonkeeper display the real `.ton` NFT in the
+;;   installment borrower's wallet while 100% of collateral control remains with DnsMintVault!
+;; - v8 capabilities:
+;;   * Fixed-price buys across Webdom (`TonSimpleSale`), MarketApp (`V3`/`V4`) & Getgems (`V3`/`V4`)
+;;   * `< 1h` auction bids on TON DNS (`nft-item.fc`) & secondary marketplaces (`TonSimpleAuction`, `NftAuction`)
+;;   * `MultiOfferBook` off-market atomic fill (`exec_mode == 4`, `0x4d4f4634`)
+;;   * Defaulted syndicate exit into external on-chain offers (Getgems `NftOffer` / `TonLombard v2`)
+;;     with atomic `g_min_expected_payout` enforcement or safe NFT custody restoration (`0x81000012`)
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+cell null() asm "PUSHNULL";
+int cell_null?(cell c) asm "ISNULL";
+int slice_bits(slice s) asm "SBITS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, int) load_coins(slice s) asm( -> 1 0) "LDGRAMS";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+(slice, cell) load_dict(slice s) asm( -> 1 0) "LDDICT";
+slice skip_bits(slice s, int len) asm "SDSKIPFIRST";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+builder store_dict(builder b, cell c) asm(c b) "STDICT";
+int equal_slices(slice a, slice b) asm "SDEQ";
+slice my_address() asm "MYADDR";
+int now() asm "NOW";
+() raw_reserve(int amount, int mode) impure asm "RAWRESERVE";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+
+;; Standard TON DNS / TEP-62 / Webdom / MultiOfferBook OpCodes
+const int OP_NFT_TRANSFER          = 0x5fcc3d14;
+const int OP_OWNERSHIP_ASSIGNED    = 0x05138d91;
+const int OP_EXCESSES              = 0xd53276db;
+const int OP_OUTBID_NOTIFICATION   = 0x557cea20;
+const int OP_EDIT_CONTENT          = 0x1a0b9d51;
+const int OP_DNS_BALANCE_RELEASE   = 0x4ed14b65;
+const int OP_WEBDOM_CANCEL_DEAL    = 0x8ea53895;
+const int OP_WEBDOM_CHANGE_PRICE   = 0x96189f94;
+const int OP_MULTIOFFER_FILL_PAY   = 0x4d4f4634;
+
+;; Internal DnsMintVault <-> LoanDealEscrow protocol OpCodes
+const int OP_ESCROW_DEPLOY_AND_ARM      = 0x81000001;
+const int OP_ESCROW_READY_FOR_NFT       = 0x81000002;
+const int OP_ESCROW_CANCEL_DEAL         = 0x81000003;
+const int OP_ESCROW_CHANGE_PRICE        = 0x81000004;
+const int OP_ESCROW_RESET_PENDING       = 0x81000005;
+const int OP_ESCROW_SALE_PROCEEDS       = 0x81000006;
+const int OP_ESCROW_DIRECT_DONE         = 0x81000007;
+const int OP_ESCROW_CANCEL_BOUNCED      = 0x81000008;
+const int OP_ESCROW_EXEC_WEBDOM_BUY     = 0x81000009;
+const int OP_ESCROW_WEBDOM_BUY_FAILED   = 0x8100000a;
+const int OP_ESCROW_EXEC_MINT           = 0x8100000b;
+const int OP_ESCROW_SYNC_CUSTODY        = 0x8100000c;
+const int OP_ESCROW_FORWARD_DNS         = 0x8100000d;
+const int OP_ESCROW_RETURNED_CUSTODY    = 0x8100000e;
+const int OP_ESCROW_RELEASE_NFT         = 0x8100000f;
+const int OP_ESCROW_AUCTION_REFUND      = 0x81000010;
+const int OP_ESCROW_WEBDOM_BUY_OK       = 0x81000011;
+const int OP_ESCROW_EXEC_EXTERNAL_OFFER = 0x81000012;
+
+;; Gas & storage reserves (nanotons)
+const int ESCROW_IDLE_RESERVE      = 1000000;   ;; 0.001 TON minimal storage reserve
+const int ESCROW_CUSTODY_RESERVE   = 1000000;   ;; 0.001 TON while holding installment NFT
+const int ESCROW_ACTIVE_RESERVE    = 90000000;  ;; 0.09 TON while active on Webdom / External Offer
+const int ESCROW_CANCEL_RESERVE    = 110000000; ;; 0.11 TON during Webdom cancel + delivery
+const int ESCROW_BUY_RESERVE       = 80000000;  ;; 0.08 TON while buying from marketplace / auction
+const int EDIT_CONTENT_GAS         = 10000000;  ;; 0.010 TON to wipe DNS records
+const int WEBDOM_DEAL_FORWARD_TON  = 300000000; ;; 0.30 TON forward_amount to Webdom Marketplace
+const int MIN_REFUND_SEND          = 5000000;   ;; 0.005 TON excess threshold
+const int MIN_BUY_ABORT_REFUND     = 500000000; ;; 0.50 TON threshold ignoring dust bid-placed notifications
+
+;; Global storage variables
+global slice g_vault;
+global slice g_domain_addr;
+global int g_is_complete;          ;; 0 = active indirect ownership, -1 = complete/inactive
+global int g_active_on_webdom;     ;; 0 or 1 (1 while NFT is in Webdom deal or external offer fill)
+global int g_cancel_in_flight;     ;; 0 or 1
+global int g_buy_in_flight;        ;; 0 = none, 1 = fix_buy/offer_fill, 2 = secondary auction bid
+global int g_mint_in_flight;       ;; 0 or 1 (1 = TON DNS primary/expired mint or TON DNS auction bid)
+global int g_created_at;           ;; uint32
+global int g_deal_valid_until;     ;; uint32
+global int g_full_price;           ;; Coins (remaining baseRepayAmount, or ext_fwd_ton when pending_deliver == 2)
+global int g_min_expected_payout;  ;; Coins (min net sale/offer payout, or min refund guard on auction bid)
+global slice g_borrower;           ;; Current installment borrower (nft_owner_address)
+global slice g_webdom_market;
+global slice g_target_addr;
+global slice g_last_initiator;
+global int g_has_pending_deliver;  ;; 0 = none, 1 = deliver to wallet/vault, 2 = forward returned NFT to external offer
+global slice g_pending_deliver_to;
+global cell g_pending_webdom_payload;
+global cell g_pending_delivery_comment;
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    int init_bit = ds~load_uint(1);
+    g_vault = ds~load_msg_addr();
+    g_domain_addr = ds~load_msg_addr();
+    if (init_bit == 0) {
+        g_is_complete = -1;
+        g_active_on_webdom = 0;
+        g_cancel_in_flight = 0;
+        g_buy_in_flight = 0;
+        g_mint_in_flight = 0;
+        g_created_at = 0;
+        g_deal_valid_until = 0;
+        g_full_price = 0;
+        g_min_expected_payout = 0;
+        g_borrower = g_vault;
+        g_webdom_market = g_vault;
+        g_target_addr = g_vault;
+        g_last_initiator = g_vault;
+        g_has_pending_deliver = 0;
+        g_pending_deliver_to = g_vault;
+        g_pending_webdom_payload = null();
+        g_pending_delivery_comment = begin_cell().end_cell();
+        return ();
+    }
+    g_is_complete = ds~load_int(1);
+    g_active_on_webdom = ds~load_uint(1);
+    g_cancel_in_flight = ds~load_uint(1);
+    g_buy_in_flight = ds~load_uint(2);
+    g_mint_in_flight = ds~load_uint(1);
+    g_created_at = ds~load_uint(32);
+    g_deal_valid_until = ds~load_uint(32);
+    g_full_price = ds~load_coins();
+    g_min_expected_payout = ds~load_coins();
+
+    slice addrs = ds~load_ref().begin_parse();
+    g_borrower = addrs~load_msg_addr();
+    g_webdom_market = addrs~load_msg_addr();
+    g_target_addr = addrs~load_msg_addr();
+
+    slice extra = addrs~load_ref().begin_parse();
+    g_last_initiator = extra~load_msg_addr();
+    g_has_pending_deliver = extra~load_uint(2);
+    if (g_has_pending_deliver) {
+        g_pending_deliver_to = extra~load_msg_addr();
+    } else {
+        g_pending_deliver_to = g_vault;
+    }
+    g_pending_webdom_payload = extra~load_dict();
+    g_pending_delivery_comment = extra~load_ref();
+}
+
+() save_data() impure inline_ref {
+    builder extra = begin_cell()
+        .store_slice(g_last_initiator)
+        .store_uint(g_has_pending_deliver, 2);
+    if (g_has_pending_deliver) {
+        extra = extra.store_slice(g_pending_deliver_to);
+    }
+    extra = extra
+        .store_dict(g_pending_webdom_payload)
+        .store_ref(g_pending_delivery_comment);
+
+    cell addrs_cell = begin_cell()
+        .store_slice(g_borrower)
+        .store_slice(g_webdom_market)
+        .store_slice(g_target_addr)
+        .store_ref(extra.end_cell())
+        .end_cell();
+
+    set_data(
+        begin_cell()
+            .store_uint(1, 1)
+            .store_slice(g_vault)
+            .store_slice(g_domain_addr)
+            .store_int(g_is_complete, 1)
+            .store_uint(g_active_on_webdom, 1)
+            .store_uint(g_cancel_in_flight, 1)
+            .store_uint(g_buy_in_flight, 2)
+            .store_uint(g_mint_in_flight, 1)
+            .store_uint(g_created_at, 32)
+            .store_uint(g_deal_valid_until, 32)
+            .store_coins(g_full_price)
+            .store_coins(g_min_expected_payout)
+            .store_ref(addrs_cell)
+            .end_cell()
+    );
+}
+
+() send_msg(slice to_addr, int val, int mode, int bounce, cell body) impure inline_ref {
+    int flags = bounce ? 0x18 : 0x10;
+    cell msg = begin_cell()
+        .store_uint(flags, 6)
+        .store_slice(to_addr)
+        .store_coins(val)
+        .store_uint(0, 106)
+        .store_uint(1, 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, mode);
+}
+
+() send_wipe_dns(int query_id, int mode) impure inline_ref {
+    cell empty_dns = begin_cell().store_uint(0, 9).end_cell();
+    cell body = begin_cell()
+        .store_uint(OP_EDIT_CONTENT, 32)
+        .store_uint(query_id, 64)
+        .store_ref(empty_dns)
+        .end_cell();
+    send_msg(g_domain_addr, EDIT_CONTENT_GAS, mode, 0, body);
+}
+
+() send_nft_transfer(int query_id, slice new_owner, slice resp_addr, int fwd_ton, cell fwd_payload, int bounce, int mode) impure inline_ref {
+    builder b = begin_cell()
+        .store_uint(OP_NFT_TRANSFER, 32)
+        .store_uint(query_id, 64)
+        .store_slice(new_owner)
+        .store_slice(resp_addr)
+        .store_uint(0, 1)
+        .store_coins(fwd_ton);
+    if (cell_null?(fwd_payload)) {
+        b = b.store_uint(0, 1);
+    } else {
+        b = b.store_uint(1, 1).store_ref(fwd_payload);
+    }
+    send_msg(g_domain_addr, 0, mode, bounce, b.end_cell());
+}
+
+() abort_webdom_buy() impure inline_ref {
+    g_buy_in_flight = 0;
+    g_is_complete = -1;
+    g_borrower = g_vault;
+    g_full_price = 0;
+    save_data();
+    raw_reserve(ESCROW_IDLE_RESERVE, 0);
+    cell body = begin_cell()
+        .store_uint(OP_ESCROW_WEBDOM_BUY_FAILED, 32)
+        .store_uint(0, 64)
+        .store_slice(g_domain_addr)
+        .store_slice(g_target_addr)
+        .end_cell();
+    send_msg(g_vault, 0, 128, 0, body);
+}
+
+() send_auction_refund_to_vault(int reason_code) impure inline_ref {
+    g_mint_in_flight = 0;
+    g_buy_in_flight = 0;
+    g_is_complete = -1;
+    g_borrower = g_vault;
+    g_full_price = 0;
+    save_data();
+    raw_reserve(ESCROW_IDLE_RESERVE, 0);
+    cell body = begin_cell()
+        .store_uint(OP_ESCROW_AUCTION_REFUND, 32)
+        .store_uint(0, 64)
+        .store_slice(g_domain_addr)
+        .store_uint(reason_code, 8)
+        .end_cell();
+    send_msg(g_vault, 0, 128, 0, body);
+}
+
+() complete_returned_nft_routing(int query_id) impure inline_ref {
+    ;; 0. 1-click Webdom cancel -> forward directly into external on-chain offer / TonLombard!
+    if (g_has_pending_deliver == 2) {
+        slice ext_target = g_pending_deliver_to;
+        int ext_fwd_ton = g_full_price;
+        cell ext_payload = g_pending_webdom_payload;
+        g_active_on_webdom = 1;
+        g_cancel_in_flight = 0;
+        g_has_pending_deliver = 0;
+        g_full_price = 0;
+        g_deal_valid_until = now() + 300;
+        g_pending_webdom_payload = null();
+        g_pending_delivery_comment = begin_cell().end_cell();
+        save_data();
+
+        raw_reserve(ESCROW_ACTIVE_RESERVE, 0);
+        send_nft_transfer(query_id, ext_target, g_last_initiator, ext_fwd_ton, ext_payload, 0, 128);
+        return ();
+    }
+
+    g_active_on_webdom = 0;
+    g_cancel_in_flight = 0;
+    g_pending_webdom_payload = null();
+
+    ;; 1. Explicit target different from escrow itself: buyer/borrower direct wallet delivery OR vault post-default cancel
+    if ((g_has_pending_deliver == 1) & (~ equal_slices(g_pending_deliver_to, my_address()))) {
+        slice target_dest = g_pending_deliver_to;
+        cell comment_cell = g_pending_delivery_comment;
+        g_has_pending_deliver = 0;
+        g_pending_delivery_comment = begin_cell().end_cell();
+        g_is_complete = -1;
+        g_borrower = g_vault;
+        g_full_price = 0;
+        save_data();
+
+        raw_reserve(ESCROW_IDLE_RESERVE, 0);
+
+        if (equal_slices(target_dest, g_vault)) {
+            send_nft_transfer(query_id, g_vault, g_last_initiator, 20000000, null(), 1, 128);
+            return ();
+        }
+
+        cell done_body = begin_cell()
+            .store_uint(OP_ESCROW_DIRECT_DONE, 32)
+            .store_uint(query_id, 64)
+            .store_slice(g_domain_addr)
+            .end_cell();
+        send_msg(g_vault, 30000000, 1, 0, done_body);
+        send_nft_transfer(query_id, target_dest, g_last_initiator, 1000000, comment_cell, 1, 128);
+        return ();
+    }
+
+    ;; 2. RecallLoanFromWebdom, natural Webdom expiry, OR external offer returned NFT -> keep in custody & notify vault!
+    g_has_pending_deliver = 0;
+    g_pending_delivery_comment = begin_cell().end_cell();
+    g_is_complete = equal_slices(g_borrower, g_vault) ? -1 : 0;
+    save_data();
+
+    raw_reserve(ESCROW_CUSTODY_RESERVE, 0);
+    cell ret_body = begin_cell()
+        .store_uint(OP_ESCROW_RETURNED_CUSTODY, 32)
+        .store_uint(query_id, 64)
+        .store_slice(g_domain_addr)
+        .store_slice(g_last_initiator)
+        .end_cell();
+    send_msg(g_vault, 0, 128, 0, ret_body);
+}
+
+() handle_webdom_payout(slice sender_addr, int msg_value) impure inline_ref {
+    throw_unless(403, g_active_on_webdom);
+    throw_unless(404, (~ equal_slices(sender_addr, g_vault)) & (~ equal_slices(sender_addr, g_domain_addr)));
+    throw_unless(405, msg_value >= g_min_expected_payout);
+
+    g_active_on_webdom = 0;
+    g_cancel_in_flight = 0;
+    g_is_complete = -1;
+    g_borrower = g_vault;
+    g_full_price = 0;
+    g_has_pending_deliver = 0;
+    g_pending_delivery_comment = begin_cell().end_cell();
+    g_pending_webdom_payload = null();
+    save_data();
+
+    raw_reserve(ESCROW_IDLE_RESERVE, 0);
+    cell body = begin_cell()
+        .store_uint(OP_ESCROW_SALE_PROCEEDS, 32)
+        .store_uint(0, 64)
+        .store_slice(g_domain_addr)
+        .store_coins(msg_value)
+        .end_cell();
+    send_msg(g_vault, 0, 128, 0, body);
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    slice sender_addr = cs~load_msg_addr();
+
+    load_data();
+
+    ;; ------------------------------------------------------------------------
+    ;; 1. Bounced messages
+    ;; ------------------------------------------------------------------------
+    if (flags & 1) {
+        if (g_buy_in_flight) {
+            abort_webdom_buy();
+            return ();
+        }
+        if (in_msg_body.slice_bits() >= 32) {
+            in_msg_body = in_msg_body.skip_bits(32); ;; skip 0xffffffff bounce prefix
+        }
+        int bounced_op = 0;
+        if (in_msg_body.slice_bits() >= 32) {
+            bounced_op = in_msg_body~load_uint(32);
+        }
+        if (g_mint_in_flight) {
+            int reason = (bounced_op == OP_DNS_BALANCE_RELEASE) ? 2 : 3;
+            send_auction_refund_to_vault(reason);
+            return ();
+        }
+        if (bounced_op == OP_WEBDOM_CANCEL_DEAL) {
+            g_has_pending_deliver = 0;
+            g_pending_webdom_payload = null();
+            g_pending_delivery_comment = begin_cell().end_cell();
+            g_cancel_in_flight = 0;
+            save_data();
+            int res_target = g_active_on_webdom ? ESCROW_ACTIVE_RESERVE : ESCROW_CUSTODY_RESERVE;
+            raw_reserve(res_target, 0);
+            cell body = begin_cell()
+                .store_uint(OP_ESCROW_CANCEL_BOUNCED, 32)
+                .store_uint(0, 64)
+                .store_slice(g_domain_addr)
+                .end_cell();
+            send_msg(g_vault, 0, 128, 0, body);
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 2. Commands strictly from parent DnsMintVault
+    ;; ------------------------------------------------------------------------
+    if (equal_slices(sender_addr, g_vault)) {
+        if (in_msg_body.slice_bits() < 32) {
+            return ();
+        }
+        int op = in_msg_body~load_uint(32);
+
+        if (op == OP_ESCROW_EXEC_MINT) {
+            int query_id = in_msg_body~load_uint(64);
+            g_borrower = in_msg_body~load_msg_addr();
+            g_last_initiator = g_borrower;
+            g_full_price = in_msg_body~load_coins();
+            g_created_at = in_msg_body~load_uint(32);
+            int is_expired = in_msg_body~load_uint(1);
+            slice target_addr = in_msg_body~load_msg_addr();
+            cell label_cell = in_msg_body~load_ref();
+
+            g_is_complete = 0;
+            g_active_on_webdom = 0;
+            g_cancel_in_flight = 0;
+            g_buy_in_flight = 0;
+            g_mint_in_flight = 1;
+            g_target_addr = target_addr;
+            g_has_pending_deliver = 0;
+            g_pending_webdom_payload = null();
+            save_data();
+
+            raw_reserve(ESCROW_CUSTODY_RESERVE, 0);
+            if (is_expired == 0) {
+                cell mint_body = begin_cell()
+                    .store_uint(0, 32)
+                    .store_slice(label_cell.begin_parse())
+                    .end_cell();
+                send_msg(target_addr, 0, 128, 1, mint_body);
+            } else {
+                cell rel_body = begin_cell()
+                    .store_uint(OP_DNS_BALANCE_RELEASE, 32)
+                    .store_uint(query_id, 64)
+                    .end_cell();
+                send_msg(g_domain_addr, 0, 128, 1, rel_body);
+            }
+            return ();
+        }
+
+        if (op == OP_ESCROW_EXEC_WEBDOM_BUY) {
+            int query_id = in_msg_body~load_uint(64);
+            slice sale_addr = in_msg_body~load_msg_addr();
+            slice buyer_addr = in_msg_body~load_msg_addr();
+            g_full_price = in_msg_body~load_coins();
+            g_created_at = in_msg_body~load_uint(32);
+            int exec_mode = 0;
+            int guard_amount = MIN_BUY_ABORT_REFUND;
+            if (in_msg_body.slice_bits() >= 8) {
+                exec_mode = in_msg_body~load_uint(8);
+                if (in_msg_body.slice_bits() >= 4) {
+                    guard_amount = in_msg_body~load_coins();
+                }
+            }
+
+            g_borrower = buyer_addr;
+            g_last_initiator = buyer_addr;
+            g_target_addr = sale_addr;
+            g_active_on_webdom = 0;
+            g_cancel_in_flight = 0;
+            g_has_pending_deliver = 0;
+            g_pending_webdom_payload = null();
+
+            ;; Mode 3: TON DNS primary/expired active auction bid (`<= 1h` left) directly on `g_domain_addr`
+            if (exec_mode == 3) {
+                g_buy_in_flight = 0;
+                g_mint_in_flight = 1;
+                g_is_complete = 0;
+                g_min_expected_payout = 0;
+                save_data();
+
+                raw_reserve(ESCROW_CUSTODY_RESERVE, 0);
+                send_msg(g_domain_addr, 0, 128, 1, begin_cell().end_cell());
+                return ();
+            }
+
+            ;; Mode 2: Secondary marketplace auction bid (`<= 1h` left); Modes 0/1/4: Fix-price buy / MultiOffer fill
+            g_buy_in_flight = (exec_mode == 2) ? 2 : 1;
+            g_mint_in_flight = 0;
+            g_is_complete = -1;
+            g_min_expected_payout = (guard_amount > MIN_BUY_ABORT_REFUND) ? guard_amount : MIN_BUY_ABORT_REFUND;
+            save_data();
+
+            raw_reserve(ESCROW_BUY_RESERVE, 0);
+            cell out_body = (exec_mode == 1)
+                ? begin_cell().end_cell()
+                : ((exec_mode == 4)
+                    ? begin_cell().store_uint(OP_MULTIOFFER_FILL_PAY, 32).store_slice(g_domain_addr).end_cell()
+                    : begin_cell().store_uint(0, 32).end_cell());
+            send_msg(sale_addr, 0, 128, 1, out_body);
+            return ();
+        }
+
+        if (op == OP_ESCROW_EXEC_EXTERNAL_OFFER) {
+            int query_id = in_msg_body~load_uint(64);
+            int cancel_first = in_msg_body~load_uint(1);
+            slice webdom_sale_addr = in_msg_body~load_msg_addr();
+            slice ext_target = in_msg_body~load_msg_addr();
+            int ext_fwd_ton = in_msg_body~load_coins();
+            int min_payout = in_msg_body~load_coins();
+            slice tail = in_msg_body~load_ref().begin_parse();
+            slice initiator = tail~load_msg_addr();
+            cell ext_payload = tail~load_dict();
+
+            g_buy_in_flight = 0;
+            g_mint_in_flight = 0;
+            g_is_complete = -1;
+            g_borrower = g_vault;
+            g_min_expected_payout = min_payout;
+            g_last_initiator = initiator;
+            g_pending_delivery_comment = begin_cell().end_cell();
+
+            if (cancel_first) {
+                g_active_on_webdom = 1;
+                g_cancel_in_flight = 1;
+                g_has_pending_deliver = 2;
+                g_pending_deliver_to = ext_target;
+                g_full_price = ext_fwd_ton;
+                g_pending_webdom_payload = ext_payload;
+                save_data();
+
+                raw_reserve(ESCROW_ACTIVE_RESERVE + ext_fwd_ton + 75000000, 0);
+                cell cancel_body = begin_cell()
+                    .store_uint(OP_WEBDOM_CANCEL_DEAL, 32)
+                    .store_uint(query_id, 64)
+                    .end_cell();
+                send_msg(webdom_sale_addr, 0, 128, 1, cancel_body);
+                return ();
+            }
+
+            g_active_on_webdom = 1;
+            g_cancel_in_flight = 0;
+            g_has_pending_deliver = 0;
+            g_full_price = 0;
+            g_deal_valid_until = now() + 300;
+            g_pending_webdom_payload = null();
+            save_data();
+
+            raw_reserve(ESCROW_ACTIVE_RESERVE, 0);
+            send_wipe_dns(query_id, 1);
+            send_nft_transfer(query_id, ext_target, initiator, ext_fwd_ton, ext_payload, 0, 128);
+            return ();
+        }
+
+        if (op == OP_ESCROW_FORWARD_DNS) {
+            cell dns_body = in_msg_body~load_ref();
+            if (g_mint_in_flight) {
+                g_mint_in_flight = 0;
+                save_data();
+            }
+            raw_reserve(0, 4); ;; ReserveAddOriginalBalance
+            send_msg(g_domain_addr, 0, 128, 0, dns_body);
+            return ();
+        }
+
+        if (op == OP_ESCROW_SYNC_CUSTODY) {
+            int query_id = in_msg_body~load_uint(64);
+            slice new_borrower = in_msg_body~load_msg_addr();
+            int new_price = in_msg_body~load_coins();
+            int wipe_dns = in_msg_body~load_uint(1);
+            slice excess_to = in_msg_body~load_msg_addr();
+
+            g_borrower = new_borrower;
+            g_last_initiator = excess_to;
+            g_full_price = new_price;
+            g_mint_in_flight = 0;
+            if (equal_slices(new_borrower, g_vault) | g_active_on_webdom) {
+                g_is_complete = -1;
+            } else {
+                g_is_complete = 0;
+            }
+            save_data();
+
+            int res_target = g_active_on_webdom ? ESCROW_ACTIVE_RESERVE : ESCROW_CUSTODY_RESERVE;
+            raw_reserve(res_target, 0);
+            if (wipe_dns & (g_active_on_webdom == 0)) {
+                cell empty_dns = begin_cell().store_uint(0, 9).end_cell();
+                cell wipe_body = begin_cell()
+                    .store_uint(OP_EDIT_CONTENT, 32)
+                    .store_uint(query_id, 64)
+                    .store_ref(empty_dns)
+                    .end_cell();
+                send_msg(g_domain_addr, 0, 128, 0, wipe_body);
+                return ();
+            }
+            if ((~ equal_slices(excess_to, g_vault)) & (my_balance > res_target + MIN_REFUND_SEND)) {
+                cell ex_body = begin_cell().store_uint(OP_EXCESSES, 32).store_uint(query_id, 64).end_cell();
+                send_msg(excess_to, 0, 130, 0, ex_body);
+            }
+            return ();
+        }
+
+        if (op == OP_ESCROW_RELEASE_NFT) {
+            int query_id = in_msg_body~load_uint(64);
+            slice recipient = in_msg_body~load_msg_addr();
+            slice resp_addr = in_msg_body~load_msg_addr();
+            int wipe_dns = in_msg_body~load_uint(1);
+            int fwd_ton = in_msg_body~load_coins();
+            cell fwd_payload = in_msg_body~load_dict();
+
+            g_is_complete = -1;
+            g_active_on_webdom = 0;
+            g_cancel_in_flight = 0;
+            g_buy_in_flight = 0;
+            g_mint_in_flight = 0;
+            g_borrower = g_vault;
+            g_full_price = 0;
+            g_has_pending_deliver = 0;
+            g_pending_webdom_payload = null();
+            save_data();
+
+            raw_reserve(ESCROW_IDLE_RESERVE, 0);
+            if (wipe_dns) {
+                send_wipe_dns(query_id, 1);
+            }
+            send_nft_transfer(query_id, recipient, resp_addr, fwd_ton, fwd_payload, 0, 128);
+            return ();
+        }
+
+        if (op == OP_ESCROW_DEPLOY_AND_ARM) {
+            int query_id = in_msg_body~load_uint(64);
+            g_webdom_market = in_msg_body~load_msg_addr();
+            cell webdom_payload = in_msg_body~load_ref();
+            g_min_expected_payout = in_msg_body~load_coins();
+            g_deal_valid_until = in_msg_body~load_uint(32);
+            g_last_initiator = in_msg_body~load_msg_addr();
+            int nft_in_escrow = in_msg_body~load_uint(1);
+
+            g_active_on_webdom = 1;
+            g_cancel_in_flight = 0;
+            g_buy_in_flight = 0;
+            g_mint_in_flight = 0;
+            g_is_complete = -1;
+            g_has_pending_deliver = 0;
+            g_pending_delivery_comment = begin_cell().end_cell();
+
+            raw_reserve(ESCROW_ACTIVE_RESERVE, 0);
+
+            if (nft_in_escrow) {
+                g_pending_webdom_payload = null();
+                save_data();
+                send_wipe_dns(query_id, 1);
+                send_nft_transfer(query_id, g_webdom_market, g_last_initiator, WEBDOM_DEAL_FORWARD_TON, webdom_payload, 0, 128);
+            } else {
+                g_pending_webdom_payload = webdom_payload;
+                save_data();
+                cell ready_body = begin_cell()
+                    .store_uint(OP_ESCROW_READY_FOR_NFT, 32)
+                    .store_uint(query_id, 64)
+                    .store_slice(g_domain_addr)
+                    .store_slice(g_last_initiator)
+                    .end_cell();
+                send_msg(g_vault, 0, 128, 1, ready_body);
+            }
+            return ();
+        }
+
+        if (op == OP_ESCROW_CANCEL_DEAL) {
+            int query_id = in_msg_body~load_uint(64);
+            slice sale_addr = in_msg_body~load_msg_addr();
+            g_pending_deliver_to = in_msg_body~load_msg_addr();
+            g_last_initiator = in_msg_body~load_msg_addr();
+            g_pending_delivery_comment = in_msg_body~load_ref();
+            g_has_pending_deliver = 1;
+            g_cancel_in_flight = 1;
+            save_data();
+
+            raw_reserve(ESCROW_CANCEL_RESERVE, 0);
+            cell cancel_body = begin_cell()
+                .store_uint(OP_WEBDOM_CANCEL_DEAL, 32)
+                .store_uint(query_id, 64)
+                .end_cell();
+            send_msg(sale_addr, 0, 128, 1, cancel_body);
+            return ();
+        }
+
+        if (op == OP_ESCROW_CHANGE_PRICE) {
+            int query_id = in_msg_body~load_uint(64);
+            slice sale_addr = in_msg_body~load_msg_addr();
+            int new_price = in_msg_body~load_coins();
+            int new_valid_until = in_msg_body~load_uint(32);
+            g_min_expected_payout = in_msg_body~load_coins();
+            g_deal_valid_until = new_valid_until;
+            save_data();
+
+            int res_target = g_active_on_webdom ? ESCROW_ACTIVE_RESERVE : ESCROW_CUSTODY_RESERVE;
+            raw_reserve(res_target, 0);
+            cell price_body = begin_cell()
+                .store_uint(OP_WEBDOM_CHANGE_PRICE, 32)
+                .store_uint(query_id, 64)
+                .store_coins(new_price)
+                .store_uint(new_valid_until, 32)
+                .end_cell();
+            send_msg(sale_addr, 0, 128, 1, price_body);
+            return ();
+        }
+
+        if (op == OP_ESCROW_RESET_PENDING) {
+            g_has_pending_deliver = 0;
+            g_pending_webdom_payload = null();
+            g_pending_delivery_comment = begin_cell().end_cell();
+            g_cancel_in_flight = 0;
+            save_data();
+            return ();
+        }
+
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 3. Messages from the TON DNS Domain NFT contract itself
+    ;; ------------------------------------------------------------------------
+    if (equal_slices(sender_addr, g_domain_addr)) {
+        int bits = in_msg_body.slice_bits();
+        if (bits < 32) {
+            return ();
+        }
+        ;; Already-minted 96-bit refund from nft-item.fc (op=0 + cur_lt(64))
+        if (g_mint_in_flight & (bits == 96)) {
+            if (in_msg_body.preload_uint(32) == 0) {
+                send_auction_refund_to_vault(1);
+                return ();
+            }
+        }
+        int op = in_msg_body~load_uint(32);
+
+        if (op == OP_OUTBID_NOTIFICATION) {
+            send_auction_refund_to_vault(0);
+            return ();
+        }
+
+        if (op == OP_OWNERSHIP_ASSIGNED) {
+            int query_id = in_msg_body~load_uint(64);
+            slice prev_owner = in_msg_body~load_msg_addr();
+
+            ;; Hop 0: Purchased / won-auction / multi-offer domain NFT arrived -> keep in custody & wipe promo DNS!
+            if (g_buy_in_flight) {
+                g_buy_in_flight = 0;
+                g_active_on_webdom = 0;
+                g_cancel_in_flight = 0;
+                g_is_complete = 0;
+                save_data();
+
+                raw_reserve(ESCROW_CUSTODY_RESERVE, 0);
+                send_wipe_dns(query_id, 1);
+                cell ok_body = begin_cell()
+                    .store_uint(OP_ESCROW_WEBDOM_BUY_OK, 32)
+                    .store_uint(query_id, 64)
+                    .store_slice(g_domain_addr)
+                    .end_cell();
+                send_msg(g_vault, 0, 128, 0, ok_body);
+                return ();
+            }
+
+            ;; Hop 1 (fallback): NFT arrived from DnsMintVault for Webdom deploy
+            if (equal_slices(prev_owner, g_vault) & (~ cell_null?(g_pending_webdom_payload)) & (g_has_pending_deliver == 0)) {
+                cell wp = g_pending_webdom_payload;
+                g_pending_webdom_payload = null();
+                save_data();
+
+                raw_reserve(ESCROW_ACTIVE_RESERVE, 0);
+                send_nft_transfer(query_id, g_webdom_market, g_last_initiator, WEBDOM_DEAL_FORWARD_TON, wp, 0, 128);
+                return ();
+            }
+
+            ;; Hop 2A: NFT returned from Webdom or External Offer with sufficient gas
+            if (g_active_on_webdom) {
+                complete_returned_nft_routing(query_id);
+            }
+            return ();
+        }
+
+        if (op == OP_EXCESSES) {
+            int query_id = 0;
+            if (in_msg_body.slice_bits() >= 64) {
+                query_id = in_msg_body~load_uint(64);
+            }
+            ;; Hop 2B: Mainnet Webdom 1-nanoton OwnershipAssigned followed by OP_EXCESSES carrying gas
+            if (g_active_on_webdom & (g_cancel_in_flight | (cell_null?(g_pending_webdom_payload) & (now() >= g_deal_valid_until)))) {
+                complete_returned_nft_routing(query_id);
+                return ();
+            }
+            int res_target = g_active_on_webdom ? ESCROW_ACTIVE_RESERVE : ESCROW_CUSTODY_RESERVE;
+            if (my_balance > res_target + MIN_REFUND_SEND) {
+                raw_reserve(res_target, 0);
+                cell ex_body = begin_cell().store_uint(OP_EXCESSES, 32).store_uint(query_id, 64).end_cell();
+                send_msg(g_last_initiator, 0, 130, 0, ex_body);
+            }
+            return ();
+        }
+
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 4. Marketplace Sale / Secondary Auction / MultiOfferBook messages during buy/bid
+    ;; ------------------------------------------------------------------------
+    if (g_buy_in_flight & equal_slices(sender_addr, g_target_addr)) {
+        ;; Secondary auction bid (`g_buy_in_flight == 2`):
+        if (g_buy_in_flight == 2) {
+            ;; Ignore dust bid-placed notifications (e.g. Webdom `0.0049 TON` "bid placed successfully") & OP_EXCESSES
+            if (msg_value < g_min_expected_payout) {
+                return ();
+            }
+            ;; Soft-error ("Error...") on bid placement -> full refund including auctionBidFee (`abort_webdom_buy`)
+            if (in_msg_body.slice_bits() >= 72) {
+                slice chk = in_msg_body;
+                int c_op = chk~load_uint(32);
+                if ((c_op == 0) & (chk.preload_uint(40) == 0x4572726f72)) {
+                    abort_webdom_buy();
+                    return ();
+                }
+            }
+            ;; Outbid refund (`>= g_min_expected_payout`, non-error) -> pool retains auctionBidFee & refunds downPayment!
+            send_auction_refund_to_vault(0);
+            return ();
+        }
+
+        ;; Fix-price buy (`g_buy_in_flight == 1`): ignore pure OP_EXCESSES gas change, abort on soft-error refund
+        if (in_msg_body.slice_bits() >= 32) {
+            if (in_msg_body.preload_uint(32) == OP_EXCESSES) {
+                if (my_balance > ESCROW_BUY_RESERVE + MIN_REFUND_SEND) {
+                    raw_reserve(ESCROW_BUY_RESERVE, 0);
+                    send_msg(g_last_initiator, 0, 130, 0, begin_cell().store_uint(OP_EXCESSES, 32).store_uint(0, 64).end_cell());
+                }
+                return ();
+            }
+        }
+        if (msg_value >= MIN_BUY_ABORT_REFUND) {
+            abort_webdom_buy();
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 5. Excesses or Webdom / External Offer Payout (strictly rejects random external buyers!)
+    ;; ------------------------------------------------------------------------
+    if (in_msg_body.slice_bits() >= 32) {
+        int op = in_msg_body~load_uint(32);
+        if (op == OP_EXCESSES) {
+            int query_id = 0;
+            if (in_msg_body.slice_bits() >= 64) {
+                query_id = in_msg_body~load_uint(64);
+            }
+            int res_target = g_active_on_webdom ? ESCROW_ACTIVE_RESERVE : ESCROW_CUSTODY_RESERVE;
+            if (my_balance > res_target + MIN_REFUND_SEND) {
+                raw_reserve(res_target, 0);
+                cell ex_body = begin_cell().store_uint(OP_EXCESSES, 32).store_uint(query_id, 64).end_cell();
+                send_msg(g_last_initiator, 0, 130, 0, ex_body);
+            }
+            return ();
+        }
+        throw_unless(403, op == 0);
+    }
+
+    handle_webdom_payout(sender_addr, msg_value);
+}
+
+;; ============================================================================
+;; Standard Getgems / TonAPI `nft_sale_v2` Get-Method (`method_id = 72748`)
+;; ============================================================================
+(int, int, int, slice, slice, slice, int, slice, int, slice, int) get_sale_data() method_id {
+    load_data();
+    return (
+        0x46495850,         ;; 1. magic = "FIXP" (0x46495850)
+        g_is_complete,      ;; 2. is_complete (0 = active custody, -1 = complete)
+        g_created_at,       ;; 3. created_at (unix timestamp)
+        g_vault,            ;; 4. marketplace_address (parent DnsMintVault)
+        g_domain_addr,      ;; 5. nft_address (TON DNS domain NFT)
+        g_borrower,         ;; 6. nft_owner_address (current installment borrower!)
+        g_full_price,       ;; 7. full_price (remaining baseRepayAmount)
+        g_vault,            ;; 8. marketplace_fee_address
+        0,                  ;; 9. marketplace_fee
+        g_vault,            ;; 10. royalty_address
+        0                   ;; 11. royalty_amount
+    );
+}
