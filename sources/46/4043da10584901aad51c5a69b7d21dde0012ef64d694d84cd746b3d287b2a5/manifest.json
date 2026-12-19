@@ -1,0 +1,31 @@
+{
+  "code_hash": "464043da10584901aad51c5a69b7d21dde0012ef64d694d84cd746b3d287b2a5",
+  "source_bundle_hash": "f606ef983aca35252ccec9ea31b1159214056fe950b91c6f7ab5f2094c9cb218",
+  "payment_tx_hash": "09aed24f45607789de042d48139f6f7252f4c985d5c20b60724f07d67880818e",
+  "verified_at": 1797704385,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "safe_cell.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "safe_cell.fc",
+      "content_hash": "30501e5907ac0f8751ad068f71d4c128be595764513db9ca39aedd0ab6ef5bfb",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "stdlib.fc",
+      "content_hash": "a48317e036856627bd08310da1684b348f93d1da32b6673cad005a1153f47ce1",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}

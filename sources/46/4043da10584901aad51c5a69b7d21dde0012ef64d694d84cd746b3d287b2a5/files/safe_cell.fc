@@ -1,0 +1,1626 @@
+;; Ячейка сейфа (#1180): маленький контракт, в котором лежит один домен TON DNS.
+;; Правила — docs/SAFE-CONTRACT.md (номера разделов в комментариях: «2.6», «5.2» и т. д.).
+;;
+;; Адрес ячейки = hash(StateInit(этот код, {сейф, владелец, адрес домена})): начальные данные — только три адреса,
+;; состояние дописывается первой транзакцией (2.2). Ни setCode, ни паузы нет (2.5).
+;;
+;; Деньги (раздел 11): каждая транзакция в конце резервирует «запас» (то, что было на ячейке до сообщения, без денег
+;; цепочки) плюс деньги цепочки `chain` и отправляет остальное одним сообщением: отправителю команды или владельцу
+;; (finish). Исходящие сообщения копятся в g_out и уходят после резерва, поэтому чужая команда не тратит запас (С3).
+;; Пополнение запаса — вторым резервом, после очереди: только из остатка (11).
+;; Цепочку, начатую посторонним (`продлить` на лоте, `вернуть` в последние 30 дней), оплачивает он: `payer` — его адрес,
+;; `chain` — только его деньги, и всё, что от них осталось, уходит ему, а не владельцу (11, «Плательщик цепочки»).
+
+#include "stdlib.fc";
+
+;; ===== Константы сборки: scripts/safe.ts подставляет значения для тестов и testnet =====
+const int NET_ID = -239;                 ;; номер сети: −239 основная, −3 тестовая (9.1)
+const int VERSION = 1;                   ;; версия кода ячейки, входит в подпись (9.1)
+const int MASTER_KEY = 0xb8116579ba8a96f0b1d2df1691c659d45d61dce19028dd1adf88e503751ba9cb;                ;; холодный ключ TonStakes: только смена ключа сервера (9.4). 0 — не задан
+const int INITIAL_SIGNER = 0x46e59d1d61c1177f6d6f5af5f273bce845121c7efc7ed546ff75f51de12483e7;            ;; ключ сервера до первой смены (9.4). 0 — подписи выключены (110)
+const int DNS_COLLECTION_HASH = 0xb774d95eb20543f186c06b371ab88ad704f7e256130caf96189368a7d0cb6ccf; ;; EQC3dNle…z0Bz
+const int DNS_ITEM_CODE_HASH = 0x8b5ffc9ebfd39064d8d5f56e4659c826bb7593923f5ca48728be4d60af6f51f9;  ;; tests/dns-contract/nft-item.fc
+const int DNS_ITEM_CODE_DEPTH = 11;
+const int LOMBARD_STATUS = 1;            ;; флаг версии Ломбарда: 1 — Ломбард отвечает на LoanStatus (14.4)
+
+;; Код продажи Getgems nft-fixprice-sale-v4r1, хэш 6b95a641… — тот же, что SALE_V4_CODE сайта (тест сверяет).
+cell sale_code() asm "B{B5EE9C72010218010006FB000114FF00F4A413F4BCF2C80B0102016202170202CD031603F1D76D176FD99E8698180B8D8492F81F07D201876A26869807D207D207D00698FE99FEA7A02382986638060004A9886698F86EF10E1804A1806699FC70945B31B0B731B2B64176382C998B980EF2806F1146BA4E10117408115DD1660009159D8D829EDE382D87181410839B1684E29785D718115E000F968CA404050E0066165F066C72D430D0D307218020B0F2D19522C3008E14810258F8235341A1BC04F82302A0B913B0F2D1969132E201D43001FB0004983335353B28FA4401C000F2E1C403FA00FA403051428307F40E6FA1B31AB10CB31CB1E30207FA003053A0B982100F7F49001BB91AB1E30254772924ED44ED45ED478AED67ED65ED64747FED110607080900CC5B50755F055410317F22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E200CC3050755F055410317F22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E200C45B667F22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E2DB3101108AED41EDF101F2FF0A01EC541899F007712D544930544CA05611500B22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E2712C5138467352F70B01CA22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E2712A5136453352D60C01CA22C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E2177F23544A3052B00D02D422C101925F068E547021C0FF935B707FDE702082100F8A7EA5C8CB1F18CB3F5005FA025005CF1658CF1614CA0023FA02CB00C9718010C8CB055005CF162292337098820A625A005004A0E213FA0213CB6ACCC9019280429173E2FB00E2542507DB3C71454613F8234313131403FE8210664C090552F0BA925F0FE08210FB5DBF4752F0BA53DBC705B08E483031323738383803D30001C00093F2C15EDED3FF30058308D71820F9014007F910F2A304FA40F4043010474560102407C8CB005006CF165004CF1658FA02CB1FCB3FCCF400C9ED54E0338210FD135F7B52E0BA53C9C705B0E30202B3E302313333360F10110058375F03373737FA00F40430104710364540433007C8CB005006CF165004CF1658FA02CB1FCB3FCCF400C9ED54009830363920D0FA40FA40D310D310FA40D31F30155F0518C705F2E1F4821005138D9119BAF2E1F502FA403010471036505544140307C8CB005006CF165004CF1658FA02CB1FCB3FCCF400C9ED5403FC735290BA8EE938821005F5E10017BEF2E1C95341C7055353C705B1F2E1CA23D0FA40FA40D310D310FA40D31F30155F05702082105FCC3D14218010C8CB055005CF1622FA0214CB6A13CB1F19CB3F23CF165006CF1615CA0026FA0216CA00C98306FB00717054160010364015504403E028C000721ABA19B1E3025F08840F14121502FA21C101F2D1CB821005F5E1005220A05270BEF2E1C2545175F00731527620C101915B8E13708010C8CB055003CF1601FA02CB6AC973FB00E2502320C101915B8E13708010C8CB055003CF1601FA02CB6AC973FB00E220C101915B8E13708010C8CB055003CF1601FA02CB6AC973FB00E2542076DB3C71454613F823502313140068702082105FCC3D14C8CB1F14CB3F22CF1658CF1612CA0071FA02CA00C9718018C8CB055003CF1670FA0212CB6ACCC9810082FB00003207C8CB005006CF165004CF1658FA02CB1FCB3FCCF400C9ED540004F2F000AFF687D207D20698869887D20698F981829B2DE4AC088CAF9786F2931C100C35054C229314100C35054C229B0D090D090608011E0805891608058C9F960E1EF126BA4E081C938196F12EBA4E081C93819EF2833D0A802A189C0067A1BCE7DA89A1A601F481F481F401A63FA67FA9E8086003A1F481F481A621A621F481A63E60198002181614A1302E20AC206A8027} B>boc PUSHREF";
+
+;; ===== Состояния (5.1), отложенные команды, причины =====
+const int ST_NEW = 0;         ;; новая
+const int ST_EMPTY = 1;       ;; пустая
+const int ST_HELD = 2;        ;; в ячейке
+const int ST_LISTING = 3;     ;; выставляется
+const int ST_LISTED = 4;      ;; на продаже
+const int ST_DELISTING = 5;   ;; снимается
+const int ST_OFFER = 6;       ;; оффер принимается
+const int ST_PLEDGING = 7;    ;; закладывается
+const int ST_PLEDGED = 8;     ;; в залоге
+const int ST_WITHDRAWING = 9; ;; забирается
+
+const int P_NONE = 0;
+const int P_RELIST = 1;
+const int P_WITHDRAW = 2;
+const int P_OFFER = 3;
+
+const int GONE_NONE = 0;      ;; ещё не было
+const int GONE_WITHDRAWN = 1; ;; забран
+const int GONE_SOLD = 2;      ;; продан
+const int GONE_OFFER = 3;     ;; продан оффером
+const int GONE_EXPIRED = 4;   ;; истёк
+const int GONE_LOAN = 5;      ;; залог закрыт
+const int GONE_CLOSED = 6;    ;; домена нет (закрыть)
+
+;; ===== Коды операций =====
+const int op::transfer = 0x5fcc3d14;
+const int op::ownership_assigned = 0x05138d91;
+const int op::excesses = 0xd53276db;
+const int op::dns_balance_release = 0x4ed14b65;
+const int op::sale_deploy = 0x664c0905;
+const int op::sale_change_price = 0xfd135f7b;
+const int op::sale_cancel = 3;
+const int op::sale_send = 555;              ;; v4r1: «маркетплейс» шлёт сообщение из завершённой продажи (v4r1:208-223)
+const int op::SREG = 0x53524547;
+const int op::SCMD = 0x53434d44;
+const int op::SPAY = 0x53504159;
+const int op::SGON = 0x53474f4e;
+const int op::SBCK = 0x5342434b;
+const int op::SACT = 0x53414354;
+const int op::SKEY = 0x534b4559;
+const int op::SSYN = 0x5353594e;
+const int op::SRNW = 0x53524e57;
+const int op::l_list = 0x4c495354;       ;; ListPledged
+const int op::l_price = 0x4c505243;      ;; ChangeListingPrice
+const int op::l_cancel = 0x4c434e4c;     ;; CancelListing
+const int op::l_recheck = 0x5243484b;    ;; Recheck
+const int op::l_rescue = 0x52534350;     ;; RescuePledge
+const int op::l_status = 0x4c535451;     ;; LoanStatus (14.4; #1107 8da220dc)
+const int op::l_state = 0x4c535441;      ;; LoanState (14.4)
+const int TAG_ACTION = 0x53464143;       ;; "SFAC" (9.1)
+
+;; Команды комментарием (6.1) и в SCMD
+const int CMD_W_WITHDRAW = 1;
+const int CMD_W_DELIST = 2;
+const int CMD_W_RELIST = 3;
+const int CMD_W_RENEW = 4;
+const int CMD_W_SYNC = 5;
+const int CMD_W_RECHECK = 6;
+const int CMD_W_CLOSE = 7;
+const int CMD_W_RESCUE = 8;
+const int CMD_W_RECALL = 9;
+const int CMD_W_RETURN = 10;
+
+;; Подписанные действия (6.1)
+const int A_LIST = 1;
+const int A_PRICE = 2;
+const int A_OFFER = 3;
+const int A_PLEDGE = 4;
+const int A_PLEDGE_LIST = 5;
+const int A_PLEDGE_PRICE = 6;
+
+;; ===== Суммы (раздел 11). Замер газа — tests/safe/SafeGas.spec.ts =====
+const int CELL_RESERVE = 10000000;      ;; 0,01: запас на хранение, кладёт сейф в SREG
+const int CELL_SWEEP = 50000000;        ;; 0,05: запас выше этого владелец получает со своей следующей командой (10.1)
+const int CELL_GAS = 15000000;          ;; 0,015: газ транзакции ячейки на команде
+const int SYNC_FWD = 10000000;          ;; 0,01: forward_amount сверки — газ ответа ownership_assigned (2.4)
+const int SYNC_MSG = 30000000;          ;; 0,03: столько уходит домену со сверкой (SYNC_FWD и газ домена)
+const int SYNC_GAS = 40000000;          ;; 0,04: сверка внутри цепочки (SYNC_MSG и газ ячейки)
+const int NFT_GAS = 40000000;           ;; 0,04: перевод домена владельцу или себе со сдачей
+const int LIST_NFT_GAS = 70000000;      ;; 0,07 (замер: 0,06 мало для шага 2): шаг 1 выставления; сдача оплачивает шаг 2
+const int SALE_DEPLOY = 30000000;       ;; 0,03: остаётся в продаже (как listMessages)
+const int SALE_CANCEL = 120000000;      ;; 0,12: v4r1 требует не меньше 0,1 (v4r1:359)
+const int SALE_PRICE = 20000000;        ;; 0,02: смена цены (PRICE_GAS)
+const int INIT_FWD = 15000000;          ;; 0,015: пересылка StateInit продажи в сообщении
+const int OFFER_MIN_FWD = 100000000;    ;; 0,1: offer:250
+const int LOAN_MIN_FWD = 180000000;     ;; 0,18: LOAN_GAS (sale:169)
+const int L_LIST_GAS = 150000000;       ;; LIST_GAS (sale:229)
+const int L_CHANGE_GAS = 50000000;      ;; CHANGE_GAS (sale:231)
+const int L_CANCEL_GAS = 160000000;     ;; CANCEL_GAS (sale:230)
+const int L_RECHECK_GAS = 300000000;    ;; RECHECK_GAS (sale:236)
+const int L_RESCUE_GAS = 100000000;     ;; RESCUE_GAS (sale:168)
+const int STATUS_SEND = 30000000;       ;; LoanStatus: STATUS_GAS 0,02 Ломбарду и около 0,01 на ответ
+const int MARK_GAS = 10000000;          ;; SGON / SBCK сейфу
+const int MARK_KEEP = 20000000;         ;; «пустая» держит на будущий SBCK: домен может прийти простым переводом с 0,01 (8.1, п. 5)
+const int MIN_NET = 100000000;          ;; 0,1: наименьшая выручка лота (119)
+const int MAX_FEE_FACTOR = 5000;        ;; 5 % из 100000
+const int SYNC_TIMEOUT = 600;           ;; 10 минут (2.6)
+const int CLOSE_WAIT = 600;             ;; закрыть в 6 и 9 через 10 минут после начала операции (правка Алекса, п. 3)
+const int DNS_YEAR = 31622400;          ;; one_year домена, 366 дней (dns-utils:2)
+const int RENEW_WINDOW = 5184000;       ;; 60 дней: продлить может кто угодно
+const int DELIST_WINDOW = 2592000;      ;; 30 дней: при неоплаченном годе кто угодно может «вернуть» (домен — владельцу)
+const int PAY_YEAR = 31536000;          ;; 365 дней за год платы
+
+const int CMD_WITHDRAW = 60000000;      ;; 0,06
+const int CMD_DELIST = 190000000;       ;; 0,19
+const int CMD_LIST = 120000000;         ;; 0,12
+const int CMD_SYNC = 70000000;          ;; 0,07
+const int CMD_RENEW = 70000000;         ;; 0,07
+const int CMD_RENEW_LISTED = 310000000; ;; 0,31
+const int CMD_PRICE = 50000000;         ;; 0,05
+const int CMD_LOMBARD = 20000000;       ;; 0,02: газ ячейки сверх суммы Ломбарду
+
+;; ===== Хранилище =====
+global slice g_vault;
+global slice g_owner;
+global slice g_nft;
+;; S
+global int s_reg;      ;; registered
+global int s_state;
+global int s_pending;
+global int s_doubt;
+global int s_bits;     ;; флаги (FunC — не больше 31 глобальной): B_CLOSING, B_SYNCOWN, B_OPOWN, B_FIXED, B_RUN ниже
+global int s_gone;
+global int s_from;
+global int s_qseq;
+global int s_opq;
+global int s_syncq;
+global int s_syncat;
+global int s_opat;     ;; когда начата операция 6 или 9 (для закрыть)
+global int s_chain;    ;; chainGas
+global int s_renewed;
+global slice s_payer;  ;; плательщик цепочки (адрес; addr_none — владелец или сейф) и номер его снятия payQ (11)
+global cell g_k;       ;; (paidUntil, lastPay, seq, signer, signerEpoch, peerUntil, offer forward, ^имя) — редкие поля
+;; L
+global slice l_sale;
+global slice l_last;
+global int l_price;
+global int l_minprice;
+global int l_fee_factor;
+global cell l_sdata;
+;; P
+global slice p_fee_addr;
+global slice p_peer;
+global int p_pledge;
+;; транзакция
+global tuple g_out;
+global slice g_refund;
+global int g_base;     ;; 0 — запас как был, 1 — пополнение (всё пришедшее остаётся), 2 — лишнее выше CELL_SWEEP владельцу,
+                       ;; 3 — SREG и SPAY (запас до CELL_RESERVE + MARK_KEEP), 4 — возврат чужого NFT
+
+const int B_CLOSING = 1; ;; closing: ждём ответ сверки, отправленной командой закрыть
+const int B_SYNCOWN = 2; ;; сверку syncQ оплатила команда, а не цепочка плательщика: её ответ — не деньги плательщика
+const int B_OPOWN = 4;   ;; снятие opQ — повтор владельца в цепочке плательщика: его сдача и отскок — владельцу
+const int B_FIXED = 8;   ;; priceFixed (5.2.1)
+const int B_RUN = 16;    ;; цепочка плательщика идёт (снимается, выставляется)
+const int B_PFIXED = 32; ;; цену залога уже вернул отскок отказа (5.2.1) — следующие отскоки её не трогают
+
+slice addr_none() asm "b{00} PUSHSLICE";
+int tuple_length(tuple t) asm "TLEN";
+int is_none(slice a) { return a.preload_uint(2) == 0; }
+int same(slice a, slice b) { return equal_slices_bits(a, b); }
+int is_set(slice a, slice b) { return (~ is_none(a)) & equal_slices_bits(a, b); }
+int bit?(int b) { return (s_bits & b) != 0; }
+() bit_set(int b, int v) impure { s_bits = v ? (s_bits | b) : (s_bits & (~ b)); }
+
+;; ===== Плательщик цепочки (11) =====
+;; Цепочку, начатую посторонним, оплачивает он (`payer`), и `chain` — только его деньги. Пока цепочка идёт (B_RUN:
+;; снимается, выставляется; у «вернуть» — ещё забирается), всё, что приходит от неё (сдача и ответы своего домена, отскок снятия), — его: в `chain` или
+;; остатком транзакции. Деньги не от цепочки (покупка, команды, деньги Ломбарда) — как всегда, владельцу или
+;; отправителю. Освободившиеся деньги цепочки уходят плательщику с остатком транзакции, а если остаток уходит не ему —
+;; отдельным сообщением. Цепочка кончилась — B_RUN снят; плательщик забывается, когда вернулось и его снятие (payQ):
+;; лот могли купить, пока снятие шло, или владелец повторил снятие, и тогда снятие плательщика отскакивает позже
+int payer?() { return ~ is_none(s_payer); }
+int running?() { return bit?(B_RUN); }
+slice payer() { slice s = s_payer; return s~load_msg_addr(); }
+int payq() { slice s = s_payer; s~load_msg_addr(); return s~load_uint(64); }
+;; payW: перевод домена владельцу, оплаченный плательщиком после снятия («вернуть» с лота): отскок снятия и ответ
+;; перевода идут от разных контрактов в любом порядке, поэтому номера два
+int payw() { slice s = s_payer; s~load_msg_addr(); s~load_uint(64); return s~load_uint(64); }
+() set_payer(slice a, int q, int w) impure {
+    s_payer = begin_cell().store_slice(a).store_uint(q, 64).store_uint(w, 64).end_cell().begin_parse();
+}
+;; номер операции, оплаченной плательщиком, ответ на которую ещё не приходил
+int theirs?(int q) { return payer?() & (q != 0) & ((q == payq()) | (q == payw())); }
+;; ответ пришёл: номер забывается, второй остаётся
+() settle(int q) impure {
+    set_payer(payer(), q == payq() ? 0 : payq(), q == payw() ? 0 : payw());
+}
+
+;; Пришли деньги цепочки плательщика: остаток транзакции — ему
+() to_payer() impure {
+    if (running?()) {
+        g_refund = payer();
+    }
+}
+
+;; Деньги цепочки — в её запас (`chain`), остаток транзакции — плательщику, если цепочка его
+() pot_add(int avail) impure {
+    s_chain += avail;
+    to_payer();
+}
+
+;; x из `chain` цепочке больше не нужно: без плательщика оно уходит с остатком транзакции (g_refund), как раньше; у
+;; плательщика — ему: с остатком, если остаток его, иначе сразу отдельным сообщением (до резерва, из этих денег)
+() free_chain(int x) impure {
+    if (running?() & (x > 0) & (~ same(g_refund, payer()))) {
+        send_raw_message(begin_cell().store_uint(0x10, 6).store_slice(payer()).store_coins(x)
+            .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1).end_cell(), 2);
+    }
+}
+
+int k_until() {
+    slice k = g_k.begin_parse();
+    k~skip_bits(32 * 3 + 256 + 32);
+    return k~load_uint(32);
+}
+
+() k_set_until(int t) impure {
+    slice k = g_k.begin_parse();
+    slice head = k~load_bits(32 * 3 + 256 + 32);
+    k~skip_bits(32);
+    g_k = begin_cell().store_slice(head).store_uint(t, 32).store_slice(k).end_cell();
+}
+
+(int, int, int, int, int, int, int, cell) k_unpack() {
+    slice k = g_k.begin_parse();
+    return (k~load_uint(32), k~load_uint(32), k~load_uint(32), k~load_uint(256), k~load_uint(32), k~load_uint(32),
+        k~load_coins(), k~load_maybe_ref());
+}
+
+() k_pack(int paid, int lastpay, int seq, int signer, int epoch, int till, int fwd, cell name) impure {
+    g_k = begin_cell().store_uint(paid, 32).store_uint(lastpay, 32).store_uint(seq, 32).store_uint(signer, 256)
+        .store_uint(epoch, 32).store_uint(till, 32).store_coins(fwd).store_maybe_ref(name).end_cell();
+}
+
+slice std_addr(int hash) {
+    return begin_cell().store_uint(4, 3).store_int(0, 8).store_uint(hash, 256).end_cell().begin_parse();
+}
+
+() load_data() impure {
+    slice ds = get_data().begin_parse();
+    g_vault = ds~load_msg_addr();
+    g_owner = ds~load_msg_addr();
+    g_nft = ds~load_msg_addr();
+    if (ds.slice_refs() == 0) { ;; первая транзакция: только начальные данные
+        s_reg = 0; s_state = ST_NEW; s_pending = P_NONE; s_doubt = 0; s_bits = 0; s_gone = GONE_NONE; s_from = 0;
+        s_qseq = 0; s_opq = 0; s_syncq = 0; s_syncat = 0; s_opat = 0; s_chain = 0; s_renewed = 0;
+        set_payer(addr_none(), 0, 0);
+        k_pack(0, 0, 0, INITIAL_SIGNER, 0, 0, 0, null());
+        l_sale = addr_none(); l_last = addr_none(); l_price = 0; l_minprice = 0; l_fee_factor = 0;
+        l_sdata = null();
+        p_fee_addr = addr_none(); p_peer = addr_none(); p_pledge = 0;
+        return ();
+    }
+    slice s = ds~load_ref().begin_parse();
+    s_reg = s~load_int(1);
+    s_state = s~load_uint(4);
+    s_pending = s~load_uint(3);
+    s_doubt = s~load_int(1);
+    s_bits = s~load_uint(1); ;; B_CLOSING
+    s_gone = s~load_uint(3);
+    s_from = s~load_uint(4);
+    s_qseq = s~load_uint(32);
+    s_opq = s~load_uint(64);
+    s_syncq = s~load_uint(64);
+    s_syncat = s~load_uint(32);
+    s_opat = s~load_uint(32);
+    s_chain = s~load_coins();
+    s_renewed = s~load_uint(32);
+    slice pa = s~load_msg_addr();
+    int pq = s~load_uint(64);
+    set_payer(pa, pq, s~load_uint(64));
+    s_bits |= s~load_uint(1) * B_SYNCOWN;
+    s_bits |= s~load_uint(1) * B_OPOWN;
+    s_bits |= s~load_uint(1) * B_RUN;
+    g_k = s~load_ref();
+    slice l = ds~load_ref().begin_parse();
+    l_sale = l~load_msg_addr();
+    l_last = l~load_msg_addr();
+    l_price = l~load_coins();
+    l_minprice = l~load_coins();
+    s_bits |= l~load_uint(1) * B_FIXED;
+    l_fee_factor = l~load_uint(17);
+    l_sdata = l~load_maybe_ref();
+    slice p = ds~load_ref().begin_parse();
+    p_fee_addr = p~load_msg_addr();
+    p_peer = p~load_msg_addr();
+    p_pledge = p~load_coins();
+    s_bits |= p~load_uint(1) * B_PFIXED;
+}
+
+() save_data() impure {
+    cell s = begin_cell()
+        .store_int(s_reg, 1).store_uint(s_state, 4).store_uint(s_pending, 3).store_int(s_doubt, 1)
+        .store_int(bit?(B_CLOSING), 1).store_uint(s_gone, 3).store_uint(s_from, 4).store_uint(s_qseq, 32)
+        .store_uint(s_opq, 64).store_uint(s_syncq, 64).store_uint(s_syncat, 32).store_uint(s_opat, 32)
+        .store_coins(s_chain).store_uint(s_renewed, 32).store_slice(s_payer).store_int(bit?(B_SYNCOWN), 1)
+        .store_int(bit?(B_OPOWN), 1).store_int(bit?(B_RUN), 1).store_ref(g_k)
+        .end_cell();
+    cell l = begin_cell()
+        .store_slice(l_sale).store_slice(l_last).store_coins(l_price).store_coins(l_minprice)
+        .store_int(bit?(B_FIXED), 1).store_uint(l_fee_factor, 17).store_maybe_ref(l_sdata)
+        .end_cell();
+    cell p = begin_cell()
+        .store_slice(p_fee_addr).store_slice(p_peer).store_coins(p_pledge).store_int(bit?(B_PFIXED), 1)
+        .end_cell();
+    set_data(begin_cell().store_slice(g_vault).store_slice(g_owner).store_slice(g_nft)
+        .store_ref(s).store_ref(l).store_ref(p).end_cell());
+}
+
+;; ===== Исходящие =====
+() out(cell msg, int mode) impure {
+    tuple t = empty_tuple();
+    t~tpush(msg);
+    t~tpush(mode);
+    g_out~tpush(t);
+}
+
+;; Сообщение с телом ссылкой; init — StateInit или null
+cell build_msg(slice to, int value, int bounce, cell init, cell body) {
+    builder b = begin_cell().store_uint(bounce ? 0x18 : 0x10, 6).store_slice(to).store_coins(value)
+        .store_uint(0, 1 + 4 + 4 + 64 + 32);
+    if (null?(init)) {
+        b = b.store_uint(1, 2).store_ref(body);           ;; без init, тело ссылкой
+    } else {
+        b = b.store_uint(7, 3).store_ref(init).store_ref(body); ;; init ссылкой, тело ссылкой
+    }
+    return b.end_cell();
+}
+
+() send_to(slice to, int value, int bounce, cell body, int mode) impure {
+    out(build_msg(to, value, bounce, null(), body), mode);
+}
+
+int next_q() impure {
+    s_qseq += 1;
+    return s_qseq;
+}
+
+;; Перевод домена: новый владелец, адрес сдачи, forward_amount и forward_payload (null — пусто)
+cell transfer_body(int q, slice new_owner, slice response, int fwd, cell payload) {
+    builder b = begin_cell().store_uint(op::transfer, 32).store_uint(q, 64).store_slice(new_owner)
+        .store_slice(response).store_uint(0, 1).store_coins(fwd);
+    if (null?(payload)) {
+        b = b.store_uint(0, 1);
+    } else {
+        b = b.store_uint(1, 1).store_ref(payload);
+    }
+    return b.end_cell();
+}
+
+;; Сверка (2.4): перевод себе без адреса сдачи, forward = SYNC_FWD. Номер — новый syncQ
+() send_sync(int value, int mode) impure;
+
+;; Сверка из пришедших денег (замечание Алекса к f27fc0e5, п. 7): домену уходит не больше SYNC_MSG + STATUS_SEND
+;; (в «в залоге» отскок «не найдено» оплачивает LoanStatus), остальное — владельцу с остатком транзакции
+() sync_from(int avail) impure {
+    send_sync(min(avail - (SYNC_GAS - SYNC_MSG), SYNC_MSG + STATUS_SEND), 1 + 2);
+}
+
+() send_sync(int value, int mode) impure {
+    int q = next_q();
+    s_syncq = q;
+    bit_set(B_SYNCOWN, 0);
+    s_syncat = now();
+    send_to(g_nft, value, -1, transfer_body(q, my_address(), addr_none(), SYNC_FWD, null()), mode);
+}
+
+;; Отметка сейфу (только для платы, 7.1)
+;; Отметка сейфу уходит сразу, до резерва (11): её оплачивает баланс ячейки, даже если пришло мало (запас «пустой»
+;; MARK_KEEP), иначе резерв забрал бы эти деньги и отметка не ушла бы
+() mark(int op) impure {
+    send_raw_message(build_msg(g_vault, MARK_GAS, 0, null(), begin_cell().store_uint(op, 32).store_uint(0, 64).store_slice(g_nft).end_cell()), 1 + 2);
+}
+
+;; ===== Продажа v4r1 (2.3) =====
+slice dns_collection() { return std_addr(DNS_COLLECTION_HASH); }
+
+;; Данные продажи: раскладка saleV4StateInit сайта, продавец и «маркетплейс» — ячейка (ключ кошелька комиссии не может
+;; ни снять лот, ни отправить что-то из продажи; на него идёт только комиссия), sold_query_id — случайное число (2.3)
+cell make_sale_data(int price, slice fee_addr, int fee_factor) impure {
+    randomize_lt();
+    int rnd = random() & 0xffffffffffffffff;
+    cell st = begin_cell().store_slice(fee_addr).store_slice(dns_collection()).store_uint(fee_factor, 17)
+        .store_uint(0, 17).store_slice(g_nft).store_uint(now(), 32).end_cell();
+    return begin_cell().store_uint(0, 1).store_slice(my_address()).store_slice(my_address()).store_coins(price)
+        .store_uint(0, 32).store_uint(rnd, 64).store_ref(st).store_uint(0, 1).store_uint(0, 1).end_cell();
+}
+
+cell sale_init(cell data) {
+    return begin_cell().store_uint(6, 5).store_ref(sale_code()).store_ref(data).end_cell();
+}
+
+slice sale_addr(cell data) {
+    return std_addr(cell_hash(sale_init(data)));
+}
+
+;; Сообщение своей продаже: всегда со StateInit из saleData (5.2), с отскоком
+() to_sale(int value, cell body, int mode) impure {
+    out(build_msg(l_sale, value, -1, sale_init(l_sdata), body), mode);
+}
+
+;; Выручка лота: цена минус комиссия (роялти 0 %), как buy_logic v4r1
+int net_of(int price, int factor) {
+    return price - muldiv(price, factor, 100000);
+}
+
+;; Шаг 1 выставления (2.3): новые данные продажи, перевод домена на её адрес, сдача — ячейке
+() list_step1(int value, int mode) impure {
+    l_sdata = make_sale_data(l_price, p_fee_addr, l_fee_factor);
+    l_sale = sale_addr(l_sdata);
+    l_minprice = l_price;
+    bit_set(B_FIXED, 0);
+    int q = next_q();
+    s_opq = q;
+    bit_set(B_OPOWN, 0);
+    s_state = ST_LISTING;
+    send_to(g_nft, value, -1, transfer_body(q, l_sale, my_address(), 0, null()), mode);
+}
+
+;; Снятие (op 3 со StateInit, новый opQ)
+() send_cancel(int mode) impure {
+    int q = next_q();
+    s_opq = q;
+    bit_set(B_OPOWN, 0);
+    s_state = ST_DELISTING;
+    s_opat = now();
+    to_sale(SALE_CANCEL, begin_cell().store_uint(op::sale_cancel, 32).store_uint(q, 64).end_cell(), mode);
+}
+
+() sale_done() impure { ;; продажи больше нет: запомнить её для позднего отскока смены цены (5.2)
+    if (~ is_none(l_sale)) {
+        l_last = l_sale;
+    }
+    l_sale = addr_none();
+}
+
+() set_empty(int gone) impure {
+    if (s_state != ST_EMPTY) {
+        mark(op::SGON);
+    }
+    s_state = ST_EMPTY;
+    s_gone = gone;
+    s_pending = P_NONE;
+    s_doubt = 0;
+    free_chain(s_chain);
+    s_chain = 0;
+    bit_set(B_CLOSING, 0);
+    sale_done(); ;; в «пустой» продажи нет: закрыть и освобождение домена приходят и в «снимается»
+}
+
+() set_held() impure {
+    if (s_state == ST_EMPTY) {
+        mark(op::SBCK);
+    }
+    if ((s_state == ST_WITHDRAWING) & (s_from == ST_EMPTY)) {
+        mark(op::SBCK);
+    }
+    if ((s_state == ST_LISTING) | (s_state == ST_LISTED) | (s_state == ST_DELISTING)) {
+        sale_done();
+    }
+    if (s_state == ST_PLEDGED) {
+        p_pledge = 0;
+    }
+    s_state = ST_HELD;
+    s_renewed = now();
+    s_doubt = 0;
+    bit_set(B_CLOSING, 0);
+    s_gone = GONE_NONE;
+}
+
+;; Конец цепочки: её деньги уходят владельцу вместе с остатком транзакции (g_refund), плательщику — его (11)
+() chain_end() impure {
+    free_chain(s_chain);
+    s_chain = 0;
+    s_pending = P_NONE;
+}
+
+int chain_state?(int st) {
+    return (st == ST_DELISTING) | (st == ST_OFFER) | (st == ST_PLEDGING);
+}
+
+;; ===== Отложенная команда после возврата домена (5.2: «снимается → найдено») =====
+;; Домен — владельцу на его кошелёк (перевод продлевает его на год). `from` ставит вызывающий
+() send_home(int mode) impure {
+    int q = next_q();
+    s_opq = q;
+    s_state = ST_WITHDRAWING;
+    s_opat = now();
+    send_to(g_nft, NFT_GAS, -1, transfer_body(q, g_owner, my_address(), 0, null()), mode);
+}
+
+() run_pending() impure {
+    int p = s_pending;
+    s_pending = P_NONE;
+    if (p == P_RELIST) {
+        if (s_chain >= LIST_NFT_GAS + CELL_GAS) {
+            free_chain(s_chain - LIST_NFT_GAS);
+            s_chain = 0;
+            list_step1(LIST_NFT_GAS, 1 + 2);
+        } else {
+            free_chain(s_chain);
+            s_chain = 0;
+        }
+        return ();
+    }
+    if (p == P_WITHDRAW) {
+        if (s_chain >= NFT_GAS) {
+            free_chain(s_chain - NFT_GAS);
+            s_chain = 0;
+            s_from = ST_HELD;
+            send_home(1 + 2);
+            if (running?()) { ;; «вернуть» постороннего: этот перевод оплачен его деньгами, сдача и отскок — ему (11)
+                set_payer(payer(), payq(), s_opq);
+                bit_set(B_OPOWN, 0); ;; даже если перед этим владелец присылал «отозвать»
+            }
+        } else {
+            free_chain(s_chain);
+            s_chain = 0;
+        }
+        return ();
+    }
+    if (p == P_OFFER) {
+        var (_, _, _, _, _, _, p_fwd, _) = k_unpack();
+        if (s_chain >= p_fwd + NFT_GAS) {
+            s_chain -= p_fwd + NFT_GAS;
+            int q = next_q();
+            s_opq = q;
+            s_state = ST_OFFER;
+            s_opat = now();
+            s_pending = P_RELIST; ;; оффер вернёт домен — лот выставится снова (14.2)
+            send_to(g_nft, p_fwd + NFT_GAS, -1, transfer_body(q, p_peer, my_address(), p_fwd, null()), 1 + 2);
+        } else {
+            free_chain(s_chain);
+            s_chain = 0;
+        }
+        return ();
+    }
+    free_chain(s_chain);
+    s_chain = 0;
+}
+
+;; ===== Найдено / не найдено (2.4, 5.2) =====
+() on_found() impure {
+    int st = s_state;
+    s_syncq = 0;
+    if (st == ST_DELISTING) {
+        set_held();
+        run_pending();
+        return ();
+    }
+    if (st == ST_OFFER) {
+        set_held();
+        if (s_pending == P_RELIST) {
+            run_pending();
+        } else {
+            chain_end();
+        }
+        return ();
+    }
+    if (st == ST_PLEDGING) {
+        set_held();
+        chain_end();
+        return ();
+    }
+    set_held(); ;; новая, пустая, в ячейке, выставляется, на продаже, в залоге, забирается
+}
+
+() send_status(int q, int mode) impure {
+    send_to(p_peer, STATUS_SEND, 0, begin_cell().store_uint(op::l_status, 32).store_uint(q, 64).store_slice(g_nft).end_cell(), mode);
+}
+
+() on_not_found(int avail) impure {
+    int st = s_state;
+    int closing = bit?(B_CLOSING);
+    s_syncq = 0;
+    bit_set(B_CLOSING, 0);
+    if (closing & ((st == ST_HELD) | (st == ST_DELISTING) | (st == ST_OFFER) | (st == ST_WITHDRAWING))) {
+        set_empty(GONE_CLOSED);
+        return ();
+    }
+    if (st == ST_NEW) {
+        set_empty(GONE_NONE);
+        return ();
+    }
+    if ((st == ST_HELD) | (st == ST_LISTING) | (st == ST_DELISTING)) {
+        s_doubt = -1;
+        return ();
+    }
+    if (st == ST_LISTED) { ;; без doubt: повтор развёртывания тем же StateInit (5.2)
+        if ((~ s_doubt) & (avail >= 10000000)) {
+            to_sale(avail - 5000000, begin_cell().store_uint(op::sale_deploy, 32).store_uint(s_opq, 64).end_cell(), 1 + 2);
+        }
+        return ();
+    }
+    if (st == ST_PLEDGING) { ;; спросить Ломбард (правка Алекса, п. 3): номер — opQ перевода
+        if (LOMBARD_STATUS) {
+            if (s_chain + avail >= STATUS_SEND) {
+                s_chain = max(s_chain + avail - STATUS_SEND, 0);
+                bit_set(B_CLOSING, closing);
+                send_status(s_opq, 1 + 2);
+            }
+        } else {
+            if (closing) {
+                set_empty(GONE_CLOSED);
+            }
+        }
+        return ();
+    }
+    if (st == ST_PLEDGED) {
+        if (LOMBARD_STATUS) {
+            if (avail >= STATUS_SEND) {
+                bit_set(B_CLOSING, closing);
+                s_opq = next_q();
+                send_status(s_opq, 1 + 2);
+            }
+        } else {
+            if (closing) {
+                set_empty(GONE_CLOSED);
+            }
+        }
+        return ();
+    }
+    ;; пустая, оффер принимается, забирается: состояние не меняется
+}
+
+;; ===== Сдача и отскок операции (2.6, 5.2) =====
+;; Сдача или отскок снятия, которое повторил владелец в цепочке плательщика (B_OPOWN): это деньги владельца, сверку
+;; после снятия оплачивают они же, остаток — владельцу; деньги плательщика в `chain` не трогаются (11)
+() own_cancel_back(int avail) impure {
+    if (avail >= SYNC_GAS) {
+        send_sync(SYNC_MSG, 1 + 2);
+        bit_set(B_SYNCOWN, -1);
+    }
+}
+
+() on_op_excess(int avail) impure {
+    int st = s_state;
+    if (st == ST_WITHDRAWING) {
+        if (~ bit?(B_OPOWN)) { to_payer(); }
+        set_empty(GONE_WITHDRAWN);
+        return ();
+    }
+    if (st == ST_LISTING) { ;; шаг 2: развернуть продажу на деньги этой сдачи
+        to_payer(); ;; шаг 1 оплатила цепочка: в цепочке плательщика остаток сдачи — ему
+        s_state = ST_LISTED;
+        s_renewed = now();
+        s_doubt = 0;
+        if (avail >= SALE_DEPLOY + INIT_FWD) {
+            to_sale(SALE_DEPLOY, begin_cell().store_uint(op::sale_deploy, 32).store_uint(s_opq, 64).end_cell(), 1 + 2);
+        }
+        return ();
+    }
+    if (chain_state?(st)) { ;; снимается, оффер, закладывается: сверка из цепочки
+        if (running?() & bit?(B_OPOWN)) {
+            own_cancel_back(avail);
+            return ();
+        }
+        pot_add(avail);
+        if (s_chain >= SYNC_GAS) {
+            s_chain -= SYNC_GAS;
+            send_sync(SYNC_MSG, 1 + 2);
+        }
+        return ();
+    }
+}
+
+() on_op_bounce() impure {
+    int st = s_state;
+    if (st == ST_WITHDRAWING) {
+        s_state = s_from;
+        if (s_from == ST_HELD) {
+            s_doubt = -1;
+        }
+        if (running?() & (~ bit?(B_OPOWN))) { ;; «вернуть» постороннего не прошло: отскок — ему
+            to_payer();
+        }
+        return ();
+    }
+    if (st == ST_LISTING) {
+        to_payer();
+        l_sale = addr_none();
+        s_state = ST_HELD;
+        s_doubt = -1;
+        return ();
+    }
+    if ((st == ST_OFFER) | (st == ST_PLEDGING)) {
+        s_state = ST_HELD;
+        s_doubt = -1;
+        chain_end();
+        return ();
+    }
+}
+
+;; Сдача с чужим номером (2.6): в «пустая» и «в залоге» — сверка из её денег
+() on_other_excess(int avail) impure {
+    int st = s_state;
+    if ((st == ST_EMPTY) | (st == ST_PLEDGED)) {
+        if (avail >= SYNC_GAS) {
+            sync_from(avail);
+        }
+        return ();
+    }
+    if (chain_state?(st) & (~ running?())) {
+        ;; в цепочке плательщика её сдачи приходят с номерами payQ и opQ: прочая (прежнее снятие владельца) — владельцу
+        pot_add(avail);
+    }
+}
+
+;; ===== Комментарий: одно слово (6.1) =====
+;; preload только после проверки длины отдельным if: «&» в FunC вычисляет обе стороны
+int first_space?(slice s) {
+    if (s.slice_bits() < 8) { return 0; }
+    return s.preload_uint(8) == 32;
+}
+
+int last_space?(slice s) {
+    if (s.slice_bits() < 8) { return 0; }
+    return s.slice_last(8).preload_uint(8) == 32;
+}
+
+int read_word(slice s) {
+    if (s.slice_refs() > 0) {
+        return -1;
+    }
+    while (first_space?(s)) {
+        s~skip_bits(8);
+    }
+    while (last_space?(s)) {
+        s~skip_last_bits(8);
+    }
+    int n = s.slice_bits();
+    if ((n == 0) | (n > 160) | (n % 8 != 0)) {
+        return -1;
+    }
+    return s.preload_uint(n);
+}
+
+int word_cmd(int w) {
+    if ((w == 0xd0b7d0b0d0b1d180d0b0d182d18c) | (w == 0x7769746864726177)) { return CMD_W_WITHDRAW; }
+    if ((w == 0xd181d0bdd18fd182d18c) | (w == 0x64656c697374)) { return CMD_W_DELIST; }
+    if ((w == 0xd0b2d18bd181d182d0b0d0b2d0b8d182d18c) | (w == 0x72656c697374)) { return CMD_W_RELIST; }
+    if ((w == 0xd0bfd180d0bed0b4d0bbd0b8d182d18c) | (w == 0x72656e6577)) { return CMD_W_RENEW; }
+    if ((w == 0xd181d0b2d0b5d180d0bad0b0) | (w == 0x73796e63)) { return CMD_W_SYNC; }
+    if ((w == 0xd0bfd180d0bed0b2d0b5d180d0b8d182d18c) | (w == 0x7265636865636b)) { return CMD_W_RECHECK; }
+    if ((w == 0xd0b7d0b0d0bad180d18bd182d18c) | (w == 0x636c6f7365)) { return CMD_W_CLOSE; }
+    if ((w == 0xd181d0bfd0b0d181d182d0b8) | (w == 0x726573637565)) { return CMD_W_RESCUE; }
+    if ((w == 0xd0bed182d0bed0b7d0b2d0b0d182d18c) | (w == 0x726563616c6c)) { return CMD_W_RECALL; } ;; «отозвать», «recall»
+    if ((w == 0xd0b2d0b5d180d0bdd183d182d18c) | (w == 0x72657475726e)) { return CMD_W_RETURN; } ;; «вернуть», «return»
+    return 0;
+}
+
+;; Посторонний начал цепочку (снятие только что отправлено, opQ — его): он плательщик (11). Прежний плательщик, если
+;; его снятие так и не вернулось, забывается: такой отскок уйдёт владельцу
+() start_payer() impure {
+    set_payer(g_refund, s_opq, 0);
+    bit_set(B_SYNCOWN | B_OPOWN, 0);
+    bit_set(B_RUN, -1);
+}
+
+;; ===== Команды (6.1) =====
+;; who: 0 — посторонний, 1 — владелец, 2 — сейф (SCMD, команда владельца из пачки).
+;; Возвращают код ошибки; 0 — принято. До проверок состояние не меняется.
+
+int waiting?() { ;; ждём ответ сверки, и SYNC_TIMEOUT не прошёл (116)
+    return (s_syncq != 0) & (now() < s_syncat + SYNC_TIMEOUT);
+}
+
+;; Владелец: снять ожидание сверки (2.6, H1)
+() owner_accepted() impure {
+    s_syncq = 0;
+    bit_set(B_CLOSING, 0);
+}
+
+int cmd_withdraw(int who, int value) impure {
+    if (who == 0) { return 100; }
+    int st = s_state;
+    int lot = (st == ST_LISTED) | ((st == ST_LISTING) & s_doubt);
+    if (lot) {
+        if (value < CMD_DELIST + CMD_WITHDRAW) { return 103; }
+        owner_accepted();
+        if (running?()) { ;; «выставляется» с doubt в цепочке постороннего: дальше платит владелец, плательщику — только его
+            free_chain(s_chain);
+            s_chain = 0;
+            bit_set(B_RUN | B_SYNCOWN | B_OPOWN, 0);
+        }
+        s_pending = P_WITHDRAW;
+        s_chain += SYNC_GAS + CMD_WITHDRAW;
+        send_cancel(1);
+        return 0;
+    }
+    if ((st == ST_NEW) | (st == ST_EMPTY) | (st == ST_HELD) | (st == ST_PLEDGED) | (st == ST_WITHDRAWING)) {
+        if (value < CMD_WITHDRAW) { return 103; }
+        owner_accepted();
+        if (st != ST_WITHDRAWING) {
+            s_from = st;
+        }
+        if (running?()) { ;; повтор владельца, пока идёт «вернуть» постороннего: этот перевод оплатил владелец
+            bit_set(B_OPOWN, -1);
+        }
+        send_home(1);
+        return 0;
+    }
+    return 102;
+}
+
+int cmd_delist(int who, int value) impure {
+    if (who == 0) { return 100; } ;; постороннему вместо «снять» — «вернуть» (14.3)
+    int st = s_state;
+    if (st == ST_PLEDGED) {
+        if (who != 1) { return 102; } ;; «снять все» не трогает залог (12.1)
+        if (value < L_CANCEL_GAS + CMD_LOMBARD) { return 103; }
+        owner_accepted();
+        send_to(p_peer, L_CANCEL_GAS, -1, begin_cell().store_uint(op::l_cancel, 32).store_uint(next_q(), 64).store_slice(g_nft).end_cell(), 1);
+        return 0;
+    }
+    ;; «снять все» из сейфа — только лоты «на продаже» (12.1); владелец — ещё повтор в 5 и выход из 3 при doubt
+    int ok = (st == ST_LISTED) | ((who == 1) & ((st == ST_DELISTING) | ((st == ST_LISTING) & s_doubt)));
+    if (~ ok) { return 102; }
+    if (value < CMD_DELIST) { return 103; }
+    owner_accepted();
+    s_pending = P_NONE;
+    if (running?()) { ;; повтор владельца в цепочке плательщика (3 с doubt, 5): платит сам, деньги цепочки не трогает (11)
+        send_cancel(1);
+        bit_set(B_OPOWN, -1);
+        return 0;
+    }
+    s_chain += SYNC_GAS;
+    send_cancel(1);
+    return 0;
+}
+
+;; «вернуть» (6.1, 14.3; решение Владимира 16.12): год не оплачен и идут последние 30 дней срока домена — домен уходит
+;; на кошелёк владельца, а не истекает в сейфе. Прислать может кто угодно; посторонний платит и получает остаток (11.0)
+int cmd_return(int who, int value) impure {
+    int st = s_state;
+    if ((st != ST_HELD) & (st != ST_LISTED)) {
+        return (who == 0) & ((st == ST_DELISTING) | (st == ST_LISTING)) ? 100 : 102;
+    }
+    if (now() < s_renewed + DNS_YEAR - DELIST_WINDOW) { return 105; }
+    var (paid, _, _, _, _, _, _, _) = k_unpack();
+    if (paid > now()) { return 105; }
+    if ((who == 0) & waiting?()) { return 116; }
+    if (value < ((st == ST_LISTED) ? CMD_DELIST : CMD_WITHDRAW)) { return 103; }
+    if (who != 0) {
+        owner_accepted();
+    }
+    if (st == ST_LISTED) { ;; сначала снять лот и дождаться домена, потом перевод (pending)
+        s_pending = P_WITHDRAW;
+        s_chain += SYNC_GAS;
+        send_cancel(1);
+    } else {
+        s_from = ST_HELD;
+        send_home(1);
+    }
+    if (who == 0) {
+        start_payer();
+    }
+    return 0;
+}
+
+int cmd_relist(int who, int value) impure {
+    if (who == 0) { return 100; }
+    int st = s_state;
+    if (st == ST_PLEDGED) {
+        if (who != 1) { return 102; }
+        if (p_pledge == 0) { return 104; }
+        if (value < L_LIST_GAS + CMD_LOMBARD) { return 103; }
+        owner_accepted();
+        send_to(p_peer, L_LIST_GAS, -1, begin_cell().store_uint(op::l_list, 32).store_uint(next_q(), 64).store_slice(g_nft).store_coins(p_pledge).end_cell(), 1);
+        return 0;
+    }
+    if (st != ST_HELD) { return 102; }
+    if (~ s_reg) { return 102; }
+    if (l_price == 0) { return 104; }
+    if (s_doubt) { return 118; }
+    if (net_of(l_price, l_fee_factor) < MIN_NET) { return 119; }
+    if (value < CMD_LIST) { return 103; }
+    owner_accepted();
+    list_step1(LIST_NFT_GAS, 1);
+    return 0;
+}
+
+int cmd_renew(int who, int value) impure {
+    int st = s_state;
+    if ((st != ST_HELD) & (st != ST_LISTED)) { return 102; }
+    if ((who == 2) & (st == ST_LISTED)) { return 102; } ;; «продлить все» не трогает лоты (12.1)
+    if (who == 0) {
+        if (now() < s_renewed + DNS_YEAR - RENEW_WINDOW) { return 105; }
+        var (paid, _, _, _, _, _, _, _) = k_unpack();
+        if (paid <= now()) { return 106; }
+        if (waiting?()) { return 116; }
+    }
+    if (st == ST_HELD) {
+        if (value < CMD_RENEW) { return 103; }
+        if (who != 0) { owner_accepted(); }
+        send_sync(SYNC_MSG, 1);
+        return 0;
+    }
+    if (value < CMD_RENEW_LISTED) { return 103; }
+    if (who != 0) { owner_accepted(); }
+    s_pending = P_RELIST;
+    s_chain += SYNC_GAS + CMD_LIST;
+    send_cancel(1);
+    if (who == 0) { ;; посторонний: цепочку снятия и выставления оплачивает он, остаток — ему (11)
+        start_payer();
+    }
+    return 0;
+}
+
+int cmd_sync(int who, int value) impure {
+    int st = s_state;
+    if (st == ST_HELD) { return 102; } ;; в «в ячейке» сверка — это продлить
+    if ((who == 0) & waiting?()) { return 116; }
+    int need = CMD_SYNC;
+    int extra = ((st == ST_PLEDGED) | (st == ST_PLEDGING)) & LOMBARD_STATUS ? STATUS_SEND : 0;
+    if (value < need) { return 103; }
+    if (value < need + extra) { extra = 0; }
+    if (who != 0) { owner_accepted(); }
+    send_sync(SYNC_MSG + extra, 1);
+    bit_set(B_SYNCOWN, running?()); ;; сверку оплатила команда: её ответ — не деньги плательщика цепочки
+    return 0;
+}
+
+int cmd_recheck(int who, int value) impure {
+    if (who == 0) { return 100; }
+    if ((who != 1) | (s_state != ST_PLEDGED)) { return 102; }
+    if (value < L_RECHECK_GAS + CMD_LOMBARD) { return 103; }
+    owner_accepted();
+    send_to(p_peer, L_RECHECK_GAS, -1, begin_cell().store_uint(op::l_recheck, 32).store_uint(next_q(), 64).store_slice(g_nft).end_cell(), 1);
+    return 0;
+}
+
+int cmd_close(int who, int value) impure {
+    if (who == 0) { return 100; }
+    if (who != 1) { return 102; }
+    int st = s_state;
+    int ok = (st == ST_HELD)
+        | (((st == ST_DELISTING) | (st == ST_OFFER) | (st == ST_WITHDRAWING)) & (now() >= s_opat + CLOSE_WAIT))
+        | (((st == ST_PLEDGED) | (st == ST_PLEDGING)) & (now() >= k_until()));
+    if (~ ok) { return 102; }
+    int extra = ((st == ST_PLEDGED) | (st == ST_PLEDGING)) & LOMBARD_STATUS ? STATUS_SEND : 0;
+    if (value < CMD_SYNC + extra) { return 103; }
+    owner_accepted();
+    send_sync(SYNC_MSG + extra, 1);
+    bit_set(B_SYNCOWN, running?());
+    bit_set(B_CLOSING, -1);
+    return 0;
+}
+
+int cmd_rescue(int who, int value) impure {
+    if (who == 0) { return 100; }
+    int st = s_state;
+    if ((who != 1) | ((st != ST_PLEDGED) & (st != ST_EMPTY)) | is_none(p_peer)) { return 102; }
+    if (value < L_RESCUE_GAS + CMD_LOMBARD) { return 103; }
+    owner_accepted();
+    send_to(p_peer, L_RESCUE_GAS, -1, begin_cell().store_uint(op::l_rescue, 32).store_slice(g_nft).store_slice(my_address()).end_cell(), 1);
+    return 0;
+}
+
+;; «отозвать»: домен застрял в завершённой продаже (перевод при снятии не прошёл, лот оплатили раньше, чем домен дошёл,
+;; покупатель не из workchain 0). Только op 555 в свою последнюю продажу с переводом домена этой ячейке — и ничего
+;; другого; работающая продажа его не принимает. В любом состоянии: проверяет сама продажа
+int cmd_recall(int who, int value) impure {
+    if (who != 1) { return 100; }
+    if (null?(l_sdata)) { return 104; }
+    if (value < CMD_DELIST) { return 103; }
+    owner_accepted();
+    int q = next_q();
+    if (s_state == ST_DELISTING) { ;; это и есть снятие: по сдаче домена — сверка и отложенная команда
+        s_opq = q;
+        s_opat = now();
+        bit_set(B_OPOWN, running?());
+    }
+    cell back = build_msg(g_nft, 0, -1, null(), transfer_body(q, my_address(), my_address(), 0, null()));
+    cell body = begin_cell().store_uint(op::sale_send, 32).store_uint(q, 64)
+        .store_ref(begin_cell().store_uint(128, 8).store_ref(back).end_cell()).end_cell();
+    ;; без StateInit: завершённая продажа уже выложена, а невыложенную (шаг 1 отскочил) разворачивать нельзя
+    out(build_msg(sale_addr(l_sdata), SALE_CANCEL, -1, null(), body), 1);
+    return 0;
+}
+
+int run_cmd(int cmd, int who, int value) impure {
+    if (cmd == CMD_W_WITHDRAW) { return cmd_withdraw(who, value); }
+    if (cmd == CMD_W_DELIST) { return cmd_delist(who, value); }
+    if (cmd == CMD_W_RELIST) { return cmd_relist(who, value); }
+    if (cmd == CMD_W_RENEW) { return cmd_renew(who, value); }
+    if (cmd == CMD_W_SYNC) { return cmd_sync(who, value); }
+    if (cmd == CMD_W_RECHECK) { return cmd_recheck(who, value); }
+    if (cmd == CMD_W_CLOSE) { return cmd_close(who, value); }
+    if (cmd == CMD_W_RESCUE) { return cmd_rescue(who, value); }
+    if (cmd == CMD_W_RECALL) { return cmd_recall(who, value); }
+    if (cmd == CMD_W_RETURN) { return cmd_return(who, value); }
+    return 115;
+}
+
+;; ===== Подписанное действие (9) =====
+;; Смена ключа: ^(ключ 256, эпоха 32, подпись 512) с подписью MASTER_KEY над (SKEY, NET_ID, VERSION, ключ, эпоха)
+;; lazy — ключ приложен к SACT: тот же ключ той же эпохи уже мог прийти отдельным SKEY (9.4), это не ошибка
+int apply_key(cell kc, int lazy) impure {
+    slice k = kc.begin_parse();
+    int key = k~load_uint(256);
+    int epoch = k~load_uint(32);
+    slice sig = k~load_bits(512);
+    cell signed = begin_cell().store_uint(op::SKEY, 32).store_int(NET_ID, 32).store_uint(VERSION, 16)
+        .store_uint(key, 256).store_uint(epoch, 32).end_cell();
+    if (MASTER_KEY == 0) { return 114; } ;; нулевой ключ ed25519 слабый: смены ключа нет (замечание Алекса, п. 8)
+    if (~ check_signature(cell_hash(signed), sig, MASTER_KEY)) { return 114; }
+    var (paid, lastpay, seq, signer, old_epoch, till, fwd, name) = k_unpack();
+    if (lazy & (epoch == old_epoch) & (key == signer)) { return 0; }
+    if (epoch <= old_epoch) { return 114; }
+    k_pack(paid, lastpay, seq, key, epoch, till, fwd, name);
+    return 0;
+}
+
+int price_ok?(int price) {
+    return (price > 0) & (price < (1 << 64));
+}
+
+int do_action(slice body, int value) impure {
+    int qid = body~load_uint(64);
+    int action = body~load_uint(8);
+    int seq = body~load_uint(32);
+    int valid = body~load_uint(32);
+    cell params = body~load_ref();
+    slice sig = body~load_bits(512);
+    cell key = body~load_maybe_ref();
+    if (~ s_reg) { return 102; }
+    if (~ null?(key)) {
+        int e = apply_key(key, -1);
+        if (e) { return e; }
+    }
+    var (paid, lastpay, s_seq, s_signer, epoch, till, fwd, name) = k_unpack();
+    int till_new = till;
+    int fwd_new = fwd;
+    if (s_signer == 0) { return 110; }
+    cell signed = begin_cell().store_uint(TAG_ACTION, 32).store_int(NET_ID, 32).store_uint(VERSION, 16)
+        .store_slice(my_address()).store_uint(action, 8).store_uint(seq, 32).store_uint(valid, 32)
+        .store_uint(cell_hash(params), 256).end_cell();
+    if (~ check_signature(cell_hash(signed), sig, s_signer)) { return 107; }
+    if (now() > valid) { return 108; }
+    if (seq != s_seq) { return 109; }
+    slice ps = params.begin_parse();
+    int st = s_state;
+    if (action == A_LIST) {
+        int price = ps~load_coins();
+        slice fee_addr = ps~load_msg_addr();
+        int factor = ps~load_uint(17);
+        if (st != ST_HELD) { return 102; }
+        if (s_doubt) { return 118; }
+        if (factor > MAX_FEE_FACTOR) { return 111; }
+        ;; адрес комиссии — обычный адрес в workchain 0: домен не примет перевод с response в другом workchain (dns:82)
+        if (fee_addr.slice_bits() != 267) { return 111; }
+        if (fee_addr.preload_uint(11) != 0x400) { return 111; }
+        if (~ price_ok?(price)) { return 112; }
+        if (net_of(price, factor) < MIN_NET) { return 119; }
+        if (value < CMD_LIST) { return 103; }
+        l_price = price;
+        p_fee_addr = fee_addr;
+        l_fee_factor = factor;
+        list_step1(LIST_NFT_GAS, 1);
+    } elseif (action == A_PRICE) {
+        int price = ps~load_coins();
+        if (st != ST_LISTED) { return 102; }
+        if (~ price_ok?(price)) { return 112; }
+        if (net_of(price, l_fee_factor) < MIN_NET) { return 119; }
+        if (value < CMD_PRICE) { return 103; }
+        int prev = l_price;
+        l_price = price;
+        l_minprice = min(l_minprice, price);
+        to_sale(SALE_PRICE, begin_cell().store_uint(op::sale_change_price, 32).store_uint(prev, 64)
+            .store_coins(price).store_uint(0, 1).end_cell(), 1);
+    } elseif (action == A_OFFER) {
+        slice offer = ps~load_msg_addr();
+        int fwd = ps~load_coins();
+        if ((st != ST_HELD) & (st != ST_LISTED)) { return 102; }
+        if (s_doubt) { return 118; }
+        if (fwd < OFFER_MIN_FWD) { return 113; }
+        int need = fwd + NFT_GAS + 2 * SYNC_GAS + CELL_GAS;
+        if (st == ST_LISTED) {
+            need += CMD_DELIST + CMD_LIST;
+        }
+        if (value < need) { return 103; }
+        p_peer = offer;
+        fwd_new = fwd;
+        if (st == ST_HELD) {
+            int q = next_q();
+            s_opq = q;
+            s_state = ST_OFFER;
+            s_opat = now();
+            s_pending = P_NONE;
+            s_chain += 2 * SYNC_GAS;
+            send_to(g_nft, fwd + NFT_GAS, -1, transfer_body(q, offer, my_address(), fwd, null()), 1);
+        } else { ;; с лота: сначала снятие (14.2)
+            s_pending = P_OFFER;
+            s_chain += fwd + NFT_GAS + 2 * SYNC_GAS + CMD_LIST;
+            send_cancel(1);
+        }
+    } elseif (action == A_PLEDGE) {
+        slice lombard = ps~load_msg_addr();
+        int fwd = ps~load_coins();
+        int ptill = ps~load_uint(32);
+        cell payload = ps~load_ref();
+        if (st != ST_HELD) { return 102; }
+        if (s_doubt) { return 118; }
+        if (fwd < LOAN_MIN_FWD) { return 113; }
+        if (value < fwd + NFT_GAS + 2 * SYNC_GAS + CELL_GAS) { return 103; }
+        p_peer = lombard;
+        till_new = ptill;
+        p_pledge = 0;
+        bit_set(B_PFIXED, -1); ;; отскок от прежнего займа цену нового не вернёт
+        int q = next_q();
+        s_opq = q;
+        s_state = ST_PLEDGING;
+        s_opat = now();
+        s_pending = P_NONE;
+        s_chain += 2 * SYNC_GAS;
+        send_to(g_nft, fwd + NFT_GAS, -1, transfer_body(q, lombard, my_address(), fwd, payload), 1);
+    } elseif ((action == A_PLEDGE_LIST) | (action == A_PLEDGE_PRICE)) {
+        int price = ps~load_coins();
+        if (st != ST_PLEDGED) { return 102; }
+        if (~ price_ok?(price)) { return 112; }
+        if (action == A_PLEDGE_LIST) {
+            if (value < L_LIST_GAS + CMD_LOMBARD) { return 103; }
+            send_to(p_peer, L_LIST_GAS, -1, begin_cell().store_uint(op::l_list, 32).store_uint(next_q(), 64)
+                .store_slice(g_nft).store_coins(price).end_cell(), 1);
+        } else {
+            if (value < L_CHANGE_GAS + CMD_LOMBARD) { return 103; }
+            ;; прежняя цена — в query_id: если Ломбард откажет, отскок вернёт её (5.2.1)
+            send_to(p_peer, L_CHANGE_GAS, -1, begin_cell().store_uint(op::l_price, 32).store_uint(p_pledge, 64)
+                .store_slice(g_nft).store_coins(price).end_cell(), 1);
+        }
+        p_pledge = price;
+        bit_set(B_PFIXED, 0);
+    } else {
+        return 102;
+    }
+    k_pack(paid, lastpay, s_seq + 1, s_signer, epoch, till_new, fwd_new, name);
+    owner_accepted();
+    return 0;
+}
+
+;; ===== Адрес домена из имени по своим константам (4.2, 8.1 шаг 3) =====
+;; hash(StateInit(код элемента, данные)) без самого кода: хэш ячейки StateInit считается из хэшей и глубин ссылок
+int item_addr_hash(cell name) {
+    cell data = begin_cell().store_uint(cell_hash(name), 256).store_slice(dns_collection()).end_cell();
+    builder b = begin_cell().store_uint(2, 8).store_uint(1, 8).store_uint(0x34, 8)
+        .store_uint(DNS_ITEM_CODE_DEPTH, 16).store_uint(cell_depth(data), 16)
+        .store_uint(DNS_ITEM_CODE_HASH, 256).store_uint(cell_hash(data), 256);
+    return string_hash(b.end_cell().begin_parse());
+}
+
+;; ===== Входящие =====
+() on_bounce(slice sender, int value, slice body) impure {
+    body~skip_bits(32); ;; 0xffffffff
+    int op = body~load_uint(32);
+    int q = body~load_uint(64);
+    int avail = max(value - CELL_GAS, 0);
+    if (same(sender, g_nft) & (op == op::transfer)) {
+        if ((q != 0) & (q == s_syncq)) {
+            if (~ bit?(B_SYNCOWN)) { to_payer(); } ;; сверку оплатила цепочка — отскок её
+            on_not_found(avail);
+            return ();
+        }
+        ;; отскок перевода или прежней сверки: прежнюю сверку могла слать команда владельца — остаток владельцу
+        ;; (отскок шага 1 цепочки плательщика отдаёт ему on_op_bounce)
+        int theirs = theirs?(q); ;; отскочил перевод плательщика: его деньги — ему, в каком бы состоянии ни была ячейка
+        if (theirs) {
+            settle(q);
+        }
+        if ((q != 0) & (q == s_opq)) {
+            on_op_bounce();
+        }
+        if (theirs) {
+            g_refund = payer();
+        }
+        return ();
+    }
+    if ((op == op::sale_cancel) & payer?() & (q != 0) & (q == payq())) { ;; снятие плательщика отскочило (11): от прежней
+        ;; продажи или от нынешней — номер его снятия уникален, отскок не подделать (ревью #1136: после нового выставления
+        ;; прежняя продажа не проходит проверку from_last)
+        settle(q);
+        if (running?() & (s_state == ST_DELISTING)) { ;; цепочка идёт: в её запас; сверка — если это текущее снятие
+            pot_add(avail);
+            if ((q == s_opq) & (s_chain >= SYNC_GAS)) {
+                s_chain -= SYNC_GAS;
+                send_sync(SYNC_MSG, 1 + 2);
+            }
+        } else { ;; цепочка уже кончилась (лот купили, пока снятие шло; снятие повторил владелец): отскок — ему
+            g_refund = payer();
+        }
+        return ();
+    }
+    int from_sale = is_set(l_sale, sender);
+    int from_last = is_set(l_last, sender) & is_none(l_sale); ;; поздний отскок от прежней продажи — только без новой (правка Алекса, п. 4)
+    if (from_sale | from_last) {
+        if (op == op::sale_change_price) { ;; 5.2.1: цена, которая стояла до первой отскочившей смены
+            if (~ bit?(B_FIXED)) {
+                l_price = q;
+                bit_set(B_FIXED, -1);
+            }
+            return (); ;; сверки из отскока нет: от SALE_PRICE не остаётся на неё (5.2)
+        }
+        if (from_sale & (op == op::sale_cancel) & (s_state == ST_DELISTING) & (q == s_opq)) {
+            if (running?() & bit?(B_OPOWN)) {
+                own_cancel_back(avail);
+                return ();
+            }
+            pot_add(avail);
+            if (s_chain >= SYNC_GAS) {
+                s_chain -= SYNC_GAS;
+                send_sync(SYNC_MSG, 1 + 2);
+            }
+            return ();
+        }
+        if (from_sale & (op == op::sale_deploy) & (s_state == ST_LISTED)) { ;; 404: продажа уже завершена
+            s_doubt = -1;
+            return ();
+        }
+        return ();
+    }
+    if (is_set(p_peer, sender) & (op == op::l_price) & (s_state == ST_PLEDGED)) { ;; Ломбард отказал в смене цены
+        if (~ bit?(B_PFIXED)) { ;; 5.2.1: цена, что стояла до первой отскочившей смены
+            p_pledge = q;
+            bit_set(B_PFIXED, -1);
+        }
+    }
+}
+
+;; Деньги и сообщения от своего домена (6.3)
+() from_nft(int op, slice body, int value) impure {
+    int avail = max(value - CELL_GAS, 0);
+    if (op == op::ownership_assigned) {
+        int q = body~load_uint(64);
+        slice prev = body~load_msg_addr();
+        if (same(prev, my_address()) & (q != 0) & (q == s_syncq)) {
+            if (chain_state?(s_state) & (~ (running?() & bit?(B_SYNCOWN)))) { pot_add(avail); }
+            on_found();
+            return ();
+        }
+        if ((s_state == ST_NEW) | (s_state == ST_EMPTY)) {
+            set_held();
+            return ();
+        }
+        ;; Ломбард вернул домен: отказ с причиной (L5) или выкуп из залога (query_id 0, 8da220dc) — домен уже здесь
+        if (((s_state == ST_PLEDGING) | (s_state == ST_PLEDGED)) & is_set(p_peer, prev)) {
+            set_held();
+            chain_end();
+            return ();
+        }
+        ;; оффер вернул домен раньше ответа сверки (порядок сообщений разных контрактов не гарантирован; замечание Алекса
+        ;; к f27fc0e5, п. 6): «найдено» — с отложенным выставлением; поздний ответ сверки уже не наш (syncQ = 0)
+        if ((s_state == ST_OFFER) & is_set(p_peer, prev)) {
+            pot_add(avail);
+            on_found();
+            return ();
+        }
+        ;; уведомление о переводе снятием: снятие повторил владелец в цепочке плательщика — деньги владельца
+        if (chain_state?(s_state) & (~ (running?() & bit?(B_OPOWN) & (q == s_opq)))) { pot_add(avail); }
+        return ();
+    }
+    if (op == op::excesses) {
+        int q = body~load_uint(64);
+        if (theirs?(q)) { ;; снятие или перевод плательщика выполнены: номер больше не в пути (11)
+            settle(q);
+            ifnot (running?()) { ;; цепочка уже кончилась — сдача его; из «пустой» и «в залоге» — сверка из неё, как у чужой сдачи
+                g_refund = payer();
+                if (((s_state == ST_EMPTY) | (s_state == ST_PLEDGED)) & (avail >= SYNC_GAS)) {
+                    sync_from(avail);
+                }
+                return ();
+            }
+            if (q != s_opq) { ;; снятие плательщика, после которого владелец снял ещё раз: его сдача
+                if (chain_state?(s_state)) {
+                    pot_add(avail);
+                } else {
+                    to_payer();
+                }
+                return ();
+            }
+        }
+        if ((q != 0) & (q == s_opq)) {
+            on_op_excess(avail);
+        } else {
+            on_other_excess(avail);
+        }
+        return ();
+    }
+    if (op == op::dns_balance_release) {
+        if (s_state != ST_PLEDGED) {
+            set_empty(GONE_EXPIRED);
+        }
+        return ();
+    }
+}
+
+;; LoanState от Ломбарда (14.4; #1107 8da220dc): {q, nft, open 1, borrower addr?, graceEnd 32, place 8, reason 8}.
+;; Причины закрытого: 1 выкуп, 2 изъятие на склад (Claim), 3 продажа, 4 списан владельцем (WriteOffLoan), 0 — неизвестно
+() on_loan_state(slice body, int value) impure {
+    int avail = max(value - CELL_GAS, 0);
+    body~load_msg_addr(); ;; nft
+    int open = body~load_int(1);
+    slice borrower = body~load_msg_addr();
+    if (body.slice_bits() < 48) { return (); } ;; длинный borrower без хвоста: деньги — владельцу
+    int till = body~load_uint(32);
+    body~load_uint(8); ;; place
+    int reason = body~load_uint(8);
+    int mine = same(borrower, my_address());
+    int closing = bit?(B_CLOSING);
+    bit_set(B_CLOSING, 0);
+    if (open & mine) { ;; займ открыт
+        k_set_until(till);
+        if (s_state == ST_PLEDGING) {
+            s_state = ST_PLEDGED;
+            chain_end();
+        }
+        return ();
+    }
+    if (open) { ;; открыт, но не наш: домен ушёл из нашего займа — не ждём его
+        if ((s_state == ST_PLEDGED) | (s_state == ST_PLEDGING)) {
+            p_pledge = 0;
+            set_empty(GONE_LOAN);
+        }
+        return ();
+    }
+    if (mine & (reason == 1)) { ;; выкуп: домен идёт или уже пришёл — сверка
+        int gas = avail + (s_state == ST_PLEDGING ? s_chain : 0);
+        if (gas >= SYNC_GAS) {
+            if (s_state == ST_PLEDGING) { s_chain = max(s_chain - SYNC_GAS, 0); }
+            send_sync(SYNC_MSG, 1 + 2);
+        }
+        return ();
+    }
+    ;; займа нет или закрыт не выкупом. В «закладывается» — только закрытый наш займ с причиной 2–4: выплата потерялась,
+    ;; а займ закрыли Claim, продажей или списанием (замечание Алекса к f27fc0e5, п. 5)
+    ;; после «закрыть» (срок залога прошёл) в «закладывается» хватает любого такого ответа: иначе выхода нет
+    if ((s_state == ST_PLEDGED) | ((s_state == ST_PLEDGING) & ((mine & (reason >= 2) & (reason <= 4)) | closing))) {
+        p_pledge = 0;
+        set_empty(GONE_LOAN);
+    }
+}
+
+;; Деньги и сообщения от peer (оффер или Ломбард) — не команды (6, M4)
+() from_peer(int op, slice body, int value) impure {
+    int st = s_state;
+    int avail = max(value - CELL_GAS, 0);
+    ;; LoanState от Ломбарда (14.4, 8da220dc; Алекс к #1181): с любым номером и в любом состоянии не падает, деньги —
+    ;; владельцу, как перевод без op. Номер 0 (Ломбард сам, с деньгами конца займа) разбирается отдельно и с opQ не
+    ;; сравнивается: там 0 значит «не ждёт»
+    if (op == op::l_state) {
+        ;; q 64, nft 267, open 1, borrower ≥ 2, graceEnd 32, place 8, reason 8
+        if (body.slice_bits() < 64 + 267 + 1 + 2 + 48) { return (); }
+        int q = body~load_uint(64);
+        slice b = body;
+        slice nft = b~load_msg_addr();
+        if (~ same(nft, g_nft)) { return (); }
+        if (q == 0) {
+            int open = b~load_int(1);
+            slice borrower = b~load_msg_addr();
+            if (b.slice_bits() < 48) { return (); }
+            b~skip_bits(40);
+            int reason = b~load_uint(8);
+            ;; в «закладывается» — только причины 2–4: выплата займа потерялась, а займ уже закрыт Claim, продажей или
+            ;; списанием (15.2 → 14.4); выкуп (1) там невозможен без выплаты, его ждёт сверка
+            int pledging = (st == ST_PLEDGING) & (reason >= 2);
+            if (((st == ST_PLEDGED) | pledging) & (~ open) & same(borrower, my_address()) & (reason >= 1) & (reason <= 4)) {
+                if (reason == 1) { ;; выкуп: домен идёт или уже пришёл — сверка из этих денег
+                    if (avail >= SYNC_GAS) {
+                        send_sync(SYNC_MSG, 1 + 2);
+                    }
+                } else { ;; Claim, продажа из залога, списание — «пустая», деньги и запас цепочки владельцу
+                    p_pledge = 0;
+                    set_empty(GONE_LOAN);
+                }
+            }
+            return ();
+        }
+        if ((q == s_opq) & ((st == ST_PLEDGED) | (st == ST_PLEDGING))) {
+            on_loan_state(body, value);
+        }
+        return ();
+    }
+    if (st == ST_OFFER) {
+        if ((op == 0) & (body.slice_bits() == 48)) {
+            if (body.preload_uint(48) == 0x50726f666974) { ;; "Profit"
+                set_empty(GONE_OFFER);
+            }
+        }
+        return ();
+    }
+    if (st == ST_PLEDGING) {
+        if ((op == 0) | (op == -1)) { ;; выплата займа (sale:1796-1802)
+            s_state = ST_PLEDGED;
+            chain_end();
+        }
+        return ();
+    }
+    if (st == ST_PLEDGED) { ;; ответы Ломбарда, остаток продажи из залога, «домен возвращён»: сверка (5.2)
+        if (avail >= SYNC_GAS) {
+            sync_from(avail);
+        }
+        return ();
+    }
+}
+
+;; От сейфа (6.2)
+() from_vault(int op, slice body, int value) impure {
+    if (op == op::SACT) { ;; из пачки SBAT (6.4): тело как у владельца, query_id читает do_action
+        int e = do_action(body, value);
+        throw_if(e, e);
+        g_refund = g_owner;
+        g_base = 2;
+        return ();
+    }
+    int q = body~load_uint(64);
+    if (op == op::SREG) {
+        cell name = body~load_ref();
+        int paid = body~load_uint(32);
+        throw_unless(117, name.begin_parse().slice_refs() == 0);
+        throw_unless(117, same(std_addr(item_addr_hash(name)), g_nft));
+        s_reg = -1;
+        var (old_paid, lastpay, seq, signer, epoch, till, fwd, _) = k_unpack();
+        k_pack(max(old_paid, paid), lastpay, seq, signer, epoch, till, fwd, name);
+        if (((s_state == ST_NEW) | (s_state == ST_EMPTY)) & (s_syncq == 0)) {
+            send_sync(SYNC_MSG, 1 + 2);
+        }
+        g_refund = g_owner;
+        g_base = 3;
+        return ();
+    }
+    if (op == op::SPAY) {
+        int num = body~load_uint(32);
+        int years = body~load_uint(8);
+        var (paid, lastpay, seq, signer, epoch, till, fwd, name) = k_unpack();
+        if (num > lastpay) {
+            k_pack(min(max(paid, now()) + years * PAY_YEAR, 0xffffffff), num, seq, signer, epoch, till, fwd, name);
+        }
+        g_refund = g_owner; ;; сейф свой остаток уже вернул владельцу — сдача ему
+        g_base = 3;         ;; из PAY_GAS пополняется запас на хранение (11)
+        return ();
+    }
+    if (op == op::SCMD) {
+        int cmd = body~load_uint(8);
+        slice response = body~load_msg_addr();
+        run_cmd(cmd, 2, value); ;; неприменимая команда в пачке — не ошибка (6.2)
+        g_refund = response;
+        g_base = 2;
+        return ();
+    }
+    throw(0xffff);
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    slice sender = cs~load_msg_addr();
+    load_data();
+    int chain_before = s_chain;
+    int st0 = s_state;
+    int from0 = s_from;
+    g_out = empty_tuple();
+    g_refund = g_owner;
+    g_base = 0;
+
+    if (flags & 1) {
+        on_bounce(sender, msg_value, body);
+    } else {
+        int op = -1;
+        if (body.slice_bits() >= 32) {
+            op = body~load_uint(32);
+        }
+        if (same(sender, g_nft)) {
+            from_nft(op, body, msg_value);
+        } elseif (is_set(l_sale, sender)) {
+            ;; деньги без тела от своей продажи — покупка, если не меньше выручки по самой низкой цене (5.2)
+            int st = s_state;
+            if ((op == -1) & ((st == ST_LISTING) | (st == ST_LISTED) | (st == ST_DELISTING))
+                & (msg_value >= net_of(l_minprice, l_fee_factor))) {
+                sale_done();
+                set_empty(GONE_SOLD);
+            }
+        } elseif (is_set(l_last, sender)) {
+            ;; деньги от прежней продажи — владельцу
+        } elseif (is_set(p_peer, sender) & (~ same(sender, g_owner))) {
+            from_peer(op, body, msg_value);
+        } elseif (same(sender, g_vault)) {
+            from_vault(op, body, msg_value);
+        } else {
+            int who = same(sender, g_owner) ? 1 : 0;
+            if (op == -1) { ;; пустой перевод: владелец пополняет запас, остальным — возврат
+                throw_unless(0xffff, who);
+                g_base = 1;
+                g_refund = addr_none();
+            } elseif (op == op::ownership_assigned) { ;; чужой NFT: вернуть prev_owner (6.3)
+                body~load_uint(64);
+                slice prev = body~load_msg_addr();
+                out(build_msg(sender, 0, -1, null(), transfer_body(0, prev, prev, 0, null())), 128 + 2);
+                g_refund = addr_none();
+                g_base = 4; ;; резерв — только прежний баланс: всё пришедшее с NFT уходит обратно
+            } elseif (op == op::excesses) {
+                ;; чужая сдача — владельцу
+            } else {
+                g_refund = sender;
+                g_base = who ? 2 : 0;
+                int e = 0;
+                if (op == 0) {
+                    int cmd = word_cmd(read_word(body));
+                    e = cmd ? run_cmd(cmd, who, msg_value) : 115;
+                } elseif (op == op::SSYN) {
+                    e = run_cmd(CMD_W_SYNC, who, msg_value);
+                } elseif (op == op::SRNW) {
+                    e = run_cmd(CMD_W_RENEW, who, msg_value);
+                } elseif (op == op::SACT) {
+                    e = who ? do_action(body, msg_value) : 100;
+                } elseif (op == op::SKEY) {
+                    body~load_uint(64);
+                    e = apply_key(body~load_ref(), 0);
+                } else {
+                    e = 0xffff;
+                }
+                throw_if(e, e);
+            }
+        }
+    }
+
+    ;; Цепочка плательщика кончилась, когда ячейка вышла из «снимается», «выставляется» и «забирается»; сам плательщик забывается,
+    ;; когда вернулось и его снятие (payQ = 0). Больше ему ничего не уйдёт
+    if (running?() & (s_state != ST_DELISTING) & (s_state != ST_LISTING) & (s_state != ST_WITHDRAWING)) {
+        bit_set(B_RUN | B_SYNCOWN | B_OPOWN, 0);
+    }
+    if ((~ running?()) & (payq() == 0) & (payw() == 0)) {
+        set_payer(addr_none(), 0, 0);
+    }
+
+    ;; Деньги (11): резерв = запас до сообщения (без денег цепочки) + новые деньги цепочки, остальное — g_refund
+    int base0 = max(my_balance - msg_value - chain_before, 0);
+    int base = base0;
+    if (g_base == 1) {
+        base += msg_value;
+    }
+    if (g_base == 2) { ;; команды владельца восполняют запас (замечание Алекса, п. 4), кроме «пустой» (15.2 → 11)
+        base = min(base, CELL_SWEEP);
+        if ((s_state != ST_EMPTY) & (st0 != ST_EMPTY)) { ;; и `забрать` из «пустой» (ревью #1136)
+            base = max(base, CELL_RESERVE);
+        }
+    }
+    if (g_base == 3) { ;; SREG: запас ячейки и деньги на будущий SBCK (домен может прийти позже сверки SREG)
+        base = max(base, CELL_RESERVE + MARK_KEEP);
+    }
+    if ((s_state == ST_EMPTY) & (st0 != ST_EMPTY) & (~ ((st0 == ST_WITHDRAWING) & (from0 == ST_EMPTY)))) { ;; стала «пустой» (SGON уже ушёл): запас на будущий SBCK
+        base = max(base, CELL_RESERVE + MARK_KEEP);
+    }
+    if ((s_state == ST_HELD) & ((st0 == ST_EMPTY) | ((st0 == ST_WITHDRAWING) & (from0 == ST_EMPTY)))) { ;; SBCK из запаса
+        base = max(base - MARK_KEEP, CELL_RESERVE);
+    }
+    ;; первый резерв — запас, каким он был (или меньше), и деньги цепочки; пополнение запаса — вторым, после очереди
+    ;; сообщений: только из того, что осталось (15.2 → 11)
+    raw_reserve(g_base == 4 ? max(my_balance - msg_value, 0) : min(base, base0) + s_chain, 2);
+    int n = g_out.tuple_length();
+    int i = 0;
+    while (i < n) {
+        tuple t = tuple_at(g_out, i);
+        cell m = first(t);
+        int mode = second(t);
+        send_raw_message(m, mode);
+        i += 1;
+    }
+    if (base > base0) {
+        raw_reserve(base - base0, 2);
+    }
+    if (~ is_none(g_refund)) {
+        send_raw_message(begin_cell().store_uint(0x10, 6).store_slice(g_refund).store_coins(0)
+            .store_uint(0, 1 + 4 + 4 + 64 + 32 + 1 + 1).end_cell(), 128 + 2);
+    }
+    save_data();
+}
+
+;; ===== Get-методы (4.1) =====
+;; Как pledge:91-94: владелец в кошельке — человек. Только в «в ячейке»
+(slice, slice, slice, int, int, slice, int) get_sale_data() method_id {
+    load_data();
+    throw_unless(102, s_state == ST_HELD);
+    return (g_vault, g_nft, g_owner, 0, 0, g_vault, 0);
+}
+
+slice get_nft_address() method_id { load_data(); return g_nft; }
+slice get_owner() method_id { load_data(); return g_owner; }
+slice get_vault() method_id { load_data(); return g_vault; }
+
+;; Всё состояние (для сайта, тестов и выхода без сайта)
+_ get_safe_cell() method_id {
+    load_data();
+    return (s_state, s_reg, s_pending, s_doubt, bit?(B_CLOSING), s_gone, s_from, s_qseq, s_opq, s_syncq, s_syncat, s_opat,
+        s_chain, s_renewed, g_k,
+        l_sale, l_last, l_price, l_minprice, bit?(B_FIXED), l_fee_factor, l_sdata,
+        p_fee_addr, p_peer, p_pledge, payer(), payq(), running?());
+}
