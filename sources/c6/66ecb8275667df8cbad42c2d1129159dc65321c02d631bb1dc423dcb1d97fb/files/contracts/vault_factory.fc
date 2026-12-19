@@ -1,0 +1,170 @@
+;; ============================================================================
+;; SplitMint VaultFactory (~1.2 KB FunC)
+;; - Stateless/singleton deployer holding the canonical `DnsMintVault` v8 TVM code cell.
+;; - Any LP wallet deploys a new `DnsMintVault` with a ~250-byte `DeployPeerVault`
+;;   (`0x10000009`) message and ZERO StateInit attached, permanently bypassing the
+;;   85 KB TonConnect HTTP bridge body ceiling across all TON wallets!
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+int slice_bits(slice s) asm "SBITS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+int equal_slices(slice a, slice b) asm "SDEQ";
+int cell_hash(cell c) asm "HASHCU";
+(int, int) parse_std_addr(slice s) asm "REWRITESTDADDR";
+() raw_reserve(int amount, int mode) impure asm "RAWRESERVE";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+
+const int OP_DEPLOY_PEER_VAULT  = 0x10000009;
+const int OP_VAULT_TOP_UP       = 0x60000002;
+const int OP_FACTORY_SET_CODE   = 0x500000f1;
+const int MIN_FACTORY_RESERVE   = 10000000; ;; 0.01 TON
+const int MIN_DEPLOY_ATTACH     = 80000000; ;; 0.08 TON
+
+global slice g_owner;
+global slice g_ton_dns_collection;
+global slice g_webdom_marketplace;
+global int g_deployed_count;
+global cell g_vault_code;
+global cell g_ton_dns_item_code;
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    g_owner = ds~load_msg_addr();
+    g_ton_dns_collection = ds~load_msg_addr();
+    g_webdom_marketplace = ds~load_msg_addr();
+    g_deployed_count = ds~load_uint(64);
+    g_vault_code = ds~load_ref();
+    g_ton_dns_item_code = ds~load_ref();
+}
+
+() save_data() impure inline_ref {
+    set_data(
+        begin_cell()
+            .store_slice(g_owner)
+            .store_slice(g_ton_dns_collection)
+            .store_slice(g_webdom_marketplace)
+            .store_uint(g_deployed_count, 64)
+            .store_ref(g_vault_code)
+            .store_ref(g_ton_dns_item_code)
+            .end_cell()
+    );
+}
+
+(cell, slice) build_vault_state_init(slice vault_owner, int salt, cell cfg_cell, cell wd_cell) inline_ref {
+    cell peer_cfg_ref = begin_cell()
+        .store_slice(cfg_cell.begin_parse())
+        .store_slice(wd_cell.begin_parse())
+        .end_cell();
+    cell init_data = begin_cell()
+        .store_uint(0, 1)
+        .store_slice(vault_owner)
+        .store_uint(salt, 64)
+        .store_slice(g_ton_dns_collection)
+        .store_slice(g_webdom_marketplace)
+        .store_ref(g_ton_dns_item_code)
+        .store_ref(peer_cfg_ref)
+        .end_cell();
+    cell state_init = begin_cell()
+        .store_uint(0, 2)
+        .store_uint(1, 1)
+        .store_ref(g_vault_code)
+        .store_uint(1, 1)
+        .store_ref(init_data)
+        .store_uint(0, 1)
+        .end_cell();
+    slice target_addr = begin_cell()
+        .store_uint(4, 3)
+        .store_int(0, 8)
+        .store_uint(cell_hash(state_init), 256)
+        .end_cell()
+        .begin_parse();
+    return (state_init, target_addr);
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    if (flags & 1) {
+        return ();
+    }
+    slice sender_addr = cs~load_msg_addr();
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+
+    load_data();
+    int op = in_msg_body~load_uint(32);
+
+    if (op == OP_DEPLOY_PEER_VAULT) {
+        throw_unless(401, msg_value >= MIN_DEPLOY_ATTACH);
+        int query_id = in_msg_body~load_uint(64);
+        slice vault_owner = in_msg_body~load_msg_addr();
+        (int wc, _) = parse_std_addr(vault_owner);
+        throw_unless(402, wc == 0);
+        int salt = in_msg_body~load_uint(64);
+        cell cfg_cell = in_msg_body~load_ref();
+        cell wd_cell = in_msg_body~load_ref();
+
+        (cell state_init, slice target_addr) = build_vault_state_init(vault_owner, salt, cfg_cell, wd_cell);
+        g_deployed_count += 1;
+        save_data();
+
+        int keep_bal = my_balance - msg_value;
+        if (keep_bal < MIN_FACTORY_RESERVE) {
+            keep_bal = MIN_FACTORY_RESERVE;
+        }
+        raw_reserve(keep_bal, 0);
+
+        cell body = begin_cell()
+            .store_uint(OP_VAULT_TOP_UP, 32)
+            .store_uint(query_id, 64)
+            .end_cell();
+        cell msg = begin_cell()
+            .store_uint(0x18, 6)
+            .store_slice(target_addr)
+            .store_coins(0)
+            .store_uint(0, 105)
+            .store_uint(1, 1) ;; init present
+            .store_uint(1, 1) ;; init as ref
+            .store_ref(state_init)
+            .store_uint(1, 1) ;; body as ref
+            .store_ref(body)
+            .end_cell();
+        send_raw_message(msg, 128);
+        return ();
+    }
+
+    if (op == OP_FACTORY_SET_CODE) {
+        throw_unless(403, equal_slices(sender_addr, g_owner));
+        int query_id = in_msg_body~load_uint(64);
+        g_vault_code = in_msg_body~load_ref();
+        save_data();
+        return ();
+    }
+}
+
+(slice, slice, slice, int, int) get_factory_data() method_id {
+    load_data();
+    return (
+        g_owner,
+        g_ton_dns_collection,
+        g_webdom_marketplace,
+        cell_hash(g_vault_code),
+        g_deployed_count
+    );
+}
+
+slice compute_vault_address(slice vault_owner, int salt, cell cfg_cell, cell wd_cell) method_id {
+    load_data();
+    (_, slice target_addr) = build_vault_state_init(vault_owner, salt, cfg_cell, wd_cell);
+    return target_addr;
+}
