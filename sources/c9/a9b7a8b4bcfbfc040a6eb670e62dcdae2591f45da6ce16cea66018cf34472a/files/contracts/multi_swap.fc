@@ -1,0 +1,1078 @@
+#include "stdlib.fc";
+#pragma version =0.4.6;
+#pragma allow-post-modification;
+#pragma compute-asm-ltr;
+
+;; MultiSwap_MultiSwap.headers.fc
+;;
+;; Header files for MultiSwap
+;; NOTE: declarations are sorted for optimal order
+;;
+
+;; __tact_store_address_opt
+builder __tact_store_address_opt(builder b, slice address) inline;
+
+;; __tact_context_get
+(int, slice, int, slice) __tact_context_get() inline;
+
+;; __tact_context_get_sender
+slice __tact_context_get_sender() inline;
+
+;; __tact_string_builder_start
+tuple __tact_string_builder_start(builder b) inline;
+
+;; __tact_string_builder_start_comment
+tuple __tact_string_builder_start_comment() inline;
+
+;; __tact_string_builder_end
+cell __tact_string_builder_end(tuple builders) inline;
+
+;; __tact_string_builder_append
+((tuple), ()) __tact_string_builder_append(tuple builders, slice sc) inline_ref;
+
+;; __tact_dict_get_slice_int
+int __tact_dict_get_slice_int(cell d, int kl, slice k, int vl) inline;
+
+;; __tact_dict_min_slice_int
+(slice, int, int) __tact_dict_min_slice_int(cell d, int kl, int vl) inline;
+
+;; __tact_dict_next_slice_int
+(slice, int, int) __tact_dict_next_slice_int(cell d, int kl, slice pivot, int vl) inline;
+
+;; __tact_dict_set_slice_int
+(cell, ()) __tact_dict_set_slice_int(cell d, int kl, slice k, int v, int vl) inline;
+
+;; $NftTransfer$_store
+builder $NftTransfer$_store(builder build_0, (int, slice, slice, cell, int, slice) v) inline;
+
+;; $NftTransfer$_store_cell
+cell $NftTransfer$_store_cell((int, slice, slice, cell, int, slice) v, builder b) inline;
+
+;; $JettonTransfer$_store
+builder $JettonTransfer$_store(builder build_0, (int, int, slice, slice, cell, int, slice) v) inline;
+
+;; $JettonTransfer$_store_cell
+cell $JettonTransfer$_store_cell((int, int, slice, slice, cell, int, slice) v, builder b) inline;
+
+;; $ProvideWalletAddress$_store
+builder $ProvideWalletAddress$_store(builder build_0, (int, slice, int) v) inline;
+
+;; $ProvideWalletAddress$_store_cell
+cell $ProvideWalletAddress$_store_cell((int, slice, int) v, builder b) inline;
+
+;; $Terms$_load
+(slice, ((slice, slice, cell, cell, int, int, int, int, slice, int))) $Terms$_load(slice sc_0) inline;
+
+;; $MultiSwap$_store
+builder $MultiSwap$_store(builder build_0, (slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) v) inline;
+
+;; $MultiSwap$_load
+(slice, ((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int))) $MultiSwap$_load(slice sc_0) inline;
+
+;; $Context$_get_value
+_ $Context$_get_value((int, slice, int, slice) v) inline;
+
+;; $Progress$_to_external
+(int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int) $Progress$_to_external(((int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) v) inline;
+
+;; $MultiSwap$init$_load
+(slice, (((slice, slice, cell, cell, int, int, int, int, slice, int)))) $MultiSwap$init$_load(slice sc_0) inline;
+
+;; $MultiSwap$_contract_init
+(slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $MultiSwap$_contract_init((slice, slice, cell, cell, int, int, int, int, slice, int) $t) impure inline;
+
+;; $MultiSwap$_contract_load
+(slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $MultiSwap$_contract_load() impure inline;
+
+;; $MultiSwap$_contract_store
+() $MultiSwap$_contract_store((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) v) impure inline;
+
+;; $String$_fun_asComment
+cell $String$_fun_asComment(slice $self) impure inline_ref;
+
+;; $MultiSwap$_fun_complete
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_complete((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_empty
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_empty((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_jettonSides
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_jettonSides((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_needed
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_needed((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $SendParameters$_constructor_to_value_mode_bounce_body
+((int, cell, cell, cell, int, slice, int)) $SendParameters$_constructor_to_value_mode_bounce_body(slice $to, int $value, int $mode, int $bounce, cell $body) inline;
+
+;; $NftTransfer$_constructor_queryId_newOwner_responseDestination_customPayload_forwardAmount_forwardPayload
+((int, slice, slice, cell, int, slice)) $NftTransfer$_constructor_queryId_newOwner_responseDestination_customPayload_forwardAmount_forwardPayload(int $queryId, slice $newOwner, slice $responseDestination, cell $customPayload, int $forwardAmount, slice $forwardPayload) inline;
+
+;; $MultiSwap$_fun_sendNft
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendNft((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $nft, slice $to, slice $excessTo) impure inline_ref;
+
+;; $MultiSwap$_fun_sendTon
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendTon((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $to, int $amount, slice $note) impure inline_ref;
+
+;; $JettonTransfer$_constructor_queryId_amount_destination_responseDestination_customPayload_forwardTonAmount_forwardPayload
+((int, int, slice, slice, cell, int, slice)) $JettonTransfer$_constructor_queryId_amount_destination_responseDestination_customPayload_forwardTonAmount_forwardPayload(int $queryId, int $amount, slice $destination, slice $responseDestination, cell $customPayload, int $forwardTonAmount, slice $forwardPayload) inline;
+
+;; $MultiSwap$_fun_sendJetton
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendJetton((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, int $amount, slice $to, slice $excessTo) impure inline_ref;
+
+;; $MultiSwap$_fun_sendRest
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendRest((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $to) impure inline_ref;
+
+;; $MultiSwap$_fun_distribute
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_distribute((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_doSwap
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_doSwap((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_tryComplete
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_tryComplete((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $ProvideWalletAddress$_constructor_queryId_ownerAddress_includeAddress
+((int, slice, int)) $ProvideWalletAddress$_constructor_queryId_ownerAddress_includeAddress(int $queryId, slice $ownerAddress, int $includeAddress) inline;
+
+;; $MultiSwap$_fun_askWallet
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_askWallet((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_addPaid
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_addPaid((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $s, int $v) impure inline_ref;
+
+;; $MultiSwap$_fun_returnNft
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_returnNft((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $nft, slice $to) impure inline_ref;
+
+;; $MultiSwap$_fun_returnJetton
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_returnJetton((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $wallet, slice $to, int $amount) impure inline_ref;
+
+;; $Progress$_constructor_countA_gotA_countB_gotB_tonA_tonInA_tonB_tonInB_jetA_jetInA_jetB_jetInB_walletKnown_done_paidA_paidB
+((int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) $Progress$_constructor_countA_gotA_countB_gotB_tonA_tonInA_tonB_tonInB_jetA_jetInA_jetB_jetInB_walletKnown_done_paidA_paidB(int $countA, int $gotA, int $countB, int $gotB, int $tonA, int $tonInA, int $tonB, int $tonInB, int $jetA, int $jetInA, int $jetB, int $jetInB, int $walletKnown, int $done, int $paidA, int $paidB) inline;
+
+;; $MultiSwap$_fun_progress
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), (int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) $MultiSwap$_fun_progress((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+;; $MultiSwap$_fun_jettonWalletAddress
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), slice) $MultiSwap$_fun_jettonWalletAddress((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref;
+
+
+;; MultiSwap_MultiSwap.stdlib.fc
+global (int, slice, int, slice) __tact_context;
+global slice __tact_context_sender;
+global cell __tact_child_contract_codes;
+global int __tact_randomized;
+
+(slice, slice) __tact_load_address_opt(slice cs) asm """
+
+            b{00} SDBEGINSQ
+            IF:<{
+              PUSHNULL
+            }>ELSE<{
+              LDMSGADDR
+              SWAP
+            }>
+
+""";
+
+builder __tact_store_addr_none(builder b) asm "b{00} STSLICECONST";
+
+builder __tact_store_address_opt(builder b, slice address) inline {
+    if (null?(address)) {
+        return __tact_store_addr_none(b);
+    } else {
+        return b.store_slice(address);
+    }
+}
+
+(cell, int) __tact_dict_delete(cell dict, int key_len, slice index) asm(index dict key_len) """
+    DICTDEL
+""";
+
+(slice, int) __tact_dict_get(cell dict, int key_len, slice index) asm(index dict key_len) """
+    DICTGET NULLSWAPIFNOT
+""";
+
+(slice, slice, int) __tact_dict_min(cell dict, int key_len) asm(dict key_len -> 1 0 2) """
+    DICTMIN  NULLSWAPIFNOT2
+""";
+
+(slice, slice, int) __tact_dict_next(cell dict, int key_len, slice pivot) asm(pivot dict key_len -> 1 0 2) """
+    DICTGETNEXT NULLSWAPIFNOT2
+""";
+
+(int, slice, int, slice) __tact_context_get() inline {
+    return __tact_context;
+}
+
+slice __tact_context_get_sender() inline {
+    return __tact_context_sender;
+}
+
+tuple __tact_string_builder_start(builder b) inline {
+    return tpush(tpush(empty_tuple(), b), null());
+}
+
+tuple __tact_string_builder_start_comment() inline {
+    return __tact_string_builder_start(begin_cell().store_uint(0, 32));
+}
+
+cell __tact_string_builder_end(tuple builders) inline {
+    (builder b, tuple tail) = uncons(builders);
+    cell c = b.end_cell();
+    while(~ null?(tail)) {
+        (b, tail) = uncons(tail);
+        c = b.store_ref(c).end_cell();
+    }
+    return c;
+}
+
+((tuple), ()) __tact_string_builder_append(tuple builders, slice sc) inline_ref {
+    int sliceRefs = slice_refs(sc);
+    int sliceBits = slice_bits(sc);
+
+    while((sliceBits > 0) | (sliceRefs > 0)) {
+
+        ;; Load the current builder
+        (builder b, tuple tail) = uncons(builders);
+        int remBytes = 127 - (builder_bits(b) / 8);
+        int exBytes = sliceBits / 8;
+
+        ;; Append bits
+        int amount = min(remBytes, exBytes);
+        if (amount > 0) {
+            slice read = sc~load_bits(amount * 8);
+            b = b.store_slice(read);
+        }
+
+        ;; Update builders
+        builders = cons(b, tail);
+
+        ;; Check if we need to add a new cell and continue
+        if (exBytes - amount > 0) {
+            var bb = begin_cell();
+            builders = cons(bb, builders);
+            sliceBits = (exBytes - amount) * 8;
+        } elseif (sliceRefs > 0) {
+            sc = sc~load_ref().begin_parse();
+            sliceRefs = slice_refs(sc);
+            sliceBits = slice_bits(sc);
+        } else {
+            sliceBits = 0;
+            sliceRefs = 0;
+        }
+    }
+
+    return ((builders), ());
+}
+
+int __tact_dict_get_slice_int(cell d, int kl, slice k, int vl) inline {
+    var (r, ok) = __tact_dict_get(d, kl, k);
+    if (ok) {
+        return r~load_int(vl);
+    } else {
+        return null();
+    }
+}
+
+(slice, int, int) __tact_dict_min_slice_int(cell d, int kl, int vl) inline {
+    var (key, value, flag) = __tact_dict_min(d, kl);
+    if (flag) {
+        return (key, value~load_int(vl), flag);
+    } else {
+        return (null(), null(), flag);
+    }
+}
+
+(slice, int, int) __tact_dict_next_slice_int(cell d, int kl, slice pivot, int vl) inline {
+    var (key, value, flag) = __tact_dict_next(d, kl, pivot);
+    if (flag) {
+        return (key, value~load_int(vl), flag);
+    } else {
+        return (null(), null(), flag);
+    }
+}
+
+(cell, ()) __tact_dict_set_slice_int(cell d, int kl, slice k, int v, int vl) inline {
+    if (null?(v)) {
+        var (r, ok) = __tact_dict_delete(d, kl, k);
+        return (r, ());
+    } else {
+        return (dict_set_builder(d, kl, k, begin_cell().store_int(v, vl)), ());
+    }
+}
+
+int $global_min(int $x, int $y) impure asm """
+    MIN
+""";
+
+slice $global_myAddress() impure asm """
+    MYADDR
+""";
+
+int $global_myBalance() impure asm """
+    BALANCE FIRST
+""";
+
+() $global_send((int, cell, cell, cell, int, slice, int) $params) impure asm """
+    NEWC
+    b{01} STSLICECONST  // store tag = $0 and ihr_disabled = true
+    1 STI               // store `bounce`
+    b{000} STSLICECONST // store bounced = false and src = addr_none
+    STSLICE             // store `to`
+    SWAP
+    STGRAMS             // store `value`
+    105 PUSHINT         // 1 + 4 + 4 + 64 + 32
+    STZEROES            // store currency_collection, ihr_fee, fwd_fee, created_lt and created_at
+    // → Stack state
+    // s0: Builder
+    // s1: `data`
+    // s2: `code`
+    // s3: `body`
+    // s4: `mode`
+
+    // Group 2: Placing the Builder after code and data, then checking those for nullability
+    s2 XCHG0
+    DUP2
+    ISNULL
+    SWAP
+    ISNULL
+    AND
+    // → Stack state
+    // s0: -1 (true) if `data` and `code` are both null, 0 (false) otherwise
+    // s1: `code`
+    // s2: `data`
+    // s3: Builder
+    // s4: `body`
+    // s5: `mode`
+
+    // Group 3: Left branch of the IFELSE, executed if s0 is -1 (true)
+    <{
+        DROP2 // drop `data` and `code`, since either of those is null
+        b{0} STSLICECONST
+    }> PUSHCONT
+
+    // Group 3: Right branch of the IFELSE, executed if s0 is 0 (false)
+    <{
+        // _ split_depth:(Maybe (## 5))
+        //   special:(Maybe TickTock)
+        //   code:(Maybe ^Cell)
+        //   data:(Maybe ^Cell)
+        //   library:(Maybe ^Cell)
+        // = StateInit;
+        ROT                // place message Builder on top
+        b{10} STSLICECONST // store Maybe = true, Either = false
+        // Start composing inlined StateInit
+        b{00} STSLICECONST // store split_depth and special first
+        STDICT             // store code
+        STDICT             // store data
+        b{0} STSLICECONST  // store library
+    }> PUSHCONT
+
+    // Group 3: IFELSE that does the branching shown above
+    IFELSE
+    // → Stack state
+    // s0: Builder
+    // s1: null or StateInit
+    // s2: `body`
+    // s3: `mode`
+
+    // Group 4: Finalizing the message
+    STDICT // store `body` as ref with an extra Maybe bit, since `body` might be null
+    ENDC
+    // → Stack state
+    // s0: Cell
+    // s1: `mode`
+
+    // Group 5: Sending the message, with `mode` on top
+    SWAP
+    SENDRAWMSG // https://github.com/tact-lang/tact/issues/1558
+""";
+
+int $global_now() impure asm """
+    NOW
+""";
+
+cell $String$_fun_asComment(slice $self) impure inline_ref {
+    var ($self) = $self;
+    tuple $b = __tact_string_builder_start_comment();
+    $b~__tact_string_builder_append($self);
+    return __tact_string_builder_end($b);
+}
+
+;; MultiSwap_MultiSwap.constants.fc
+;; Slice UzH+0DZRgSDH80VyZTd0XFkpuOofo3uZsrtY9wJnFUE=
+slice __gen_slice_slice_5331fed036518120c7f345726537745c5929b8ea1fa37b99b2bb58f702671541() asm """
+    B{b5ee9c72410101010003000001088597e2ff} B>boc <s PUSHSLICE
+""";
+
+;; String "gift swap: payment"
+slice __gen_slice_string_12b7189b9cec280a64c5264a4278c9b48dd514d1d76d931a7b2d0557711f4dbb() asm """
+    B{b5ee9c724101010100140000246769667420737761703a207061796d656e746d9eda48} B>boc <s PUSHSLICE
+""";
+
+;; Cell s95QXTZOfCKI/Ouy9eATEclY/ERSaGGl6onwlbbDSQs=
+cell __gen_cell_cell_b3de505d364e7c2288fcebb2f5e01311c958fc44526861a5ea89f095b6c3490b() asm """
+    B{b5ee9c7241010101001700002a000000006769667420737761703a20726566756e647ff641cb} B>boc PUSHREF
+""";
+
+;; String "gift swap: deposit returned"
+slice __gen_slice_string_8b7ef02d41ff916411b3f5020186ebe1d05b543559d40de35633b7640e20a800() asm """
+    B{b5ee9c7241010101001d0000366769667420737761703a206465706f7369742072657475726e656420895dbb} B>boc <s PUSHSLICE
+""";
+
+;; MultiSwap_MultiSwap.storage.fc
+;;
+;; Type: Context
+;; TLB: _ bounceable:bool sender:address value:int257 raw:^slice = Context
+;;
+
+_ $Context$_get_value((int, slice, int, slice) v) inline {
+    var (v'bounceable, v'sender, v'value, v'raw) = v;
+    return v'value;
+}
+
+;;
+;; Type: SendParameters
+;; TLB: _ mode:int257 body:Maybe ^cell code:Maybe ^cell data:Maybe ^cell value:int257 to:address bounce:bool = SendParameters
+;;
+
+((int, cell, cell, cell, int, slice, int)) $SendParameters$_constructor_to_value_mode_bounce_body(slice $to, int $value, int $mode, int $bounce, cell $body) inline {
+    return ($mode, $body, null(), null(), $value, $to, $bounce);
+}
+
+;;
+;; Type: NftTransfer
+;; Header: 0x5fcc3d14
+;; TLB: nft_transfer#5fcc3d14 queryId:uint64 newOwner:address responseDestination:address customPayload:Maybe ^cell forwardAmount:coins forwardPayload:remainder<slice> = NftTransfer
+;;
+
+builder $NftTransfer$_store(builder build_0, (int, slice, slice, cell, int, slice) v) inline {
+    var (v'queryId, v'newOwner, v'responseDestination, v'customPayload, v'forwardAmount, v'forwardPayload) = v;
+    build_0 = store_uint(build_0, 1607220500, 32);
+    build_0 = build_0.store_uint(v'queryId, 64);
+    build_0 = build_0.store_slice(v'newOwner);
+    build_0 = __tact_store_address_opt(build_0, v'responseDestination);
+    build_0 = build_0.store_maybe_ref(v'customPayload);
+    build_0 = build_0.store_varuint16(v'forwardAmount);
+    build_0 = build_0.store_slice(v'forwardPayload);
+    return build_0;
+}
+
+cell $NftTransfer$_store_cell((int, slice, slice, cell, int, slice) v, builder b) inline {
+    return $NftTransfer$_store(b, v).end_cell();
+}
+
+((int, slice, slice, cell, int, slice)) $NftTransfer$_constructor_queryId_newOwner_responseDestination_customPayload_forwardAmount_forwardPayload(int $queryId, slice $newOwner, slice $responseDestination, cell $customPayload, int $forwardAmount, slice $forwardPayload) inline {
+    return ($queryId, $newOwner, $responseDestination, $customPayload, $forwardAmount, $forwardPayload);
+}
+
+;;
+;; Type: JettonTransfer
+;; Header: 0x0f8a7ea5
+;; TLB: jetton_transfer#0f8a7ea5 queryId:uint64 amount:coins destination:address responseDestination:address customPayload:Maybe ^cell forwardTonAmount:coins forwardPayload:remainder<slice> = JettonTransfer
+;;
+
+builder $JettonTransfer$_store(builder build_0, (int, int, slice, slice, cell, int, slice) v) inline {
+    var (v'queryId, v'amount, v'destination, v'responseDestination, v'customPayload, v'forwardTonAmount, v'forwardPayload) = v;
+    build_0 = store_uint(build_0, 260734629, 32);
+    build_0 = build_0.store_uint(v'queryId, 64);
+    build_0 = build_0.store_varuint16(v'amount);
+    build_0 = build_0.store_slice(v'destination);
+    build_0 = __tact_store_address_opt(build_0, v'responseDestination);
+    build_0 = build_0.store_maybe_ref(v'customPayload);
+    build_0 = build_0.store_varuint16(v'forwardTonAmount);
+    build_0 = build_0.store_slice(v'forwardPayload);
+    return build_0;
+}
+
+cell $JettonTransfer$_store_cell((int, int, slice, slice, cell, int, slice) v, builder b) inline {
+    return $JettonTransfer$_store(b, v).end_cell();
+}
+
+((int, int, slice, slice, cell, int, slice)) $JettonTransfer$_constructor_queryId_amount_destination_responseDestination_customPayload_forwardTonAmount_forwardPayload(int $queryId, int $amount, slice $destination, slice $responseDestination, cell $customPayload, int $forwardTonAmount, slice $forwardPayload) inline {
+    return ($queryId, $amount, $destination, $responseDestination, $customPayload, $forwardTonAmount, $forwardPayload);
+}
+
+;;
+;; Type: ProvideWalletAddress
+;; Header: 0x2c76b973
+;; TLB: provide_wallet_address#2c76b973 queryId:uint64 ownerAddress:address includeAddress:bool = ProvideWalletAddress
+;;
+
+builder $ProvideWalletAddress$_store(builder build_0, (int, slice, int) v) inline {
+    var (v'queryId, v'ownerAddress, v'includeAddress) = v;
+    build_0 = store_uint(build_0, 745978227, 32);
+    build_0 = build_0.store_uint(v'queryId, 64);
+    build_0 = build_0.store_slice(v'ownerAddress);
+    build_0 = build_0.store_int(v'includeAddress, 1);
+    return build_0;
+}
+
+cell $ProvideWalletAddress$_store_cell((int, slice, int) v, builder b) inline {
+    return $ProvideWalletAddress$_store(b, v).end_cell();
+}
+
+((int, slice, int)) $ProvideWalletAddress$_constructor_queryId_ownerAddress_includeAddress(int $queryId, slice $ownerAddress, int $includeAddress) inline {
+    return ($queryId, $ownerAddress, $includeAddress);
+}
+
+;;
+;; Type: Terms
+;; TLB: _ partyA:address partyB:address nftsA:dict<address, bool> nftsB:dict<address, bool> tonA:coins tonB:coins jetA:coins jetB:coins jettonMaster:address nonce:uint32 = Terms
+;;
+
+(slice, ((slice, slice, cell, cell, int, int, int, int, slice, int))) $Terms$_load(slice sc_0) inline {
+    var v'partyA = sc_0~load_msg_addr();
+    var v'partyB = sc_0~load_msg_addr();
+    var v'nftsA = sc_0~load_dict();
+    var v'nftsB = sc_0~load_dict();
+    var v'tonA = sc_0~load_varuint16();
+    var v'tonB = sc_0~load_varuint16();
+    var v'jetA = sc_0~load_varuint16();
+    slice sc_1 = sc_0~load_ref().begin_parse();
+    var v'jetB = sc_1~load_varuint16();
+    var v'jettonMaster = sc_1~load_msg_addr();
+    var v'nonce = sc_1~load_uint(32);
+    return (sc_0, (v'partyA, v'partyB, v'nftsA, v'nftsB, v'tonA, v'tonB, v'jetA, v'jetB, v'jettonMaster, v'nonce));
+}
+
+;;
+;; Type: Progress
+;; TLB: _ countA:int257 gotA:int257 countB:int257 gotB:int257 tonA:int257 tonInA:int257 tonB:int257 tonInB:int257 jetA:int257 jetInA:int257 jetB:int257 jetInB:int257 walletKnown:bool done:bool paidA:int257 paidB:int257 = Progress
+;;
+
+(int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int) $Progress$_to_external(((int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) v) inline {
+    var (v'countA, v'gotA, v'countB, v'gotB, v'tonA, v'tonInA, v'tonB, v'tonInB, v'jetA, v'jetInA, v'jetB, v'jetInB, v'walletKnown, v'done, v'paidA, v'paidB) = v; 
+    return (v'countA, v'gotA, v'countB, v'gotB, v'tonA, v'tonInA, v'tonB, v'tonInB, v'jetA, v'jetInA, v'jetB, v'jetInB, v'walletKnown, v'done, v'paidA, v'paidB);
+}
+
+((int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) $Progress$_constructor_countA_gotA_countB_gotB_tonA_tonInA_tonB_tonInB_jetA_jetInA_jetB_jetInB_walletKnown_done_paidA_paidB(int $countA, int $gotA, int $countB, int $gotB, int $tonA, int $tonInA, int $tonB, int $tonInB, int $jetA, int $jetInA, int $jetB, int $jetInB, int $walletKnown, int $done, int $paidA, int $paidB) inline {
+    return ($countA, $gotA, $countB, $gotB, $tonA, $tonInA, $tonB, $tonInB, $jetA, $jetInA, $jetB, $jetInB, $walletKnown, $done, $paidA, $paidB);
+}
+
+;;
+;; Type: MultiSwap
+;; TLB: _ partyA:address partyB:address nftsA:dict<address, bool> nftsB:dict<address, bool> tonA:coins tonB:coins jetA:coins jetB:coins jettonMaster:address nonce:uint32 countA:uint8 countB:uint8 gotA:uint8 gotB:uint8 tonInA:coins tonInB:coins jetInA:coins jetInB:coins jettonWallet:address walletAsked:bool done:bool excessLeft:uint8 paidA:coins paidB:coins = MultiSwap
+;;
+
+builder $MultiSwap$_store(builder build_0, (slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) v) inline {
+    var (v'partyA, v'partyB, v'nftsA, v'nftsB, v'tonA, v'tonB, v'jetA, v'jetB, v'jettonMaster, v'nonce, v'countA, v'countB, v'gotA, v'gotB, v'tonInA, v'tonInB, v'jetInA, v'jetInB, v'jettonWallet, v'walletAsked, v'done, v'excessLeft, v'paidA, v'paidB) = v;
+    build_0 = build_0.store_slice(v'partyA);
+    build_0 = build_0.store_slice(v'partyB);
+    build_0 = build_0.store_dict(v'nftsA);
+    var build_1 = begin_cell();
+    build_1 = build_1.store_dict(v'nftsB);
+    build_1 = build_1.store_varuint16(v'tonA);
+    build_1 = build_1.store_varuint16(v'tonB);
+    build_1 = build_1.store_varuint16(v'jetA);
+    build_1 = build_1.store_varuint16(v'jetB);
+    build_1 = build_1.store_slice(v'jettonMaster);
+    build_1 = build_1.store_uint(v'nonce, 32);
+    build_1 = build_1.store_uint(v'countA, 8);
+    build_1 = build_1.store_uint(v'countB, 8);
+    build_1 = build_1.store_uint(v'gotA, 8);
+    build_1 = build_1.store_uint(v'gotB, 8);
+    build_1 = build_1.store_varuint16(v'tonInA);
+    var build_2 = begin_cell();
+    build_2 = build_2.store_varuint16(v'tonInB);
+    build_2 = build_2.store_varuint16(v'jetInA);
+    build_2 = build_2.store_varuint16(v'jetInB);
+    build_2 = __tact_store_address_opt(build_2, v'jettonWallet);
+    build_2 = build_2.store_int(v'walletAsked, 1);
+    build_2 = build_2.store_int(v'done, 1);
+    build_2 = build_2.store_uint(v'excessLeft, 8);
+    build_2 = build_2.store_varuint16(v'paidA);
+    build_2 = build_2.store_varuint16(v'paidB);
+    build_1 = store_builder_ref(build_1, build_2);
+    build_0 = store_builder_ref(build_0, build_1);
+    return build_0;
+}
+
+(slice, ((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int))) $MultiSwap$_load(slice sc_0) inline {
+    var v'partyA = sc_0~load_msg_addr();
+    var v'partyB = sc_0~load_msg_addr();
+    var v'nftsA = sc_0~load_dict();
+    slice sc_1 = sc_0~load_ref().begin_parse();
+    var v'nftsB = sc_1~load_dict();
+    var v'tonA = sc_1~load_varuint16();
+    var v'tonB = sc_1~load_varuint16();
+    var v'jetA = sc_1~load_varuint16();
+    var v'jetB = sc_1~load_varuint16();
+    var v'jettonMaster = sc_1~load_msg_addr();
+    var v'nonce = sc_1~load_uint(32);
+    var v'countA = sc_1~load_uint(8);
+    var v'countB = sc_1~load_uint(8);
+    var v'gotA = sc_1~load_uint(8);
+    var v'gotB = sc_1~load_uint(8);
+    var v'tonInA = sc_1~load_varuint16();
+    slice sc_2 = sc_1~load_ref().begin_parse();
+    var v'tonInB = sc_2~load_varuint16();
+    var v'jetInA = sc_2~load_varuint16();
+    var v'jetInB = sc_2~load_varuint16();
+    var v'jettonWallet = sc_2~__tact_load_address_opt();
+    var v'walletAsked = sc_2~load_int(1);
+    var v'done = sc_2~load_int(1);
+    var v'excessLeft = sc_2~load_uint(8);
+    var v'paidA = sc_2~load_varuint16();
+    var v'paidB = sc_2~load_varuint16();
+    return (sc_0, (v'partyA, v'partyB, v'nftsA, v'nftsB, v'tonA, v'tonB, v'jetA, v'jetB, v'jettonMaster, v'nonce, v'countA, v'countB, v'gotA, v'gotB, v'tonInA, v'tonInB, v'jetInA, v'jetInB, v'jettonWallet, v'walletAsked, v'done, v'excessLeft, v'paidA, v'paidB));
+}
+
+(slice, (((slice, slice, cell, cell, int, int, int, int, slice, int)))) $MultiSwap$init$_load(slice sc_0) inline {
+    slice sc_1 = sc_0~load_ref().begin_parse();
+    var v't = sc_1~$Terms$_load();
+    return (sc_0, (v't));
+}
+
+(slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $MultiSwap$_contract_load() impure inline {
+    slice $sc = get_data().begin_parse();
+    int $loaded = $sc~load_int(1);
+    if ($loaded) {
+        return $sc~$MultiSwap$_load();
+    }
+    else {
+        ((slice, slice, cell, cell, int, int, int, int, slice, int) $t) = $sc~$MultiSwap$init$_load();
+        $sc.end_parse();
+        return $MultiSwap$_contract_init($t);
+    }
+}
+
+() $MultiSwap$_contract_store((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) v) impure inline {
+    builder b = begin_cell();
+    b = b.store_int(true, 1);
+    b = $MultiSwap$_store(b, v);
+    set_data(b.end_cell());
+}
+
+;;
+;; Contract MultiSwap functions
+;;
+
+(slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $MultiSwap$_contract_init((slice, slice, cell, cell, int, int, int, int, slice, int) $t) impure inline {
+    var (($t'partyA, $t'partyB, $t'nftsA, $t'nftsB, $t'tonA, $t'tonB, $t'jetA, $t'jetB, $t'jettonMaster, $t'nonce)) = $t;
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = (null(), null(), null(), null(), null(), null(), null(), null(), null(), null(), 0, 0, 0, 0, 0, 0, 0, 0, null(), false, false, 0, 0, 0);
+    $self'partyA = $t'partyA;
+    $self'partyB = $t'partyB;
+    $self'nftsA = $t'nftsA;
+    $self'nftsB = $t'nftsB;
+    $self'tonA = $t'tonA;
+    $self'tonB = $t'tonB;
+    $self'jetA = $t'jetA;
+    $self'jetB = $t'jetB;
+    $self'jettonMaster = $t'jettonMaster;
+    $self'nonce = $t'nonce;
+    var ($k, $v, $fresh$flag_1) = __tact_dict_min_slice_int($t'nftsA, 267, 1);
+    while ($fresh$flag_1) {
+        $self'countA = $self'countA + 1;
+        ($k, $v, $fresh$flag_1) = __tact_dict_next_slice_int($t'nftsA, 267, $k, 1);
+    }
+    var ($k, $v, $fresh$flag_2) = __tact_dict_min_slice_int($t'nftsB, 267, 1);
+    while ($fresh$flag_2) {
+        $self'countB = $self'countB + 1;
+        ($k, $v, $fresh$flag_2) = __tact_dict_next_slice_int($t'nftsB, 267, $k, 1);
+    }
+    return ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_complete((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    var $fresh$ret_3 = ( (( (( (( (( (($self'gotA == $self'countA)) ? (($self'gotB == $self'countB)) : (false) )) ? (($self'tonInA == $self'tonA)) : (false) )) ? (($self'tonInB == $self'tonB)) : (false) )) ? (($self'jetInA == $self'jetA)) : (false) )) ? (($self'jetInB == $self'jetB)) : (false) );
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_3);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_empty((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    var $fresh$ret_4 = ( (( (( (( (( (($self'gotA == 0)) ? (($self'gotB == 0)) : (false) )) ? (($self'tonInA == 0)) : (false) )) ? (($self'tonInB == 0)) : (false) )) ? (($self'jetInA == 0)) : (false) )) ? (($self'jetInB == 0)) : (false) );
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_4);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_jettonSides((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    int $n = 0;
+    if (($self'jetA > 0)) {
+        $n = $n + 1;
+    }
+    if (($self'jetB > 0)) {
+        $n = $n + 1;
+    }
+    var $fresh$ret_5 = $n;
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_5);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), int) $MultiSwap$_fun_needed((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    var $fresh$ret_6 = (((($self'tonA + $self'tonB) + (($self'countA + $self'countB) * 15000000)) + (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_jettonSides() * 50000000)) + 9000000);
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_6);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendNft((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $nft, slice $to, slice $excessTo) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($nft, 15000000, 1, true, $NftTransfer$_store_cell($NftTransfer$_constructor_queryId_newOwner_responseDestination_customPayload_forwardAmount_forwardPayload($global_now(), $to, $excessTo, null(), 1, __gen_slice_slice_5331fed036518120c7f345726537745c5929b8ea1fa37b99b2bb58f702671541()), begin_cell())));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendTon((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $to, int $amount, slice $note) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($to, $amount, 1, false, $String$_fun_asComment($note)));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendJetton((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, int $amount, slice $to, slice $excessTo) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($self'jettonWallet, 50000000, 1, true, $JettonTransfer$_store_cell($JettonTransfer$_constructor_queryId_amount_destination_responseDestination_customPayload_forwardTonAmount_forwardPayload($global_now(), $amount, $to, $excessTo, null(), 1, __gen_slice_slice_5331fed036518120c7f345726537745c5929b8ea1fa37b99b2bb58f702671541()), begin_cell())));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_sendRest((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $to) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($to, 0, 160, false, __gen_cell_cell_b3de505d364e7c2288fcebb2f5e01311c958fc44526861a5ea89f095b6c3490b()));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_distribute((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    int $a = $self'paidA;
+    int $b = $self'paidB;
+    ifnot (($a + $b)) {
+        $a = 1;
+        $b = 1;
+    }
+    ifnot ($b) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendRest($self'partyA);
+    } elseifnot ($a) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendRest($self'partyB);
+    } else {
+        slice $small = $self'partyA;
+        slice $big = $self'partyB;
+        int $smallPaid = $a;
+        if (($a > $b)) {
+            $small = $self'partyB;
+            $big = $self'partyA;
+            $smallPaid = $b;
+        }
+        int $share = ((($global_myBalance() - 3000000) * $smallPaid) / ($a + $b));
+        if (($share > 0)) {
+            $global_send($SendParameters$_constructor_to_value_mode_bounce_body($small, $share, 0, false, __gen_cell_cell_b3de505d364e7c2288fcebb2f5e01311c958fc44526861a5ea89f095b6c3490b()));
+        }
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendRest($big);
+    }
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_doSwap((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $self'done = true;
+    var ($nft, $got, $fresh$flag_7) = __tact_dict_min_slice_int($self'nftsA, 267, 1);
+    while ($fresh$flag_7) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendNft($nft, $self'partyB, $global_myAddress());
+        ($nft, $got, $fresh$flag_7) = __tact_dict_next_slice_int($self'nftsA, 267, $nft, 1);
+    }
+    var ($nft, $got, $fresh$flag_8) = __tact_dict_min_slice_int($self'nftsB, 267, 1);
+    while ($fresh$flag_8) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendNft($nft, $self'partyA, $global_myAddress());
+        ($nft, $got, $fresh$flag_8) = __tact_dict_next_slice_int($self'nftsB, 267, $nft, 1);
+    }
+    if (($self'tonA > 0)) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendTon($self'partyB, $self'tonA, __gen_slice_string_12b7189b9cec280a64c5264a4278c9b48dd514d1d76d931a7b2d0557711f4dbb());
+    }
+    if (($self'tonB > 0)) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendTon($self'partyA, $self'tonB, __gen_slice_string_12b7189b9cec280a64c5264a4278c9b48dd514d1d76d931a7b2d0557711f4dbb());
+    }
+    if (($self'jetA > 0)) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendJetton($self'jetA, $self'partyB, $global_myAddress());
+    }
+    if (($self'jetB > 0)) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendJetton($self'jetB, $self'partyA, $global_myAddress());
+    }
+    $self'excessLeft = (($self'countA + $self'countB) + ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_jettonSides());
+    ifnot ($self'excessLeft) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_distribute();
+    }
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_tryComplete((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    if (( (( ((~ $self'done)) ? (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_complete()) : (false) )) ? (($global_myBalance() >= ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_needed())) : (false) )) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_doSwap();
+    }
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_askWallet((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    if (( (( (null?($self'jettonWallet)) ? ((~ $self'walletAsked)) : (false) )) ? (( (($self'jetA > 0)) ? (true) : (($self'jetB > 0)) )) : (false) )) {
+        $self'walletAsked = true;
+        $global_send($SendParameters$_constructor_to_value_mode_bounce_body($self'jettonMaster, 20000000, 1, true, $ProvideWalletAddress$_store_cell($ProvideWalletAddress$_constructor_queryId_ownerAddress_includeAddress(0, $global_myAddress(), false), begin_cell())));
+    }
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_addPaid((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $s, int $v) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    if (( equal_slices_bits($s, $self'partyA) )) {
+        $self'paidA = $self'paidA + $v;
+    } elseif (( equal_slices_bits($s, $self'partyB) )) {
+        $self'paidB = $self'paidB + $v;
+    }
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_returnNft((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $nft, slice $to) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($nft, 0, 64, true, $NftTransfer$_store_cell($NftTransfer$_constructor_queryId_newOwner_responseDestination_customPayload_forwardAmount_forwardPayload($global_now(), $to, $to, null(), 0, __gen_slice_slice_5331fed036518120c7f345726537745c5929b8ea1fa37b99b2bb58f702671541()), begin_cell())));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), ()) $MultiSwap$_fun_returnJetton((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self, slice $wallet, slice $to, int $amount) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    $global_send($SendParameters$_constructor_to_value_mode_bounce_body($wallet, 0, 64, true, $JettonTransfer$_store_cell($JettonTransfer$_constructor_queryId_amount_destination_responseDestination_customPayload_forwardTonAmount_forwardPayload($global_now(), $amount, $to, $to, null(), 0, __gen_slice_slice_5331fed036518120c7f345726537745c5929b8ea1fa37b99b2bb58f702671541()), begin_cell())));
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), ());
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), (int, int, int, int, int, int, int, int, int, int, int, int, int, int, int, int)) $MultiSwap$_fun_progress((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    var $fresh$ret_9 = $Progress$_constructor_countA_gotA_countB_gotB_tonA_tonInA_tonB_tonInB_jetA_jetInA_jetB_jetInB_walletKnown_done_paidA_paidB($self'countA, $self'gotA, $self'countB, $self'gotB, $self'tonA, $self'tonInA, $self'tonB, $self'tonInB, $self'jetA, $self'jetInA, $self'jetB, $self'jetInB, (~ null?($self'jettonWallet)), $self'done, $self'paidA, $self'paidB);
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_9);
+}
+
+((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int), slice) $MultiSwap$_fun_jettonWalletAddress((slice, slice, cell, cell, int, int, int, int, slice, int, int, int, int, int, int, int, int, int, slice, int, int, int, int, int) $self) impure inline_ref {
+    var (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)) = $self;
+    var $fresh$ret_10 = $self'jettonWallet;
+    return (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB), $fresh$ret_10);
+}
+
+;;
+;; Get methods of a Contract MultiSwap
+;;
+
+_ %progress() method_id(97509) {
+    var self = $MultiSwap$_contract_load();
+    var res = self~$MultiSwap$_fun_progress();
+    return $Progress$_to_external(res);
+}
+
+_ %jettonWalletAddress() method_id(100873) {
+    var self = $MultiSwap$_contract_load();
+    var res = self~$MultiSwap$_fun_jettonWalletAddress();
+    return res;
+}
+
+;;
+;; Routing of a Contract MultiSwap
+;;
+
+;; message opcode reader utility: only binary receivers
+;; Returns 32 bit message opcode, otherwise throws the "Invalid incoming message" exit code
+(slice, int) ~load_opcode_internal(slice s) asm( -> 1 0) "32 LDUQ 130 THROWIFNOT";
+
+() recv_internal(int msg_value, cell in_msg_cell, slice in_msg) impure {
+    
+    ;; Context
+    var cs = in_msg_cell.begin_parse();
+    cs~skip_bits(2);
+    var msg_bounceable = cs~load_int(1);
+    var msg_bounced = cs~load_int(1);
+    slice msg_sender_addr = cs~load_msg_addr();
+    __tact_context = (msg_bounceable, msg_sender_addr, msg_value, cs);
+    __tact_context_sender = msg_sender_addr;
+    
+    ;; Load contract data
+    var ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB) = $MultiSwap$_contract_load();
+    
+    ;; Handle bounced messages
+    if (msg_bounced) { return (); }
+    int op = 0;
+    int in_msg_length = slice_bits(in_msg);
+    if (in_msg_length >= 32) {
+        op = in_msg~load_uint(32);
+        ;; Receive TakeWalletAddress message
+        if (op == 0xd1735400) {
+            var $msg'queryId = in_msg~load_uint(64);
+            var $msg'walletAddress = in_msg~__tact_load_address_opt();
+            var $msg'ownerAddress = in_msg~load_maybe_ref();
+            throw_unless(28695, ( equal_slices_bits(__tact_context_get_sender(), $self'jettonMaster) ));
+            if (null?($self'jettonWallet)) {
+                $self'jettonWallet = $msg'walletAddress;
+            }
+            $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+            return ();
+        }
+        
+        ;; Receive OwnershipAssigned message
+        if (op == 0x5138d91) {
+            var $msg'queryId = in_msg~load_uint(64);
+            var $msg'prevOwner = in_msg~load_msg_addr();
+            var $msg'forwardPayload = in_msg;
+            slice $nft = __tact_context_get_sender();
+            int $inA = __tact_dict_get_slice_int($self'nftsA, 267, $nft, 1);
+            int $inB = __tact_dict_get_slice_int($self'nftsB, 267, $nft, 1);
+            if (( (( (( ((~ $self'done)) ? ((~ null?($inA))) : (false) )) ? ((~ $inA)) : (false) )) ? (( equal_slices_bits($msg'prevOwner, $self'partyA) )) : (false) )) {
+                $self'nftsA~__tact_dict_set_slice_int(267, $nft, true, 1);
+                $self'gotA = $self'gotA + 1;
+                $self'paidA = $self'paidA + $Context$_get_value(__tact_context_get());
+            } elseif (( (( (( ((~ $self'done)) ? ((~ null?($inB))) : (false) )) ? ((~ $inB)) : (false) )) ? (( equal_slices_bits($msg'prevOwner, $self'partyB) )) : (false) )) {
+                $self'nftsB~__tact_dict_set_slice_int(267, $nft, true, 1);
+                $self'gotB = $self'gotB + 1;
+                $self'paidB = $self'paidB + $Context$_get_value(__tact_context_get());
+            } else {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_returnNft($nft, $msg'prevOwner);
+                $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+                return ();
+            }
+            ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_tryComplete();
+            $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+            return ();
+        }
+        
+        ;; Receive DepositTon message
+        if (op == 0x6465706f) {
+            var $msg = empty_tuple();
+            throw_unless(24739, (~ $self'done));
+            slice $s = __tact_context_get_sender();
+            int $v = $Context$_get_value(__tact_context_get());
+            if (( equal_slices_bits($s, $self'partyA) )) {
+                int $credit = $global_min($v, ($self'tonA - $self'tonInA));
+                $self'tonInA = $self'tonInA + $credit;
+                $self'paidA = $self'paidA + ($v - $credit);
+            } elseif (( equal_slices_bits($s, $self'partyB) )) {
+                int $credit = $global_min($v, ($self'tonB - $self'tonInB));
+                $self'tonInB = $self'tonInB + $credit;
+                $self'paidB = $self'paidB + ($v - $credit);
+            } else {
+                throw_unless(60749, false);
+            }
+            ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_tryComplete();
+            $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+            return ();
+        }
+        
+        ;; Receive JettonNotification message
+        if (op == 0x7362d09c) {
+            var $msg'queryId = in_msg~load_uint(64);
+            var $msg'amount = in_msg~load_varuint16();
+            var $msg'sender = in_msg~load_msg_addr();
+            var $msg'forwardPayload = in_msg;
+            slice $w = __tact_context_get_sender();
+            int $ok = ( (( ((~ $self'done)) ? ((~ null?($self'jettonWallet))) : (false) )) ? (( equal_slices_bits($w, $self'jettonWallet) )) : (false) );
+            if (( (( ($ok) ? (( equal_slices_bits($msg'sender, $self'partyA) )) : (false) )) ? (($msg'amount <= ($self'jetA - $self'jetInA))) : (false) )) {
+                $self'jetInA = $self'jetInA + $msg'amount;
+                $self'paidA = $self'paidA + $Context$_get_value(__tact_context_get());
+            } elseif (( (( ($ok) ? (( equal_slices_bits($msg'sender, $self'partyB) )) : (false) )) ? (($msg'amount <= ($self'jetB - $self'jetInB))) : (false) )) {
+                $self'jetInB = $self'jetInB + $msg'amount;
+                $self'paidB = $self'paidB + $Context$_get_value(__tact_context_get());
+            } else {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_returnJetton($w, $msg'sender, $msg'amount);
+                $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+                return ();
+            }
+            ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_tryComplete();
+            $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+            return ();
+        }
+        
+        ;; Receive Excesses message
+        if (op == 0xd53276db) {
+            var $msg'queryId = in_msg~load_uint(64);
+            if (( ($self'done) ? (($self'excessLeft > 0)) : (false) )) {
+                $self'excessLeft = $self'excessLeft - 1;
+                ifnot ($self'excessLeft) {
+                    ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_distribute();
+                }
+            }
+            $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+            return ();
+        }
+        
+    }
+    ;; Receive empty message
+    if ((op == 0) & (in_msg_length <= 32)) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_addPaid(__tact_context_get_sender(), $Context$_get_value(__tact_context_get()));
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_askWallet();
+        $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+        return ();
+    }
+    ;; Empty Receiver and Text Receivers
+    var text_op = slice_hash(in_msg);
+    ;; Receive "wallet" message
+    if (text_op == 0xffcac07fcb7837c008ad903aa407cd70646f26b24d5d4b469a8105330545d564) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_addPaid(__tact_context_get_sender(), $Context$_get_value(__tact_context_get()));
+        $self'walletAsked = false;
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_askWallet();
+        $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+        return ();
+    }
+    ;; Receive "finish" message
+    if (text_op == 0x65062ce9e9b9992cecf5d4330999f7de8bd213c08995c9ef36fd328f0b312c8f) {
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_addPaid(__tact_context_get_sender(), $Context$_get_value(__tact_context_get()));
+        throw_unless(40356, ( ((~ $self'done)) ? (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_complete()) : (false) ));
+        throw_unless(46191, ($global_myBalance() >= ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_needed()));
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_doSwap();
+        $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+        return ();
+    }
+    ;; Receive "cancel" message
+    if (text_op == 0x58a8da595ebc67ade998341da3ce9ed13b402f05eb3747bb401c6b1ad7d202a3) {
+        throw_unless(24739, (~ $self'done));
+        slice $s = __tact_context_get_sender();
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_addPaid($s, $Context$_get_value(__tact_context_get()));
+        if (( equal_slices_bits($s, $self'partyA) )) {
+            cell $m = null();
+            var ($nft, $got, $fresh$flag_11) = __tact_dict_min_slice_int($self'nftsA, 267, 1);
+            while ($fresh$flag_11) {
+                if ($got) {
+                    ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendNft($nft, $self'partyA, $self'partyA);
+                }
+                $m~__tact_dict_set_slice_int(267, $nft, false, 1);
+                ($nft, $got, $fresh$flag_11) = __tact_dict_next_slice_int($self'nftsA, 267, $nft, 1);
+            }
+            $self'nftsA = $m;
+            $self'gotA = 0;
+            if (($self'tonInA > 0)) {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendTon($self'partyA, $self'tonInA, __gen_slice_string_8b7ef02d41ff916411b3f5020186ebe1d05b543559d40de35633b7640e20a800());
+            }
+            $self'tonInA = 0;
+            if (($self'jetInA > 0)) {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendJetton($self'jetInA, $self'partyA, $self'partyA);
+            }
+            $self'jetInA = 0;
+        } elseif (( equal_slices_bits($s, $self'partyB) )) {
+            cell $m = null();
+            var ($nft, $got, $fresh$flag_12) = __tact_dict_min_slice_int($self'nftsB, 267, 1);
+            while ($fresh$flag_12) {
+                if ($got) {
+                    ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendNft($nft, $self'partyB, $self'partyB);
+                }
+                $m~__tact_dict_set_slice_int(267, $nft, false, 1);
+                ($nft, $got, $fresh$flag_12) = __tact_dict_next_slice_int($self'nftsB, 267, $nft, 1);
+            }
+            $self'nftsB = $m;
+            $self'gotB = 0;
+            if (($self'tonInB > 0)) {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendTon($self'partyB, $self'tonInB, __gen_slice_string_8b7ef02d41ff916411b3f5020186ebe1d05b543559d40de35633b7640e20a800());
+            }
+            $self'tonInB = 0;
+            if (($self'jetInB > 0)) {
+                ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_sendJetton($self'jetInB, $self'partyB, $self'partyB);
+            }
+            $self'jetInB = 0;
+        } else {
+            throw_unless(60749, false);
+        }
+        $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+        return ();
+    }
+    ;; Receive "close" message
+    if (text_op == 0x1412e962f2e3d6be4f7f7eeadb2e011ab94ff1cc9da38c0e7aaaae7aa6fc2bc3) {
+        slice $s = __tact_context_get_sender();
+        throw_unless(60749, ( (( equal_slices_bits($s, $self'partyA) )) ? (true) : (( equal_slices_bits($s, $self'partyB) )) ));
+        throw_unless(63250, ( ($self'done) ? (true) : (($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_empty()) ));
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_addPaid($s, $Context$_get_value(__tact_context_get()));
+        ($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB)~$MultiSwap$_fun_distribute();
+        $MultiSwap$_contract_store(($self'partyA, $self'partyB, $self'nftsA, $self'nftsB, $self'tonA, $self'tonB, $self'jetA, $self'jetB, $self'jettonMaster, $self'nonce, $self'countA, $self'countB, $self'gotA, $self'gotB, $self'tonInA, $self'tonInB, $self'jetInA, $self'jetInB, $self'jettonWallet, $self'walletAsked, $self'done, $self'excessLeft, $self'paidA, $self'paidB));
+        return ();
+    }
+    ;; Throw if not handled
+    throw(130);
+}

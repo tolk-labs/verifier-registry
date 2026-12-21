@@ -1,0 +1,31 @@
+{
+  "code_hash": "c9a9b7a8b4bcfbfc040a6eb670e62dcdae2591f45da6ce16cea66018cf34472a",
+  "source_bundle_hash": "96f355c7f9f0f76840a138c1d9f95a158c0a369cfd6dee0ee002670d9b5e2bc7",
+  "payment_tx_hash": "88be43553eefc41f545cdf5bbe4fd3d8658a489d4de55b720075160e75c00340",
+  "verified_at": 1797866313,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/multi_swap.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/multi_swap.fc",
+      "content_hash": "b1911361b24500ba9dc86c348f84152ef28fdbffd75d121d6e02cfdebc3abee1",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/stdlib.fc",
+      "content_hash": "a48317e036856627bd08310da1684b348f93d1da32b6673cad005a1153f47ce1",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
