@@ -1,0 +1,329 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "EscrowDeploymentFactory",
+  "author": "Gettran",
+  "version": "1.0.0",
+  "description": "Immutable deployment protocol with append-only escrow code catalog",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeployEscrowAndCall"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PublishEscrowCode"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EscrowDeploymentFactoryStorage"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 13,
+      "value_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "FactoryEscrowCall"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "EscrowFactoryCallOrigin"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        7,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 12
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "DeployEscrowAndCall",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1162232899,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "escrowValue",
+          "ty_idx": 6
+        },
+        {
+          "name": "codeHash",
+          "ty_idx": 13
+        },
+        {
+          "name": "initialData",
+          "ty_idx": 3
+        },
+        {
+          "name": "body",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EscrowFactoryCallOrigin",
+      "ty_idx": 19,
+      "fields": [
+        {
+          "name": "caller",
+          "ty_idx": 7
+        },
+        {
+          "name": "escrow",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "FactoryEscrowCall",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 1162232641,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "origin",
+          "ty_idx": 19
+        },
+        {
+          "name": "body",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PublishEscrowCode",
+      "ty_idx": 14,
+      "prefix": {
+        "prefix_num": 1162235971,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "code",
+          "ty_idx": 3
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "EscrowDeploymentFactoryStorage",
+      "ty_idx": 15,
+      "fields": [
+        {
+          "name": "publisher",
+          "ty_idx": 7
+        },
+        {
+          "name": "codeCount",
+          "ty_idx": 16,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "catalogCells",
+          "ty_idx": 9,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "catalogBits",
+          "ty_idx": 11,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        },
+        {
+          "name": "codes",
+          "ty_idx": 17,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "shapedTuple",
+              "items": []
+            },
+            "cast_to_ty_idx": 17
+          }
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 15
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 14
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 18
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 126907,
+      "name": "published_code",
+      "parameters": [
+        {
+          "name": "hash",
+          "ty_idx": 13
+        }
+      ],
+      "return_ty_idx": 20
+    },
+    {
+      "tvm_method_id": 111951,
+      "name": "catalog_info",
+      "parameters": [],
+      "return_ty_idx": 21
+    },
+    {
+      "tvm_method_id": 120255,
+      "name": "deployment_value",
+      "parameters": [
+        {
+          "name": "request",
+          "ty_idx": 22
+        },
+        {
+          "name": "caller",
+          "ty_idx": 7
+        }
+      ],
+      "return_ty_idx": 6
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.NotEnoughValue",
+      "err_code": 4703
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.UnexpectedBounce",
+      "err_code": 4704
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.UnsupportedOperation",
+      "err_code": 4705
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.NotPublisher",
+      "err_code": 4706
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.CodeAlreadyPublished",
+      "err_code": 4707
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.CodeNotPublished",
+      "err_code": 4708
+    },
+    {
+      "kind": "enum_member",
+      "name": "EscrowFactoryErrors.CatalogFull",
+      "err_code": 4709
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
