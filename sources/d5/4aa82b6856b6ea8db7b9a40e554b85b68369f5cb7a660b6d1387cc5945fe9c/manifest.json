@@ -1,0 +1,80 @@
+{
+  "code_hash": "d54aa82b6856b6ea8db7b9a40e554b85b68369f5cb7a660b6d1387cc5945fe9c",
+  "source_bundle_hash": "f2e5f8f74af744cae85494000278a8fa828d7c1332c48e41f096f4c24d78196f",
+  "payment_tx_hash": "6c1573cce7a6af47ca2a873eca980b539bedf5766b4c71fe854e1ed658d54a5a",
+  "verified_at": 1798044298,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "v2/contracts/arbuz-dex-pool.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "v2/contracts/arbuz-dex-pool.fc",
+      "content_hash": "2a2cdb49489c63b8882a6427e1799c25f512defc79a706c8a4cb4b5ba233aa23",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/arbuz-direct-common.fc",
+      "content_hash": "db87cc2fa2f8bdf654c2eed8ed5e6de4163cda57893faa5fef5f2ca0c22c757c",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/arbuz-receipt.fc",
+      "content_hash": "427912110088fc99d772919736052c592bb22b681eee78dc06084d6a3c70b1d8",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/arbuz-settlement.fc",
+      "content_hash": "2e39470411ddaf1893120dbc0056dcbfbbfb3976d35e71d0cf240e41d6c480a3",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/arbuz-underfunded.fc",
+      "content_hash": "f7eda9dadd344f9735e9edc0482b668075786d4c138025e4f0f116f339d2e912",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/jetton-utils.fc",
+      "content_hash": "f825c69d4660f04267b2b0f2372d65819ac9c90b7bf828910bfc16a1bdcd9b19",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/op-codes.fc",
+      "content_hash": "12516b2a992fcf0cdeac5cc839c5a3ad98ac45c87e14ed4f51d095bdee732c78",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/params.fc",
+      "content_hash": "65925e6e45e20dbc836dbec2dfd660e874aa7f1049d187ae543b469018de9a7a",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "v2/contracts/imports/stdlib.fc",
+      "content_hash": "27cb31938dd11071aca60f5a13b9020769675e2f7582622991ad6d5e6accade8",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}

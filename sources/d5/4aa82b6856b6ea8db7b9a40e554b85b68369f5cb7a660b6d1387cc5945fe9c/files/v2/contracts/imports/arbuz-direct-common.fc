@@ -1,0 +1,117 @@
+;; All assets have 9 decimals. A market identity commits to both code cells,
+;; the creator, nonce, curve parameters and token metadata.
+const int op_create = 0x41554352;
+const int op_activate = 0x41554143;
+const int op_register = 0x41555247;
+const int op_buy = 0x41554259;
+const int op_sell = 0x4155534c;
+const int op_claim_quote = 0x41555751;
+const int op_claim_token = 0x41555754;
+const int max_units = 1000000000000000000000;
+
+cell direct_state(cell code, cell data) inline {
+  return begin_cell().store_uint(0, 2).store_dict(code).store_dict(data).store_uint(0, 1).end_cell();
+}
+slice direct_address(cell init) inline {
+  return begin_cell().store_uint(4, 3).store_int(0, 8).store_uint(cell_hash(init), 256).end_cell().begin_parse();
+}
+cell direct_market_init(cell code, cell protocol, cell spec, slice registry) inline {
+  cell config = begin_cell().store_slice(registry).store_ref(protocol).store_ref(spec).end_cell();
+  slice s = spec.begin_parse();
+  s~load_msg_addr(); s~load_uint(64); s~load_coins();
+  int supply = s~load_coins();
+  cell data = begin_cell().store_coins(0).store_coins(supply).store_coins(0).store_uint(0, 64)
+    .store_dict(new_dict()).store_dict(new_dict()).store_ref(config)
+    .store_uint(0, 2).store_uint(0, 2).store_coins(0).end_cell();
+  return direct_state(code, data);
+}
+() direct_send(slice recipient, int amount, cell body) impure inline {
+  send_raw_message(begin_cell().store_uint(0x18, 6).store_slice(recipient).store_coins(amount)
+    .store_uint(1, 107).store_ref(body).end_cell(), 1);
+}
+() direct_deploy(slice recipient, int amount, cell init, cell body) impure inline {
+  send_raw_message(begin_cell().store_uint(0x18, 6).store_slice(recipient).store_coins(amount)
+    .store_uint(7, 108).store_ref(init).store_ref(body).end_cell(), 1);
+}
+
+const int op_pool_setup = 0x41505354;
+const int op_pool_ready = 0x41505244;
+const int op_pool_seed = 0x41505344;
+const int op_pool_live = 0x41504c56;
+const int op_pool_progress = 0x41505047;
+const int op_pool_swap = 0x41505357;
+const int op_add_liquidity = 0x41504c2b;
+const int op_remove_liquidity = 0x41504c2d;
+const int seed_quote_id = 0xfffffffffffffffe;
+const int seed_coin_id = 0xffffffffffffffff;
+
+const int op_bootstrap = 0x41554253;
+const int op_registry_retry = 0x41555259;
+const int op_lock = 0x414c434b;
+const int op_item_ready = 0x414e4654;
+const int op_lock_ack = 0x414c4143;
+const int op_lp_fees = 0x414c4645;
+const int op_genesis_fees = 0x41474645;
+const int standard_virtual = 300000000000;
+const int standard_allocation = 800000000000000000;
+const int standard_target = 1050000000000;
+const int migration_fee = 50000000000;
+const int creation_fee = 1000000000;
+
+cell market_policy(cell protocol) inline {
+  slice p = protocol.begin_parse();
+  if (slice_refs(p) == 4) {
+    p~load_ref(); p~load_ref(); p~load_ref();
+    return p~load_ref();
+  }
+  return null();
+}
+slice fixed_payee(cell policy) inline {
+  slice p = policy.begin_parse(); return p~load_msg_addr();
+}
+cell genesis_locker_init(slice pool, cell policy) inline {
+  slice p = policy.begin_parse();
+  slice payee = p~load_msg_addr(); cell item_code = p~load_ref(); cell locker_code = p~load_ref();
+  cell data = begin_cell().store_slice(pool).store_slice(payee).store_ref(item_code).store_uint(0, 1).end_cell();
+  return direct_state(locker_code, data);
+}
+cell genesis_item_init(slice pool, slice locker, cell code) inline {
+  return direct_state(code, begin_cell().store_slice(pool).store_slice(locker).store_uint(0, 1).end_cell());
+}
+
+cell dex_pool_init(cell code, slice market, slice quote_master, cell quote_wallet_code, cell coin_wallet_code, cell policy) inline {
+  builder cfg = begin_cell().store_slice(market).store_slice(quote_master)
+    .store_ref(quote_wallet_code).store_ref(coin_wallet_code);
+  if (~ null?(policy)) { cfg = cfg.store_ref(policy); }
+  cell config = cfg.end_cell();
+  cell data = begin_cell().store_uint(0, 2).store_coins(0).store_coins(0)
+    .store_coins(0).store_coins(0).store_uint(0, 2).store_uint(0, 64)
+    .store_dict(new_dict()).store_dict(new_dict()).store_ref(config).store_coins(0).store_dict(new_dict()).end_cell();
+  return direct_state(code, data);
+}
+cell jetton_transfer_body(int id, int amount, slice destination, slice response, int forwarded, cell payload) inline {
+  return begin_cell().store_uint(0x0f8a7ea5, 32).store_uint(id, 64).store_coins(amount)
+    .store_slice(destination).store_slice(response).store_uint(0, 1).store_coins(forwarded)
+    .store_dict(payload).end_cell();
+}
+
+;; TEP-74 Either with no inline instruction, or an empty referenced cell.
+int plain_deposit(slice body) inline {
+  if (slice_bits(body) != 1) { return 0; }
+  if (body~load_uint(1) == 0) { return slice_refs(body) == 0; }
+  if (slice_refs(body) != 1) { return 0; }
+  return slice_empty?(body~load_ref().begin_parse());
+}
+
+;; Authenticated masterchain owner chooses a basechain destination after
+;; their own wallet refused a refund. Never infer it from the account hash.
+const int op_recover_mc = 0x41555243;
+slice recovery_destination(slice sender, slice body, int id, int seq, int value) impure {
+  (int wc, _) = parse_std_addr(sender);
+  throw_unless(437, (wc == -1) & (id == seq) & (value >= 220000000));
+  slice dest = body~load_msg_addr();
+  body.end_parse();
+  (int dest_wc, _) = parse_std_addr(dest);
+  throw_unless(437, dest_wc == 0);
+  return dest;
+}

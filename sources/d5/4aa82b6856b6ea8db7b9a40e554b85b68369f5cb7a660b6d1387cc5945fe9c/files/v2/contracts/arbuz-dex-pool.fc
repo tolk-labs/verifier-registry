@@ -1,0 +1,643 @@
+;; One immutable, full-range ARBUZ / community-jetton pool.
+;; Only the paired curve can seed the locked initial liquidity.
+#include "imports/stdlib.fc";
+#include "imports/op-codes.fc";
+#include "imports/params.fc";
+#include "imports/jetton-utils.fc";
+#include "imports/arbuz-direct-common.fc";
+#include "imports/arbuz-receipt.fc";
+#include "imports/arbuz-settlement.fc";
+#include "imports/arbuz-underfunded.fc";
+
+global cell dust_roots;
+
+global cell result_book;
+global cell fund_book;
+global int result_count;
+global int fund_count;
+const int delivery_limit = 64;
+global int phase;  ;; 0 unconfigured, 1 waiting for both assets, 2 tradable
+global int seed_quote;
+global int seed_coin;
+global int reserve_quote;
+global int reserve_coin;
+global int received;
+global int payout_id;
+global cell positions;
+global cell pending;
+global cell config;
+global int total_shares;
+global cell shares;
+global slice coin_master;
+global slice quote_master;
+global cell quote_code;
+global cell coin_code;
+global cell policy;
+global int fee_growth;
+global int genesis_fees_credited;
+const int growth_scale = 1000000000000000000000000000;  ;; 10^27; exact for the Standard genesis weight
+
+() load_pool() impure {
+  slice d = get_data().begin_parse();
+  phase = d~load_uint(2); seed_quote = d~load_coins(); seed_coin = d~load_coins();
+  reserve_quote = d~load_coins(); reserve_coin = d~load_coins();
+  received = d~load_uint(2); payout_id = d~load_uint(64);
+  positions = d~load_dict(); pending = d~load_dict(); config = d~load_ref();
+  total_shares = d~load_coins(); shares = d~load_dict();
+  slice c = config.begin_parse();
+  coin_master = c~load_msg_addr(); quote_master = c~load_msg_addr();
+  quote_code = c~load_ref(); coin_code = c~load_ref();
+  policy = slice_refs(c) ? c~load_ref() : null();
+  fee_growth = slice_bits(d) ? d~load_uint(256) : 0;
+  genesis_fees_credited = slice_bits(d) ? d~load_coins() : 0;
+  result_book = null(); fund_book = null(); dust_roots = null();
+  result_count = 0; fund_count = 0;
+  if (slice_refs(d)) {
+    slice ext = d~load_ref().begin_parse();
+    result_count = ext~load_uint(7); fund_count = ext~load_uint(7);
+    result_book = ext~load_dict(); fund_book = ext~load_dict(); dust_roots = ext~load_dict();
+  }
+}
+() save_pool() impure {
+  builder state = begin_cell().store_uint(phase, 2).store_coins(seed_quote).store_coins(seed_coin)
+    .store_coins(reserve_quote).store_coins(reserve_coin).store_uint(received, 2).store_uint(payout_id, 64)
+    .store_dict(positions).store_dict(pending).store_ref(config).store_coins(total_shares).store_dict(shares);
+  if (~ null?(policy)) { state = state.store_uint(fee_growth, 256).store_coins(genesis_fees_credited); }
+  if (bounded(policy)) {
+    state = state.store_ref(begin_cell().store_uint(result_count, 7).store_uint(fund_count, 7)
+      .store_dict(result_book).store_dict(fund_book).store_dict(dust_roots).end_cell());
+  }
+  set_data(state.end_cell());
+}
+slice token_wallet(slice owner, int quote) {
+  if (quote) { return calculate_user_jetton_wallet_address(owner, quote_master, quote_code); }
+  return calculate_user_jetton_wallet_address(owner, coin_master, coin_code);
+}
+(int, int, int) position(slice owner) {
+  (slice d, int found) = positions.udict_get?(256, slice_hash(owner));
+  if (found) { return (d~load_coins(), d~load_coins(), d~load_uint(64)); }
+  return (0, 0, 0);
+}
+() put_position(slice owner, int q, int t, int seq) impure {
+  positions~udict_set_builder(256, slice_hash(owner), begin_cell().store_coins(q).store_coins(t).store_uint(seq, 64));
+}
+(int, int, int) swap_amounts(int buy, int amount) {
+  if ((phase != 2) | (amount <= 0)) { return (0, 0, 0); }
+  if (buy) {
+    int net = null?(policy) ? amount : muldiv(amount, 9970, 10000);
+    return (muldiv(reserve_coin, net, reserve_quote + net), net, amount - net);
+  }
+  int gross = muldiv(reserve_quote, amount, reserve_coin + amount);
+  int net = null?(policy) ? gross : muldiv(gross, 9970, 10000);
+  return (net, gross, gross - net);
+}
+(int, int, int) pool_exchange(int buy, int amount, int minimum, int deadline, int q, int t) impure {
+  (int out, int delta, int fee) = swap_amounts(buy, amount);
+  if ((minimum < 1) | (out < minimum) | (deadline < now()) | (buy ? (q < amount) : (t < amount))) {
+    return (q, t, 0);
+  }
+  if (fee > 0) { fee_growth += muldiv(fee, growth_scale, total_shares); }
+  if (buy) {
+    reserve_quote += delta; reserve_coin -= out;
+    return (q - amount, t + out, -1);
+  }
+  reserve_coin += amount; reserve_quote -= delta;
+  return (q + out, t - amount, -1);
+}
+;; Settle before every share change. A position keeps its fractional entitlement
+;; across claims and exits; remainder from global division stays in pool custody.
+(int, int) fee_entitlement(slice owner, int weight) {
+  (slice d, int found) = shares.udict_get?(256, slice_hash(owner));
+  int last = 0; int fraction = 0;
+  if (found) {
+    d~load_coins(); last = d~load_uint(256); fraction = d~load_uint(96);
+  }
+  int change = fee_growth - last;
+  int scaled = weight * (change % growth_scale) + fraction;
+  return (weight * (change / growth_scale) + scaled / growth_scale, scaled % growth_scale);
+}
+int update_shares(slice owner, int old_weight, int new_shares) impure {
+  if (null?(policy)) {
+    if (new_shares > 0) { shares~udict_set_builder(256, slice_hash(owner), begin_cell().store_coins(new_shares)); }
+    else { shares~udict_delete?(256, slice_hash(owner)); }
+    return 0;
+  }
+  (int earned, int fraction) = fee_entitlement(owner, old_weight);
+  if ((new_shares == 0) & (fraction == 0) & (old_weight == 0)) { return earned; }
+  shares~udict_set_builder(256, slice_hash(owner), begin_cell().store_coins(new_shares).store_uint(fee_growth, 256).store_uint(fraction, 96));
+  return earned;
+}
+int owner_shares(slice owner) {
+  (slice d, int found) = shares.udict_get?(256, slice_hash(owner));
+  if (found) { return d~load_coins(); }
+  return 0;
+}
+(int, int, int) add_amounts(int max_q, int max_t) {
+  if ((phase != 2) | (max_q <= 0) | (max_t <= 0)) { return (0, 0, 0); }
+  int minted = min(muldiv(max_q, total_shares, reserve_quote), muldiv(max_t, total_shares, reserve_coin));
+  return (minted, muldivc(minted, reserve_quote, total_shares), muldivc(minted, reserve_coin, total_shares));
+}
+(int, int) remove_amounts(int burn) {
+  if ((phase != 2) | (burn <= 0) | (burn > total_shares - seed_quote)) { return (0, 0); }
+  return (muldiv(burn, reserve_quote, total_shares), muldiv(burn, reserve_coin, total_shares));
+}
+;; Malformed or expired orders leave the full deposit available to its sender.
+(int, int, int) instruction(slice body) {
+  if (slice_bits(body) < 1) { return (0, 0, 0); }
+  if (body~load_uint(1)) {
+    if ((slice_bits(body) != 0) | (slice_refs(body) != 1)) { return (0, 0, 0); }
+    body = body~load_ref().begin_parse();
+  }
+  if ((slice_bits(body) < 32) | (slice_refs(body) != 0)) { return (0, 0, 0); }
+  int op = body~load_uint(32);
+  if ((op == op_pool_seed) & (slice_bits(body) == 0)) { return (op, 0, 0); }
+  if ((op == op_pool_swap) & (slice_bits(body) == 152)) {
+    return (op, body~load_uint(120), body~load_uint(32));
+  }
+  return (0, 0, 0);
+}
+() acknowledge(int op) impure {
+  direct_send(coin_master, 35000000, begin_cell().store_uint(op, 32).store_uint(0, 64).end_cell());
+}
+() confirm_lock() impure {
+  cell init = genesis_locker_init(my_address(), policy);
+  direct_deploy(direct_address(init), 95000000, init, begin_cell().store_uint(op_lock, 32).store_uint(0, 64).end_cell());
+}
+() open_pool() impure {
+  reserve_quote = seed_quote; reserve_coin = seed_coin; total_shares = seed_quote; phase = 2;
+  acknowledge(op_pool_live);
+}
+;; Both assets are already in the pool wallets. Record custody even when
+;; the next action needs a top-up. A repeated setup only resumes the handoff.
+() finish_seed(int balance) impure {
+  if (null?(policy)) {
+    if (balance >= 60000000) { open_pool(); }
+  } elseif (balance >= 120000000) {
+    if (bounded(policy)) {
+      ;; Both non-bouncing notifications are already committed in the
+      ;; wallets. Save received=3 even when a price jump delays the lock.
+      ;; The pool pays 95m now and 35m for live after receiving a 25m ACK.
+      int needed = 105000000 + gas_cost(35000) + get_forward_fee(0, 11000, 32)
+        + gas_cost(25000) + body_fee();
+      if ((balance < needed) | (~ lock_prices_ok())) { return (); }
+    }
+    confirm_lock();
+  }
+}
+() accept_seed(int is_quote, int id, int amount, int balance, slice body) impure {
+  (int action, _, _) = instruction(body);
+  throw_unless(445, action == op_pool_seed);
+  int flag = is_quote ? 1 : 2;
+  throw_unless(444, (phase == 1) & ((received & flag) == 0));
+  throw_unless(445, (id == (is_quote ? seed_quote_id : seed_coin_id)) & (amount == (is_quote ? seed_quote : seed_coin)));
+  received |= flag;
+  if (received == 3) { finish_seed(balance); }
+  save_pool();
+}
+() restore_first_hop(slice sender, int id) impure {
+  (slice d, int found) = pending.udict_get?(64, id);
+  if (~ found) { return (); }
+  int is_quote = d~load_uint(1); slice owner = d~load_msg_addr(); int amount = d~load_coins();
+  slice expected = token_wallet(my_address(), is_quote);
+  if (~ equal_slice_bits(expected, sender)) { return (); }
+  (int q, int t, int seq) = position(owner);
+  if (is_quote) { q += amount; } else { t += amount; }
+  put_position(owner, q, t, seq);
+  pending~udict_delete?(64, id);
+  save_pool();
+}
+() pool_payment(int quote, slice owner, int amount, int deferred) impure {
+  throw_unless(448, (amount > 0) & (payout_id < 0xffffffffffffffff));
+  payout_id += 1;
+  dispatch(policy, payout_id, quote ? 1 : 0, owner, amount, token_wallet(my_address(), quote),
+    token_wallet(owner, quote), null(), deferred);
+}
+
+const int lp_quote_slot = 2;
+const int lp_coin_slot = 3;
+
+int delivery_key(slice owner, int slot) inline {
+  if (slot == 0) { return slice_hash(owner); }
+  return cell_hash(begin_cell().store_slice(owner).store_uint(slot == lp_quote_slot ? 1 : 0, 1).end_cell());
+}
+(cell, int) delivery_for(slice owner, int slot) {
+  cell book = slot ? fund_book : result_book;
+  return book.udict_get_ref?(256, delivery_key(owner, slot));
+}
+
+;; One outstanding result per owner and one deposit per (owner, asset).
+;; Both assets count towards the same bounded funding queue.
+() check_slot(slice owner, int slot) impure {
+  (_, int found) = delivery_for(owner, slot);
+  throw_unless(500, (~ found) & ((slot ? fund_count : result_count) < delivery_limit));
+}
+() record_delivery(slice owner, int slot, cell packet) impure {
+  if (slot) {
+    fund_book~udict_set_ref(256, delivery_key(owner, slot), packet);
+    fund_count += 1;
+  } else {
+    result_book~udict_set_ref(256, slice_hash(owner), packet);
+    result_count += 1;
+  }
+}
+() resume_delivery(int balance, int value, slice sender, int op, int id, slice body) impure {
+  slice owner = body~load_msg_addr();
+  int funding = body~load_uint(1);
+  cell init = position_init(policy, owner);
+  slice account = direct_address(init);
+  ;; Keep the ACK and retry formats stable. The funding ID is the unique
+  ;; pool transaction LT, so at most one of the two asset slots can match.
+  int slot = funding ? lp_quote_slot : 0;
+  (cell packet, int found) = delivery_for(owner, slot);
+  if (funding) {
+    int check_coin = ~ found;
+    if (found) { check_coin = packet.begin_parse().skip_bits(32).preload_uint(64) != id; }
+    if (check_coin) {
+      slot = lp_coin_slot;
+      (packet, found) = delivery_for(owner, slot);
+    }
+  }
+  if (op == op_lp_ack) {
+    throw_unless(498, equal_slice_bits(sender, account));
+    int hash = body~load_uint(256); body.end_parse();
+    ;; Old ACKs may race with retry and with subsequent commands.
+    if (found) {
+      if ((packet.begin_parse().skip_bits(32).preload_uint(64) == id) & (cell_hash(packet) == hash)) {
+        if (funding) {
+          fund_book~udict_delete?(256, delivery_key(owner, slot)); fund_count -= 1;
+        } else {
+          result_book~udict_delete?(256, slice_hash(owner)); result_count -= 1;
+        }
+        save_pool();
+      }
+    }
+    change_to(owner, balance - value);
+  } else {
+    body.end_parse();
+    throw_unless(499, found & (value >= 95000000));
+    throw_unless(499, packet.begin_parse().skip_bits(32).preload_uint(64) == id);
+    ;; Never re-execute the trade, alter amounts, or select a new target.
+    int resend = max(65000000, lp_delivery_value(funding));
+    throw_unless(499, value >= lp_deploy_cost(resend));
+    protect_venue(balance, value);
+    direct_deploy(account, resend, init, packet);
+    return_change(sender);
+  }
+}
+
+() settle_lp(int balance, int value, slice sender, int id, slice body) impure {
+  slice owner = body~load_msg_addr();
+  throw_unless(492, equal_slice_bits(sender, direct_address(position_init(policy, owner))) & (phase == 2));
+  check_slot(owner, 0);
+  int op = body~load_uint(32);
+  ;; Fail in compute while the bounce can still release the position.
+  ;; The result and ACK must be affordable in addition to any withdrawal.
+  int result_value = lp_delivery_value(0);
+  int required = result_value + body_fee() + change_fee() + gas_cost(45000);
+  if (op == op_lp_withdraw) { required += note_cost() + wallet_cost() + gas_cost(15000); }
+  throw_unless(448, value >= required);
+  protect_venue(balance, value);
+  slice state = body~load_ref().begin_parse(); slice args = body~load_ref().begin_parse();
+  int q = state~load_coins(); int t = state~load_coins(); int held = state~load_coins();
+  int last = state~load_uint(256); int fraction = state~load_uint(96);
+  int delta = fee_growth - last;
+  int scaled = held * (delta % growth_scale) + fraction;
+  int plus_q = held * (delta / growth_scale) + scaled / growth_scale;
+  fraction = scaled % growth_scale;
+  int plus_t = 0; int minus_q = 0; int minus_t = 0;
+  if (op == op_add_liquidity) {
+    int max_q = args~load_coins(); int max_t = args~load_coins();
+    int minimum = args~load_coins(); int expires = args~load_uint(32);
+    int minted = 0;
+    (minted, minus_q, minus_t) = add_amounts(max_q, max_t);
+    throw_unless(450, (expires >= now()) & (minimum > 0) & (minted >= minimum) & (minus_q <= q) & (minus_t <= t));
+    reserve_quote += minus_q; reserve_coin += minus_t; total_shares += minted; held += minted;
+  } elseif (op == op_remove_liquidity) {
+    int burn = args~load_coins(); int min_q = args~load_coins(); int min_t = args~load_coins();
+    int expires = args~load_uint(32);
+    (int out_q, int out_t) = remove_amounts(burn);
+    throw_unless(451, (expires >= now()) & (burn <= held) & (min_q > 0) & (min_t > 0) & (out_q >= min_q) & (out_t >= min_t));
+    reserve_quote -= out_q; reserve_coin -= out_t; total_shares -= burn; held -= burn;
+    plus_q += out_q; plus_t += out_t;
+  } elseif (op == op_lp_withdraw) {
+    int quote = args~load_uint(1); int amount = args~load_coins();
+    throw_unless(448, (value >= 120000000) & (amount <= (quote ? q : t)));
+    if (quote) { minus_q = amount; } else { minus_t = amount; }
+    pool_payment(quote, owner, amount, 0);
+  } else { throw_unless(454, op == op_lp_fees); }
+  args.end_parse();
+  cell packet = begin_cell().store_uint(op_lp_result, 32).store_uint(id, 64)
+    .store_coins(minus_q).store_coins(minus_t).store_coins(plus_q).store_coins(plus_t)
+    .store_coins(held).store_uint(fee_growth, 256).store_uint(fraction, 96).end_cell();
+  record_delivery(owner, 0, packet);
+  direct_send(sender, result_value, packet);
+  save_pool(); return_change(owner);
+}
+
+() settle_pool(int balance, int value, slice sender, int op, int id, slice body) impure {
+  if (op == op_recover_dust) {
+    throw_unless(497, value >= immediate_refund_budget() + gas_cost(100000));
+    protect_venue(balance, value);
+    (cell roots, int quote, int amount, slice dest) = recover_dust(dust_roots, sender, id, body, value);
+    ;; A pool may return either asset.
+    dust_roots = roots;
+    pool_payment(quote, dest, amount, 0);
+    save_pool(); return_change(sender); return ();
+  }
+  if ((op == op_lp_retry) | (op == op_lp_ack)) {
+    resume_delivery(balance, value, sender, op, id, body); return ();
+  }
+  if (op == op_lp_request) { settle_lp(balance, value, sender, id, body); return (); }
+  if (op == op_repay) {
+    throw_unless(489, equal_slice_bits(sender, direct_address(receipt_init(policy, id))) & (value >= 95000000));
+    throw_unless(489, value >= payment_budget());
+    protect_venue(balance, value);
+    int kind = body~load_uint(2); slice owner = body~load_msg_addr(); int amount = body~load_coins();
+    pool_payment(kind == 1, owner, amount, 0);
+    save_pool(); return_change(owner); return ();
+  }
+  if (op == op_claim_quote) {
+    throw_unless(448, value >= immediate_refund_budget());
+    protect_venue(balance, value);
+    throw_unless(448, equal_slice_bits(sender, fixed_payee(policy)) & (value >= 95000000));
+    (int q, _, int seq) = position(sender);
+    int amount = body~load_coins(); body.end_parse();
+    throw_unless(446, (id == seq) & (amount <= q));
+    put_position(sender, q - amount, 0, seq + 1);
+    pool_payment(-1, sender, amount, 0);
+    save_pool(); return_change(sender); return ();
+  }
+  int quote = equal_slice_bits(sender, token_wallet(my_address(), -1));
+  throw_unless(443, (op == op::transfer_notification()) & (quote | equal_slice_bits(sender, token_wallet(my_address(), 0))));
+  int amount = body~load_coins(); slice owner = body~load_msg_addr();
+  ;; Only an authenticated pool wallet can reach this point. Seed transfers
+  ;; from the paired market never enter the trader refund path.
+  if (equal_slice_bits(owner, coin_master)) {
+    accept_seed(quote, id, amount, balance, body); return ();
+  }
+  ;; An underfunded notification cannot charge a receipt to venue reserves.
+  if (value < 30000000) {
+    dust_roots = record_dust(dust_roots, owner, quote, amount);
+    save_pool(); return ();
+  }
+  int funding = plain_deposit(body);
+  int required = (funding & (value >= 55000000)) ? lp_deposit_budget()
+    : (value >= 90000000) ? payment_budget() : receipt_budget();
+  if (value < required) {
+    dust_roots = record_dust(dust_roots, owner, quote, amount);
+    save_pool(); return ();
+  }
+  protect_venue(balance, value);
+  try {
+    force_chain(owner);
+    if (funding) {
+      throw_unless(453, (phase == 2) & (value >= 55000000));
+      int slot = quote ? lp_quote_slot : lp_coin_slot;
+      check_slot(owner, slot);
+      cell init = position_init(policy, owner);
+      ;; Venue logical time is unique and ordered. Wallet query IDs need not be.
+      cell packet = begin_cell().store_uint(op_fund_lp, 32)
+        .store_uint(cur_lt(), 64).store_uint(quote ? 1 : 0, 1).store_coins(amount).end_cell();
+      record_delivery(owner, slot, packet);
+      direct_deploy(direct_address(init), lp_delivery_value(-1), init, packet);
+    } else {
+      (int action, int minimum, int deadline) = instruction(body);
+      throw_unless(447, (action == op_pool_swap) & (value >= 90000000));
+      (int q, int t, int ok) = pool_exchange(quote, amount, minimum, deadline, quote ? amount : 0, quote ? 0 : amount);
+      throw_unless(447, ok);
+      pool_payment(~ quote, owner, quote ? t : q, 0);
+    }
+    save_pool();
+  } catch (_, _) {
+    load_pool();
+    pool_payment(quote, owner, amount, value < immediate_refund_budget());
+    save_pool();
+  }
+  return_change(owner);
+}
+
+() recv_internal(int balance, int value, cell envelope, slice body) impure {
+  if (body.slice_empty?()) { return (); }
+  slice h = envelope.begin_parse();
+  int flags = h~load_uint(4); slice sender = h~load_msg_addr();
+  load_pool();
+  if (flags & 1) {
+    if (slice_bits(body) >= 128) {
+      body~skip_bits(32);
+      int failed_op = body~load_uint(32); int failed_id = body~load_uint(64);
+      ;; The outbox survives a bounce or a missing ACK. Only the matching
+      ;; position can retire an entry. Never resend from the pool balance.
+      if ((failed_op == op_lp_result) | (failed_op == op_fund_lp)) { return (); }
+      if (bounded(policy)) { relay_failure(policy, failed_id, failed_op, sender, value); }
+      elseif (failed_op == op::transfer()) { restore_first_hop(sender, failed_id); }
+    }
+    return ();
+  }
+  int op = body~load_uint(32); int id = body~load_uint(64);
+  if (op == op_prove_payout) {
+    (slice p, int found) = pending.udict_get?(64, id);
+    if (~ found) { return (); }
+    throw_unless(466, value >= 95000000);
+    slice info = p; int quote = info~load_uint(1); slice owner = info~load_msg_addr(); int amount = info~load_coins();
+    (int result, cell record) = check_payout_history(body, p, id, token_wallet(my_address(), quote), token_wallet(owner, quote));
+    if (result == 0) { pending~udict_set(64, id, record.begin_parse()); }
+    else {
+      pending~udict_delete?(64, id);
+      if (result == 2) {
+        (int q, int t, int seq) = position(owner);
+        if (quote) { q += amount; } else { t += amount; }
+        put_position(owner, q, t, seq);
+      }
+    }
+    save_pool(); return ();
+  }
+  if (op == op_pool_setup) {
+    throw_unless(440, equal_slice_bits(sender, coin_master));
+    int q = body~load_coins(); int t = body~load_coins(); body.end_parse();
+    throw_unless(441, (q > 0) & (t > 0));
+    if (phase == 0) { seed_quote = q; seed_coin = t; phase = 1; save_pool(); }
+    else { throw_unless(442, (q == seed_quote) & (t == seed_coin)); }
+    if ((phase == 1) & (received == 3)) {
+      finish_seed(balance); save_pool();
+    } else { acknowledge(phase == 2 ? op_pool_live : op_pool_ready); }
+    return ();
+  }
+  if ((op == op_lock_ack) | (op == op_genesis_fees)) {
+    throw_if(452, null?(policy));
+    slice locker = direct_address(genesis_locker_init(my_address(), policy));
+    throw_unless(452, equal_slice_bits(sender, locker));
+    if (op == op_lock_ack) {
+      if ((phase == 1) & (received == 3)) {
+        ;; The lock may have taken several transactions. A later setup can
+        ;; request the same ACK again without transferring either asset.
+        if (bounded(policy)) {
+          int compute = gas_cost(25000);
+          if ((balance < 35000000 + compute + body_fee()) | (compute > 35000000)) { return (); }
+        }
+        open_pool(); save_pool();
+      }
+    } else {
+      throw_unless(453, phase == 2);
+      int earned = update_shares(locker, seed_quote, 0);
+      if (earned > 0) {
+        genesis_fees_credited += earned;
+        slice payee = fixed_payee(policy);
+        (int q, int t, int seq) = position(payee);
+        put_position(payee, q + earned, t, seq);
+      }
+      save_pool();
+    }
+    return ();
+  }
+  if (op == op::excesses()) { return (); }
+  if (bounded(policy)) { settle_pool(balance, value, sender, op, id, body); return (); }
+  if (op == op_lp_fees) {
+    throw_unless(453, (~ null?(policy)) & (phase == 2)); body.end_parse();
+    int held = owner_shares(sender);
+    throw_unless(454, held > 0);
+    int earned = update_shares(sender, held, held);
+    (int q, int t, int seq) = position(sender); put_position(sender, q + earned, t, seq);
+    save_pool(); return ();
+  }
+  if (op == op::transfer_notification()) {
+    int is_quote = equal_slice_bits(sender, token_wallet(my_address(), -1));
+    throw_unless(443, is_quote | equal_slice_bits(sender, token_wallet(my_address(), 0)));
+    int amount = body~load_coins(); slice owner = body~load_msg_addr();
+    if (equal_slice_bits(owner, coin_master)) {
+      accept_seed(is_quote, id, amount, balance, body); return ();
+    }
+    try {
+      force_chain(owner);
+      (int q, int t, int seq) = position(owner);
+      if (is_quote) { q += amount; } else { t += amount; }
+      if (~ plain_deposit(body)) {
+        (int action, int minimum, int deadline) = instruction(body);
+        throw_unless(447, action == op_pool_swap);
+        int ok = 0;
+        (q, t, ok) = pool_exchange(is_quote, amount, minimum, deadline, q, t);
+        throw_unless(447, ok);
+      }
+      put_position(owner, q, t, seq); save_pool();
+    } catch (_, _) {
+      load_pool();
+      if ((balance >= 70000000) & (payout_id < 0xffffffffffffffff)) {
+        payout_id += 1;
+        pending~udict_set_builder(64, payout_id, payout_record(is_quote ? 1 : 0, owner, amount, cur_lt(), null(), null()));
+        direct_send(sender, 50000000, jetton_transfer_body(payout_id, amount, owner, my_address(), 0, null()));
+      } else {
+        (int q, int t, int seq) = position(owner);
+        if (is_quote) { q += amount; } else { t += amount; }
+        put_position(owner, q, t, seq);
+      }
+      save_pool();
+    }
+    return ();
+  }
+  if (op == op_recover_mc) {
+    (int q, int t, int seq) = position(sender);
+    slice dest = recovery_destination(sender, body, id, seq, value);
+    int quote = q > 0;
+    int amount = quote ? q : t;
+    throw_unless(437, (amount > 0) & (payout_id < 0xffffffffffffffff));
+    payout_id += 1;
+    pending~udict_set_builder(64, payout_id, payout_record(quote ? 1 : 0, dest, amount, cur_lt(), null(), null()));
+    direct_send(token_wallet(my_address(), quote), 175000000,
+      jetton_transfer_body(payout_id, amount, dest, my_address(), 0, null()));
+    put_position(sender, 0, quote ? t : 0, seq + 1);
+    save_pool(); return ();
+  }
+  force_chain(sender);
+  int amount = body~load_coins();
+  (int q, int t, int seq) = position(sender);
+  throw_unless(446, (id == seq) & (amount > 0));
+  if ((op == op_buy) | (op == op_sell)) {
+    int minimum = body~load_coins(); int deadline = body~load_uint(32); body.end_parse();
+    (int nq, int nt, int ok) = pool_exchange(op == op_buy, amount, minimum, deadline, q, t);
+    throw_unless(447, ok);
+    q = nq; t = nt;
+  } elseif (op == op_add_liquidity) {
+    int max_t = body~load_coins(); int min_shares = body~load_coins(); int expires = body~load_uint(32); body.end_parse();
+    (int minted, int in_q, int in_t) = add_amounts(amount, max_t);
+    throw_unless(450, (expires >= now()) & (min_shares > 0) & (minted >= min_shares) & (in_q <= q) & (in_t <= t));
+    q -= in_q; t -= in_t; reserve_quote += in_q; reserve_coin += in_t; total_shares += minted;
+    int held = owner_shares(sender); q += update_shares(sender, held, held + minted);
+  } elseif (op == op_remove_liquidity) {
+    int min_q = body~load_coins(); int min_t = body~load_coins(); int expires = body~load_uint(32); body.end_parse();
+    int held = owner_shares(sender);
+    (int out_q, int out_t) = remove_amounts(amount);
+    throw_unless(451, (expires >= now()) & (amount <= held) & (min_q > 0) & (min_t > 0) & (out_q >= min_q) & (out_t >= min_t));
+    q += out_q; t += out_t; reserve_quote -= out_q; reserve_coin -= out_t; total_shares -= amount;
+    q += update_shares(sender, held, held - amount);
+  } elseif ((op == op_claim_quote) | (op == op_claim_token)) {
+    body.end_parse();
+    int is_quote = op == op_claim_quote;
+    throw_unless(448, (value >= 220000000) & ((is_quote ? q : t) >= amount));
+    if (is_quote) { q -= amount; } else { t -= amount; }
+    payout_id += 1;
+    pending~udict_set_builder(64, payout_id, payout_record(is_quote ? 1 : 0, sender, amount, cur_lt(), null(), null()));
+    direct_send(token_wallet(my_address(), is_quote), 175000000,
+      jetton_transfer_body(payout_id, amount, sender, my_address(), 0, null()));
+  } else { throw(449); }
+  put_position(sender, q, t, seq + 1); save_pool();
+}
+(int, int, int, int, int, int, slice, slice) get_pool_data() method_id {
+  load_pool(); return (phase, reserve_quote, reserve_coin, seed_quote, seed_coin, received, quote_master, coin_master);
+}
+(int, int) get_quote(int buy, int amount) method_id {
+  load_pool(); (int out, _, _) = swap_amounts(buy, amount); return (out, reserve_quote);
+}
+(int, int, int) get_position(slice owner) method_id { load_pool(); return position(owner); }
+(int, int, int) get_payout_cursor(int id, int refund) method_id { load_pool(); return payout_cursor(pending, id, refund); }
+(int, slice, int) get_pending(int id) method_id {
+  load_pool(); (slice p, int found) = pending.udict_get?(64, id);
+  if (~ found) { return (0, begin_cell().store_uint(0, 2).end_cell().begin_parse(), 0); }
+  return (p~load_uint(1) + 1, p~load_msg_addr(), p~load_coins());
+}
+
+(int, int, int) get_liquidity(slice owner) method_id { load_pool(); return (owner_shares(owner), total_shares, phase == 2 ? seed_quote : 0); }
+(int, int, int) get_add_quote(int q, int t) method_id { load_pool(); return add_amounts(q, t); }
+(int, int) get_remove_quote(int amount) method_id { load_pool(); return remove_amounts(amount); }
+
+slice get_nft_address_by_index(int index) method_id {
+  load_pool(); throw_unless(455, (index == 0) & (~ null?(policy)));
+  slice locker = direct_address(genesis_locker_init(my_address(), policy));
+  slice p = policy.begin_parse(); cell item_code = p~load_ref();
+  return direct_address(genesis_item_init(my_address(), locker, item_code));
+}
+(slice, slice, int) get_fee_policy() method_id {
+  load_pool(); throw_if(455, null?(policy));
+  return (direct_address(genesis_locker_init(my_address(), policy)), fixed_payee(policy), 30);
+}
+int get_earned_fees(slice owner) method_id {
+  load_pool(); throw_if(455, null?(policy));
+  if (phase != 2) { return 0; }
+  slice locker = direct_address(genesis_locker_init(my_address(), policy));
+  int weight = equal_slice_bits(owner, locker) ? seed_quote : owner_shares(owner);
+  (int earned, _) = fee_entitlement(owner, weight); return earned;
+}
+
+int get_genesis_fees_credited() method_id {
+  load_pool(); throw_if(455, null?(policy)); return genesis_fees_credited;
+}
+
+int get_last_payment() method_id { load_pool(); return payout_id; }
+
+cell get_dust_roots() method_id { load_pool(); return dust_roots; }
+
+(int, int, int) get_lp_delivery(slice owner, int funding) method_id {
+  load_pool();
+  ;; 0 result, 1 any deposit (ARBUZ first), 2 ARBUZ only, 3 coin only.
+  ;; Preserve the legacy boolean getter for callers with just one deposit.
+  int any = (funding == 1) | (funding == -1);
+  (cell packet, int found) = delivery_for(owner, any ? lp_quote_slot : funding);
+  if (any & (~ found)) { (packet, found) = delivery_for(owner, lp_coin_slot); }
+  ifnot (found) { return (0, 0, 0); }
+  return (1, packet.begin_parse().skip_bits(32).preload_uint(64), cell_hash(packet));
+}
+(int, int, int) get_lp_queue() method_id {
+  load_pool(); return (result_count, fund_count, delivery_limit);
+}
+
+(int, int, int, int) get_settlement_budgets() method_id {
+  return (receipt_budget(), immediate_refund_budget(), payment_budget(), lp_deposit_budget());
+}
