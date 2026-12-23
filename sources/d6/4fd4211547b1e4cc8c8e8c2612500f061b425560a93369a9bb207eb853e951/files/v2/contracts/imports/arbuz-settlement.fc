@@ -1,0 +1,117 @@
+;; The third policy reference selects bounded Standard settlement.
+;; Floors retain the normal SDK tiers. The other term prices every mandatory
+;; action against the current basechain config, independently of venue TON.
+;; Bounds include headroom above the measured gas peaks. Forwarding counts
+;; exclude the message root and include StateInit and body subtrees.
+int gas_cost(int units) inline { return get_compute_fee(0, units); }
+int body_fee() inline { return get_forward_fee(0, 1023, 1); }
+int change_fee() inline { return get_forward_fee(0, 0, 0); }
+int note_value() inline { return max(15000000, 14000000 + gas_cost(10000)); }
+int note_cost() inline { return note_value() + get_forward_fee(0, 20000, 56); }
+int wallet_value() inline {
+  ;; TEP-74 senders also impose a minimum transfer budget. Cover both
+  ;; wallet computations, destination initialization and return of change.
+  ;; A receipt can commit before either wallet executes. At a 1x -> 30x
+  ;; price jump the measured wallet pair needs over 53m including forwarding.
+  return max(62000000, max(40000001 + body_fee(),
+    10000000 + gas_cost(30000) + get_forward_fee(0, 11000, 32) + body_fee()));
+}
+int mint_value() inline { return max(40000000, 10000000 + gas_cost(16000) + body_fee()); }
+int wallet_cost() inline { return wallet_value() + body_fee(); }
+int mint_cost() inline { return mint_value() + get_forward_fee(0, 11000, 32); }
+int receipt_budget() inline {
+  return max(30000000, gas_cost(72000) + note_cost() + change_fee());
+}
+int immediate_refund_budget() inline {
+  return max(85000000, gas_cost(72000) + note_cost() + wallet_cost() + change_fee());
+}
+int payment_budget() inline {
+  return max(90000000, gas_cost(72000) + note_cost() + max(wallet_cost(), mint_cost()) + change_fee());
+}
+int lp_delivery_value(int funding) inline {
+  ;; Includes position processing, its ACK and the pool processing that ACK.
+  int round_trip = gas_cost(48000) + body_fee() + change_fee();
+  return funding ? max(35000000, 18000000 + round_trip) : max(18000000, round_trip);
+}
+int lp_deploy_cost(int value) inline {
+  return gas_cost(48000) + get_forward_fee(0, 14000, 36) + value + change_fee();
+}
+int lp_deposit_budget() inline {
+  return max(55000000, max(receipt_budget(), lp_deploy_cost(lp_delivery_value(-1))));
+}
+;; The locker spends 45m on the item, receives 15m back and sends a 25m
+;; ACK. From 95m that leaves 40m for its two calls including forwarding.
+;; Check the individual gas limits as well as the combined balance.
+int lock_prices_ok() inline {
+  int call = gas_cost(18000);
+  return (call <= 15000000) & (call + get_forward_fee(0, 11000, 32) <= 20000000)
+    & (gas_cost(25000) <= 25000000);
+}
+const int op_note = 0x52435054;
+const int op_failed = 0x4641494c;
+const int op_retry = 0x52545259;
+const int op_repay = 0x52504159;
+const int op_fund_lp = 0x46554c50;
+const int op_lp_request = 0x4c505251;
+const int op_lp_result = 0x4c504143;
+const int op_lp_ack = 0x4c50414b;
+const int op_lp_retry = 0x4c505254;
+const int op_lp_withdraw = 0x4c505744;
+
+int bounded(cell policy) inline {
+  if (null?(policy)) { return 0; }
+  return slice_refs(policy.begin_parse()) == 3;
+}
+cell settlement_code(cell policy, int lp) inline {
+  slice p = policy.begin_parse();
+  p~load_ref(); p~load_ref();
+  slice codes = p~load_ref().begin_parse();
+  if (lp) { codes~load_ref(); }
+  return codes~load_ref();
+}
+cell receipt_init(cell policy, int id) inline {
+  return direct_state(settlement_code(policy, 0), begin_cell().store_slice(my_address()).store_uint(id, 64).end_cell());
+}
+cell position_init(cell policy, slice owner) inline {
+  return direct_state(settlement_code(policy, -1), begin_cell().store_slice(my_address()).store_slice(owner).end_cell());
+}
+;; Protect all prior balances. A graduation may spend its explicit deployment
+;; budget but must retain funding for the subsequent two asset transfers.
+() return_change(slice owner) impure {
+  send_raw_message(begin_cell().store_uint(0x10, 6).store_slice(owner).store_coins(0)
+    .store_uint(0, 107).end_cell(), 130);
+}
+() change_to(slice owner, int keep) impure {
+  raw_reserve(max(0, keep), 2);
+  return_change(owner);
+}
+;; Reserve before scheduling any mandatory action. The fees, payout and
+;; optional change must all fit in the unreserved incoming value.
+() protect_venue(int balance, int value) impure inline {
+  raw_reserve(max(0, balance - value), 0);
+}
+;; kind 0 = pool coin, 1 = ARBUZ, 2 = market mint. One deterministic
+;; receipt per outgoing payment. No address-indexed state in either venue.
+() dispatch(cell policy, int id, int kind, slice owner, int amount, slice source, slice dest, cell mint_init, int deferred) impure {
+  cell init = receipt_init(policy, id);
+  cell endpoints = begin_cell().store_slice(source).store_slice(dest).end_cell();
+  cell note = begin_cell().store_uint(op_note, 32).store_uint(id, 64).store_uint(kind, 2)
+    .store_slice(owner).store_coins(amount).store_uint(cur_lt(), 64).store_uint(deferred ? 1 : 0, 1)
+    .store_ref(endpoints).end_cell();
+  direct_deploy(direct_address(init), note_value(), init, note);
+  if (deferred) { return (); }
+  if (kind == 2) {
+    cell msg = begin_cell().store_uint(op::internal_transfer(), 32).store_uint(id, 64).store_coins(amount)
+      .store_slice(my_address()).store_slice(owner).store_coins(0).store_uint(0, 1).end_cell();
+    direct_deploy(dest, mint_value(), mint_init, msg);
+  } else {
+    direct_send(source, wallet_value(), jetton_transfer_body(id, amount, owner, owner, 0, null()));
+  }
+}
+() relay_failure(cell policy, int id, int op, slice sender, int value) impure {
+  if ((value < 5000000) | ((op != op::transfer()) & (op != op::internal_transfer()))) { return (); }
+  ;; The receipt verifies the actual bouncing contract against its stored route.
+  cell b = begin_cell().store_uint(op_failed, 32).store_uint(id, 64).store_uint(op, 32).store_slice(sender).end_cell();
+  send_raw_message(begin_cell().store_uint(0x10, 6).store_slice(direct_address(receipt_init(policy, id)))
+    .store_coins(0).store_uint(1, 107).store_ref(b).end_cell(), 64);
+}

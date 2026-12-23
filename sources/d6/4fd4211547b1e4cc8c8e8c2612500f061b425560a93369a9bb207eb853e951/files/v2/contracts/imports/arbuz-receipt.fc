@@ -1,0 +1,222 @@
+;; Permissionless TON account-history proofs. Trust starts at c7, never at the
+;; submitter, an API response, an excesses query_id, or a wall-clock timeout.
+const int op_prove_payout = 0x41555052;
+const int receipt_batch_limit = 8;
+
+int hash0(cell c) asm "0 CHASHI";
+(slice, int) exotic_slice(cell c) asm "XCTOS";
+tuple recent_mc_blocks() asm "PREVMCBLOCKS";
+int tuple_count(tuple t) asm "TLEN";
+tuple block_at(tuple t, int i) asm "INDEXVAR";
+int uint_width(int n) asm "UBITSIZE";
+cell ref_at(slice s, int i) asm "PLDREFVAR";
+
+slice ordinary(cell c) inline {
+  (slice s, int exotic) = exotic_slice(c);
+  throw_if(460, exotic);
+  return s;
+}
+cell lite_proof(cell wrapped) inline {
+  (slice s, int exotic) = exotic_slice(wrapped);
+  throw_unless(460, exotic & (s~load_uint(8) == 3));
+  return s~load_ref();
+}
+slice confirmed_state(cell header, cell state, int root, int wc) {
+  throw_unless(460, hash0(header) == root);
+  slice block = ordinary(header);
+  throw_unless(460, block~load_uint(32) == 0x11ef55aa);
+  (slice update, int exotic) = exotic_slice(ref_at(block, 2));
+  throw_unless(460, exotic & (update~load_uint(8) == 4));
+  update~skip_bits(256);
+  throw_unless(460, update~load_uint(256) == hash0(state));
+  slice s = ordinary(state);
+  throw_unless(460, s~load_uint(32) == 0x9023afe2);
+  s~skip_bits(32);
+  throw_unless(460, s~load_uint(2) == 0);
+  s~skip_bits(6);
+  throw_unless(460, s~load_int(32) == wc);
+  return s;
+}
+;; HashmapAug has extra fields at forks and leaves. Match the compressed key
+;; before choosing either reference, and never parse a pruned branch as data.
+slice account_leaf(cell edge, slice key) {
+  while (true) {
+    slice s = ordinary(edge);
+    int n = slice_bits(key);
+    int len = 0;
+    if (s~load_uint(1) == 0) {
+      while (s~load_uint(1)) { len += 1; throw_unless(461, len <= n); }
+      throw_unless(461, equal_slice_bits(s~load_bits(len), key~load_bits(len)));
+    } elseif (s~load_uint(1) == 0) {
+      len = s~load_uint(uint_width(n));
+      throw_unless(461, (len <= n));
+      throw_unless(461, equal_slice_bits(s~load_bits(len), key~load_bits(len)));
+    } else {
+      int bit = s~load_uint(1);
+      len = s~load_uint(uint_width(n));
+      throw_unless(461, len <= n);
+      if (len) { throw_unless(461, key~load_int(len) == - bit); }
+    }
+    if (slice_bits(key) == 0) { return s; }
+    edge = ref_at(s, key~load_uint(1));
+  }
+  throw(461);
+  return key;
+}
+tuple historical_mc_blocks() asm "PREVMCBLOCKS_100";
+int matches_anchor(tuple blocks, int root) {
+  if (null?(blocks)) { return 0; }
+  int index = 0; int found = 0;
+  while ((index < tuple_count(blocks)) & (~ found)) {
+    tuple b = block_at(blocks, index);
+    int h = fourth(b);
+    found = h == root;
+    index += 1;
+  }
+  return found;
+}
+
+(int, int) confirmed_tip(cell proof, slice wallet) {
+  slice p = ordinary(proof);
+  cell mc_header = lite_proof(p~load_ref()); cell mc_state = lite_proof(p~load_ref());
+  cell shard_header = lite_proof(p~load_ref()); cell shard_state = lite_proof(p~load_ref()); p.end_parse();
+  int root = hash0(mc_header);
+  int found = matches_anchor(recent_mc_blocks(), root);
+  if (~ found) {
+    ;; Older c7 contexts omit the sparse list. Fail closed in that case.
+    try {
+      found = matches_anchor(historical_mc_blocks(), root);
+    } catch (_, _) { throw(462); }
+  }
+  throw_unless(462, found);
+  slice mc = confirmed_state(mc_header, mc_state, root, -1);
+  slice extra = ordinary(ref_at(mc, 3));
+  throw_unless(460, extra~load_uint(16) == 0xcc26);
+  cell workchains = extra~load_dict();
+  (int wc, int account) = parse_std_addr(wallet);
+  throw_unless(461, wc == 0);
+  (cell tree, int ok) = workchains.udict_get_ref?(32, wc);
+  throw_unless(461, ok);
+  slice path = begin_cell().store_uint(account, 256).end_cell().begin_parse();
+  slice branch = ordinary(tree);
+  int depth = 0;
+  while (branch~load_uint(1)) {
+    depth += 1; throw_unless(461, depth <= 60);
+    branch = ordinary(ref_at(branch, path~load_uint(1)));
+  }
+  int tag = branch~load_uint(4); throw_unless(461, (tag == 10) | (tag == 11));
+  branch~skip_bits(192);
+  slice shard = confirmed_state(shard_header, shard_state, branch~load_uint(256), wc);
+  slice accounts = ordinary(ref_at(shard, 1));
+  cell entries = accounts~load_dict();
+  slice leaf = account_leaf(entries, begin_cell().store_uint(account, 256).end_cell().begin_parse());
+  leaf~skip_bits(5); leaf~load_coins(); leaf~load_dict(); ;; DepthBalanceInfo
+  leaf~load_ref(); ;; account body is unnecessary, only the history tip is authoritative
+  return (leaf~load_uint(256), leaf~load_uint(64));
+}
+int successful_ordinary(cell description) {
+  slice s = ordinary(description);
+  if (s~load_uint(4) != 0) { return 0; }
+  s~skip_bits(1);
+  if (s~load_uint(1)) {
+    s~load_coins();
+    if (s~load_uint(1)) { s~load_coins(); }
+    if (s~load_uint(1)) { s~skip_bits(1); }
+  }
+  if (s~load_uint(1)) {
+    if (s~load_uint(1)) { s~load_coins(); }
+    s~load_coins(); s~load_dict();
+  }
+  if (s~load_uint(1) == 0) { return 0; }
+  if (s~load_uint(1) == 0) { return 0; }
+  s~skip_bits(2); s~load_coins(); s~load_ref();
+  if (s~load_uint(1) == 0) { return 0; }
+  slice action = ordinary(s~load_ref());
+  return (action~load_uint(3) == 6) & (s~load_uint(1) == 0);
+}
+int matches_delivery(cell msg, slice from, slice to, int refund, int id, int amount) {
+  slice m = ordinary(msg);
+  if (m~load_uint(1)) { return 0; }
+  m~skip_bits(2);
+  if (m~load_uint(1) != refund) { return 0; }
+  if (~ equal_slice_bits(m~load_msg_addr(), from)) { return 0; }
+  if (~ equal_slice_bits(m~load_msg_addr(), to)) { return 0; }
+  m~load_coins(); m~load_dict(); m~load_coins(); m~load_coins(); m~skip_bits(96);
+  if (m~load_uint(1)) {
+    if (m~load_uint(1)) { m~load_ref(); }
+    else {
+      if (m~load_uint(1)) { m~skip_bits(5); }
+      if (m~load_uint(1)) { m~skip_bits(2); }
+      m~load_dict(); m~load_dict(); m~load_dict();
+    }
+  }
+  if (m~load_uint(1)) { m = ordinary(m~load_ref()); }
+  if (refund) {
+    if (slice_bits(m) < 32) { return 0; }
+    if (m~load_uint(32) != 0xffffffff) { return 0; }
+  }
+  if (slice_bits(m) < 100) { return 0; }
+  if (m~load_uint(32) != op::internal_transfer()) { return 0; }
+  if (m~load_uint(64) != id) { return 0; }
+  return m~load_coins() == amount;
+}
+;; Pending both before and after a receipt hint. Two independent cursors
+;; allow source-side refunds and destination-side credits to be proven.
+builder payout_record(int quote, slice owner, int amount, int started, cell back, cell paid) {
+  return begin_cell().store_uint(quote, 1).store_slice(owner).store_coins(amount)
+    .store_uint(started, 64).store_dict(back).store_dict(paid);
+}
+(int, int, int) payout_cursor(cell pending, int id, int refund) {
+  (slice p, int found) = pending.udict_get?(64, id);
+  if (~ found) { return (0, 0, 0); }
+  p~skip_bits(1); p~load_msg_addr(); p~load_coins(); int started = p~load_uint(64);
+  cell back = p~load_dict(); cell paid = p~load_dict(); cell c = refund ? back : paid;
+  if (null?(c)) { return (started, 0, 0); }
+  slice s = c.begin_parse(); return (started, s~load_uint(256), s~load_uint(64));
+}
+(int, cell) check_payout_history(slice input, slice record, int id, slice source, slice dest) {
+  int quote = record~load_uint(1);
+  slice owner = record~load_msg_addr(); int amount = record~load_coins();
+  int started = record~load_uint(64); cell back = record~load_dict(); cell paid = record~load_dict();
+  int refund = input~load_uint(1); cell anchor = input~load_dict(); cell batch = input~load_ref(); input.end_parse();
+  slice wallet = refund ? source : dest;
+  (_, int account) = parse_std_addr(wallet);
+  cell cursor = refund ? back : paid;
+  int expected = 0; int lt = 0;
+  ifnot (null?(anchor)) {
+    (expected, lt) = confirmed_tip(anchor, wallet);
+  } else {
+    throw_if(463, null?(cursor));
+    slice last = cursor.begin_parse(); expected = last~load_uint(256); lt = last~load_uint(64);
+  }
+  int depth = 0;
+  do {
+    depth += 1; throw_unless(463, (depth <= receipt_batch_limit) & (lt > started));
+    slice step = ordinary(batch); cell tx = step~load_ref(); batch = step~load_dict(); step.end_parse();
+    throw_unless(463, hash0(tx) == expected);
+    slice t = ordinary(tx);
+    throw_unless(463, t~load_uint(4) == 7);
+    throw_unless(463, t~load_uint(256) == account);
+    throw_unless(463, t~load_uint(64) == lt);
+    expected = t~load_uint(256);
+    int previous = t~load_uint(64); throw_unless(463, previous < lt); lt = previous;
+    t~skip_bits(51); ;; timestamp, out count, two account statuses
+    slice msgs = ordinary(t~load_ref());
+    t~load_coins(); t~load_dict(); t~load_ref();
+    if (msgs~load_uint(1)) {
+      cell msg = msgs~load_ref();
+      if (successful_ordinary(t~load_ref())) {
+        if (matches_delivery(msg, refund ? dest : source, wallet, refund, id, amount)) {
+          return (refund ? 2 : 1, null());
+        }
+      }
+    }
+  } until (null?(batch));
+  ;; A competing fresh anchor may complete the claim, but cannot overwrite an
+  ;; in-progress search. Anyone may finish either cursor from archival data.
+  throw_unless(464, null?(anchor) | null?(cursor));
+  cell next = null();
+  if (lt > started) { next = begin_cell().store_uint(expected, 256).store_uint(lt, 64).end_cell(); }
+  if (refund) { back = next; } else { paid = next; }
+  return (0, payout_record(quote, owner, amount, started, back, paid).end_cell());
+}

@@ -1,0 +1,108 @@
+;; One skew binary forest per venue. A deposit is a payload at a tree node.
+;; A tree of height h has 2^(h+1)-1 deposits. Heights increase along the
+;; list, except that the first two may coincide. One arrival merges at most
+;; those two, keeping the cost bounded even for small notifications.
+const int op_recover_dust = 0x44555354;  ;; DUST
+
+int dust_payload(slice owner, int lt, int quote, int amount) {
+  return cell_hash(begin_cell().store_uint(0x44455031, 32).store_slice(my_address())
+    .store_uint(lt, 64).store_slice(owner).store_uint(quote & 1, 1).store_coins(amount).end_cell());
+}
+int dust_node(int payload, int left, int right) {
+  return cell_hash(begin_cell().store_uint(0x4e4f4431, 32).store_uint(payload, 256)
+    .store_uint(left, 256).store_uint(right, 256).end_cell());
+}
+cell dust_root(int height, int root, cell tail) {
+  return begin_cell().store_uint(height, 6).store_uint(root, 256).store_dict(tail).end_cell();
+}
+
+;; Call only for authentic wallet notifications outside the seed path.
+;; cur_lt() is unique for this venue, even when the caller reuses query_id.
+cell record_dust(cell roots, slice owner, int quote, int amount) {
+  if (amount <= 0) { return roots; }
+  int payload = dust_payload(owner, cur_lt(), quote, amount);
+  if (~ null?(roots)) {
+    slice a = roots.begin_parse();
+    int height = a~load_uint(6);
+    int left = a~load_uint(256);
+    cell next = a~load_dict();
+    if (~ null?(next)) {
+      slice b = next.begin_parse();
+      if (b~load_uint(6) == height) {
+        int right = b~load_uint(256);
+        return dust_root(height + 1, dust_node(payload, left, right), b~load_dict());
+      }
+    }
+  }
+  return dust_root(0, dust_node(payload, 0, 0), roots);
+}
+
+;; Replace one currently committed root. Prefix length <= 64 for uint64 LT.
+cell replace_dust_root(cell roots, int height, int expected, int updated) impure {
+  tuple prefix = null();
+  int depth = 0;
+  while (~ null?(roots)) {
+    slice s = roots.begin_parse();
+    int h = s~load_uint(6);
+    int root = s~load_uint(256);
+    cell tail = s~load_dict();
+    if ((h == height) & (root == expected)) {
+      cell result = dust_root(height, updated, tail);
+      repeat (depth) {
+        cell entry = null();
+        (entry, prefix) = uncons(prefix);
+        slice item = entry.begin_parse();
+        int item_height = item~load_uint(6);
+        result = dust_root(item_height, item~load_uint(256), result);
+      }
+      return result;
+    }
+    throw_unless(498, (h <= height) & (depth < 64));
+    prefix = cons(roots, prefix);
+    depth += 1;
+    roots = tail;
+  }
+  throw(498);
+  return null();
+}
+
+;; Only the original sender may choose a new basechain destination. The
+;; caller saves the replacement roots and sends the ordinary tracked payout
+;; in one transaction. A stale path fails without changing custody.
+(cell, int, int, slice) recover_dust(cell roots, slice sender, int id, slice body, int value) impure {
+  throw_unless(497, value >= 200000000);
+  int quote = body~load_uint(1);
+  int amount = body~load_coins();
+  slice dest = body~load_msg_addr();
+  throw_unless(497, (amount > 0) & (slice_bits(dest) == 267) & (dest.preload_uint(11) == 1024));
+  slice proof = ordinary(body~load_ref());
+  body.end_parse();
+  int height = proof~load_uint(6);
+  int left = proof~load_uint(256);
+  int right = proof~load_uint(256);
+  cell step = proof~load_dict();
+  proof.end_parse();
+  throw_unless(498, height | ((left == 0) & (right == 0)));
+  int payload = dust_payload(sender, id, quote, amount);
+  int spent = cell_hash(begin_cell().store_uint(0x53504e31, 32).store_uint(payload, 256).end_cell());
+  int expected = dust_node(payload, left, right);
+  int updated = dust_node(spent, left, right);
+  while (~ null?(step)) {
+    throw_unless(498, height < 63);
+    height += 1;
+    slice s = ordinary(step);
+    int is_right = s~load_uint(1);
+    int parent = s~load_uint(256);
+    int sibling = s~load_uint(256);
+    step = s~load_dict();
+    s.end_parse();
+    if (is_right) {
+      expected = dust_node(parent, sibling, expected);
+      updated = dust_node(parent, sibling, updated);
+    } else {
+      expected = dust_node(parent, expected, sibling);
+      updated = dust_node(parent, updated, sibling);
+    }
+  }
+  return (replace_dust_root(roots, height, expected, updated), quote, amount, dest);
+}
