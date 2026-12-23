@@ -1,0 +1,121 @@
+#include "imports/stdlib.fc";
+#include "imports/params.fc";
+#include "imports/arbuz-direct-common.fc";
+
+() validate_curve(cell protocol, int v, int supply, int target, cell meta) impure {
+    throw_unless(419, cell_depth(meta) <= 8);
+    (int cells, int bits, _, int ok) = compute_data_size?(meta, 32);
+    throw_unless(419, ok);
+    throw_unless(419, bits <= 8192);
+    throw_unless(411, (v > 0) & (v <= max_units) & (supply > 0) & (supply <= max_units));
+    throw_unless(416, (target > 0) & (target <= max_units));
+    if (~ null?(market_policy(protocol))) {
+      throw_unless(418, (v == standard_virtual) & (supply == standard_allocation) & (target == standard_target));
+    }
+    int least_stock = muldiv(supply, v, v + target);
+    throw_unless(417, muldiv(target, least_stock, v + target) > 0);
+}
+
+() recv_internal(int balance, int value, cell envelope, slice body) impure {
+  if (body.slice_empty?()) { return (); }
+  slice h = envelope.begin_parse();
+  if (h~load_uint(4) & 1) { return (); }
+  slice sender = h~load_msg_addr();
+  force_chain(sender);
+  int op = body~load_uint(32);
+  int id = body~load_uint(64);
+  slice ds = get_data().begin_parse();
+  int count = ds~load_uint(32);
+  cell by_index = ds~load_dict();
+  cell by_address = ds~load_dict();
+  cell code = ds~load_ref();
+  cell protocol = ds~load_ref();
+  cell policy = market_policy(protocol);
+  int paged = 0;
+  if (~ null?(policy)) { paged = slice_refs(policy.begin_parse()) == 3; }
+  int reserved = slice_bits(ds) ? ds~load_uint(9) : 0;
+  if (op == op_create) {
+    throw_unless(410, value >= 1050000000);
+    int v = body~load_coins();
+    int supply = body~load_coins();
+    int target = body~load_coins();
+    cell meta = body~load_ref();
+    body.end_parse();
+    validate_curve(protocol, v, supply, target, meta);
+    cell spec = begin_cell().store_slice(sender).store_uint(id, 64).store_coins(v).store_coins(supply).store_coins(target).store_ref(meta).end_cell();
+    cell init = direct_market_init(code, protocol, spec, my_address());
+    if (paged) {
+      int key = slice_hash(direct_address(init));
+      (_, int exists) = by_address.udict_get?(256, key);
+      if (~ exists) {
+        throw_unless(490, reserved < 256);
+        reserved += 1;
+        by_address~udict_set_builder(256, key, begin_cell().store_uint(0, 1));
+      }
+      set_data(begin_cell().store_uint(count, 32).store_dict(by_index).store_dict(by_address)
+        .store_ref(code).store_ref(protocol).store_uint(reserved, 9).end_cell());
+    }
+    direct_deploy(direct_address(init), 940000000, init, begin_cell().store_uint(op_activate, 32).store_uint(id, 64).end_cell());
+  } elseif (op == op_register) {
+    cell spec = body~load_ref();
+    body.end_parse();
+    slice fields = spec.begin_parse();
+    force_chain(fields~load_msg_addr());
+    fields~skip_bits(64);
+    int v = fields~load_coins();
+    int supply = fields~load_coins();
+    int target = fields~load_coins();
+    cell meta = fields~load_ref();
+    fields.end_parse();
+    validate_curve(protocol, v, supply, target, meta);
+    slice expected = direct_address(direct_market_init(code, protocol, spec, my_address()));
+    throw_unless(412, equal_slice_bits(expected, sender));
+    int key = slice_hash(sender);
+    (slice marker, int exists) = by_address.udict_get?(256, key);
+    if (paged) {
+      throw_unless(491, exists);
+      exists = 0 - marker~load_uint(1);
+    }
+    if (~ exists) {
+      by_index~udict_set_ref(32, count, spec);
+      by_address~udict_set_builder(256, key, begin_cell().store_uint(1, 1).store_uint(count, 32));
+      set_data(begin_cell().store_uint(count + 1, 32).store_dict(by_index).store_dict(by_address).store_ref(code).store_ref(protocol).store_uint(reserved, 9).end_cell());
+    }
+  } else { throw(413); }
+}
+
+(int, cell) get_market_page(int before, int limit) method_id {
+  slice ds = get_data().begin_parse();
+  int count = ds~load_uint(32);
+  cell items = ds~load_dict();
+  throw_unless(414, (limit > 0) & (limit <= 20));
+  int cursor = before < 0 ? count : min(count, before);
+  int first = max(0, cursor - limit);
+  cell result = begin_cell().end_cell();
+  int i = first;
+  while (i < cursor) {
+    (cell item, int found) = items.udict_get_ref?(32, i);
+    throw_unless(415, found);
+    result = begin_cell().store_ref(item).store_ref(result).end_cell();
+    i += 1;
+  }
+  return (first, result);
+}
+
+(int, int) get_capacity() method_id {
+  slice d = get_data().begin_parse(); d~skip_bits(32); d~load_dict(); d~load_dict();
+  return (slice_bits(d) ? d~load_uint(9) : 0, 256);
+}
+
+;; The reader can verify the immutable policy even before the first registration.
+(int, int, int, int, int, int, slice, slice) get_launch_policy() method_id {
+  slice d = get_data().begin_parse();
+  d~skip_bits(32); d~load_dict(); d~load_dict(); d~load_ref();
+  cell protocol = d~load_ref();
+  cell policy = market_policy(protocol);
+  throw_if(436, null?(policy));
+  slice p = protocol.begin_parse();
+  slice quote = p~load_msg_addr();
+  return (standard_target, standard_virtual, standard_allocation, creation_fee,
+          migration_fee, standard_target - migration_fee, quote, fixed_payee(policy));
+}
