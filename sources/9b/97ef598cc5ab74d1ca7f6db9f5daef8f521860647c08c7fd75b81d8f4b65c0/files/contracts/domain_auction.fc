@@ -1,0 +1,890 @@
+;; ============================================================================
+;; SplitMint Secondary 4-Digit TON DNS Auction (`domain_auction.fc`)
+;; - Holds an authentic 4-digit `.ton` NFT in escrow for a single secondary lot (`lot_id`).
+;; - Verifies exact TON DNS item address from 4-digit ASCII label + TON_DOMAINS_CODE.
+;; - Supports unnotified NFT transfer recovery (`OP_VERIFY_CUSTODY`, `OP_CANCEL_UNFUNDED`)
+;;   so an incoming NFT transfer with `forward_amount = 0` always has a deterministic,
+;;   verifiable on-chain resolution (Task 04).
+;; - Full-payment (`Сразу`) bids (`OP_PLACE_BID`), hard deadline (`end_time`), no seller
+;;   self-bids, no seller cancellation once active, and predictor address isolation (`QA-47`).
+;; - Outbid previous leaders receive independent claimable refund obligations (`g_claims`,
+;;   `OP_CLAIM_PAYOUT`) with bounce recovery (`integration.md:109–128`, `N08`).
+;; - Permissionless `OP_FINALIZE` after `end_time`:
+;;   * 0 bids -> returns NFT to seller (0 fee) and notifies Predict `OUTCOME_NO_SALE`.
+;;   * >=1 bid -> clears seller's previous DNS records (`0x4eb1f0f9`, key=0), sends
+;;     `OP_NFT_TRANSFER` to winner, and ONLY after `OP_EXCESSES` from `g_nft_addr` with
+;;     matching `g_delivery_qid` records `SOLD_SETTLED`, dispatches/credits seller payout
+;;     and service fee, and notifies bound Predict (`OP_AUCTION_RESULT`).
+;;   * Supports `OP_RETRY_DELIVERY` on NFT delivery bounce (`QA-41`) and `OP_REQUEST_RESULT`
+;;     for idempotent Predict result replay (`integration.md:103, 161`).
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+cell null() asm "PUSHNULL";
+int cell_null?(cell c) asm "ISNULL";
+int slice_bits(slice s) asm "SBITS";
+int slice_refs(slice s) asm "SREFS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, int) load_coins(slice s) asm( -> 1 0) "LDGRAMS";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+(slice, cell) load_dict(slice s) asm( -> 1 0) "LDDICT";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+builder store_dict(builder b, cell c) asm(c b) "STDICT";
+int equal_slices(slice a, slice b) asm "SDEQ";
+int cell_hash(cell c) asm "HASHCU";
+(slice, int) udict_get?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGET" "NULLSWAPIFNOT";
+cell udict_set_builder(cell dict, int key_len, int index, builder value) asm(value index dict key_len) "DICTUSETB";
+cell udict_set_ref(cell dict, int key_len, int index, cell value) asm(value index dict key_len) "DICTUSETREF";
+(cell, int) udict_get_ref?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGETOPTREF" "DUP" "ISNULL" "NOT";
+slice my_address() asm "MYADDR";
+int now() asm "NOW";
+() raw_reserve(int amount, int mode) impure asm "RAWRESERVE";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+
+;; Standard TEP-62 & TON DNS opcodes
+const int OP_NFT_TRANSFER             = 0x5fcc3d14;
+const int OP_OWNERSHIP_ASSIGNED       = 0x05138d91;
+const int OP_EXCESSES                 = 0xd53276db;
+const int OP_EDIT_CONTENT             = 0x1a0b9d51;
+
+;; SplitMint Secondary Auction opcodes
+const int OP_VERIFY_CUSTODY           = 0x41554331; ;; "AUC1" - self-transfer probe when ownership_assigned was omitted
+const int OP_CANCEL_UNFUNDED          = 0x41554332; ;; "AUC2" - cancel before activation (and probe NFT return to seller)
+const int OP_PLACE_BID                = 0x41554342; ;; "AUCB" - full-payment bid
+const int OP_FINALIZE                 = 0x41554346; ;; "AUCF" - permissionless close after deadline
+const int OP_RETRY_DELIVERY           = 0x41554344; ;; "AUCD" - retry NFT delivery after confirmed bounce
+const int OP_CLAIM_PAYOUT             = 0x41554343; ;; "AUCC" - claim refund / seller payout / fee obligation
+const int OP_REQUEST_RESULT           = 0x41554352; ;; "AUCR" - replay settled AuctionResult to bound Predict
+const int OP_REGISTER_PREDICTOR       = 0x41554350; ;; "AUCP" - from bound Predict contract: mark predictor address
+const int OP_PAYOUT_DELIVERY          = 0x41554359; ;; "AUCY" - outgoing payout tag (for bounce correlation)
+const int OP_INSTANT_BID_REFUND       = 0x41554358; ;; "AUCX" - immediate refund of late/outpaced incoming bid
+
+;; Predict result & Vault collateral payoff notification opcodes
+const int OP_AUCTION_RESULT                   = 0x50524452; ;; "PRDR"
+const int OP_VAULT_AUCTION_PAYOFF             = 0x81000014; ;; settle debt with DnsMintVault
+const int OP_VAULT_AUCTION_UNFUNDED_CANCELLED = 0x81000015; ;; notify DnsMintVault when unfunded lot cancelled without custody
+
+;; Lot lifecycle states
+const int STATE_CREATED               = 0;
+const int STATE_ACTIVE                = 1;
+const int STATE_DELIVERING_UNSOLD     = 2;
+const int STATE_DELIVERING_SOLD       = 3;
+const int STATE_UNSOLD_SETTLED        = 4;
+const int STATE_SOLD_SETTLED          = 5;
+const int STATE_CANCELLED             = 6;
+
+;; AuctionResult outcomes
+const int OUTCOME_NONE                = 0;
+const int OUTCOME_SOLD                = 1;
+const int OUTCOME_NO_SALE             = 2;
+
+;; Claim obligation kinds & statuses
+const int CLAIM_KIND_REFUND           = 1;
+const int CLAIM_KIND_SELLER           = 2;
+const int CLAIM_KIND_FEE              = 3;
+const int CLAIM_KIND_VAULT_PAYOFF     = 4;
+
+const int CLAIM_STATUS_AVAILABLE      = 1;
+const int CLAIM_STATUS_SENT           = 2;
+
+;; Gas constants (nanotons)
+const int MIN_STEP_FLOOR              = 1000000000; ;; 1 GRAM minimum step
+const int BID_GAS_OVERHEAD            = 60000000;   ;; 0.06 TON required above bid_amount
+const int BID_KEEP_GAS                = 25000000;   ;; 0.025 TON retained to cover processing & claim bookkeeping
+const int FINALIZE_MIN_GAS            = 135000000;  ;; 0.135 TON to clear DNS + transfer NFT + notify Vault & Predict
+const int NFT_DELIVERY_GAS            = 75000000;   ;; 0.075 TON attached to OP_NFT_TRANSFER (bounceable)
+const int COLLATERAL_RETURN_GAS       = 95000000;   ;; 0.095 TON attached when returning unsold NFT to LoanDealEscrow
+const int COLLATERAL_RETURN_FWD_GAS   = 20000000;   ;; 0.020 TON forward_amount so LoanDealEscrow unlocks DnsMintVault
+const int DNS_CLEAR_GAS               = 18000000;   ;; 0.018 TON attached to OP_CHANGE_DNS_RECORD(key=0)
+const int NFT_RETURN_GAS              = 60000000;   ;; 0.06 TON for returning unexpected NFTs
+const int VERIFY_PROBE_GAS            = 75000000;   ;; 0.075 TON for self-transfer custody probe
+const int PREDICT_NOTIFY_GAS          = 20000000;   ;; 0.02 TON for OP_AUCTION_RESULT
+const int VAULT_PAYOFF_GAS            = 30000000;   ;; 0.03 TON gas attached above max_debt_cap for DnsMintVault payoff
+const int CLAIM_CALL_MIN_GAS          = 45000000;   ;; 0.045 TON for OP_CLAIM_PAYOUT
+
+;; Globals (23 total, <= 31 TVM c7 limit)
+global int g_state;
+global int g_verify_pending;
+global int g_delivery_failed;
+global int g_lot_id;
+global slice g_seller;
+global slice g_nft_addr;
+global int g_start_time;
+global int g_end_time;
+global int g_bid_count;
+global int g_next_claim_id;
+global int g_delivery_qid;
+
+global cell g_static_cfg;
+
+global slice g_top_bidder;
+global int g_top_bid;
+global int g_nft_received_at;
+global int g_settled_at;
+global int g_seller_net;
+global int g_fee_paid;
+global int g_seller_claim_id;
+global int g_fee_claim_id;
+global int g_debt_paid;
+global int g_vault_claim_id;
+
+global cell g_claims;
+global cell g_bids;
+global cell g_predictors;
+
+slice addr_none() inline {
+    return begin_cell().store_uint(0, 2).end_cell().begin_parse();
+}
+
+int is_addr_none(slice a) inline {
+    return a.slice_bits() <= 2;
+}
+
+int addr_key(slice a) inline {
+    return cell_hash(begin_cell().store_slice(a).end_cell());
+}
+
+(slice, slice, int, int, int, int, cell, cell, slice, int, int, int, slice, slice, int) unpack_static_cfg() inline_ref {
+    slice cfg = g_static_cfg.begin_parse();
+    slice ton_dns_collection = cfg~load_msg_addr();
+    slice fee_recipient = cfg~load_msg_addr();
+    int reserve_price = cfg~load_coins();
+    int min_step = cfg~load_coins();
+    int service_fee_bps = cfg~load_uint(16);
+    int duration_sec = cfg~load_uint(32);
+    cell label_cell = cfg~load_ref();
+    cell ton_dns_item_code = cfg~load_ref();
+    slice pcfg = cfg~load_ref().begin_parse();
+    slice predict_addr = pcfg~load_msg_addr();
+    int round_id = pcfg~load_uint(64);
+    int predict_deadline = pcfg~load_uint(32);
+    int collateral_mode = 0;
+    slice vault_addr = addr_none();
+    slice custody_holder = g_seller;
+    int max_debt_cap = 0;
+    if (cfg.slice_refs() > 0) {
+        slice ccfg = cfg~load_ref().begin_parse();
+        collateral_mode = 1;
+        vault_addr = ccfg~load_msg_addr();
+        custody_holder = ccfg~load_msg_addr();
+        max_debt_cap = ccfg~load_coins();
+    }
+    return (
+        ton_dns_collection,
+        fee_recipient,
+        reserve_price,
+        min_step,
+        service_fee_bps,
+        duration_sec,
+        label_cell,
+        ton_dns_item_code,
+        predict_addr,
+        round_id,
+        predict_deadline,
+        collateral_mode,
+        vault_addr,
+        custody_holder,
+        max_debt_cap
+    );
+}
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    g_state = ds~load_uint(8);
+    g_verify_pending = ds~load_uint(1);
+    g_delivery_failed = ds~load_uint(1);
+    g_lot_id = ds~load_uint(64);
+    g_seller = ds~load_msg_addr();
+    g_nft_addr = ds~load_msg_addr();
+    g_start_time = ds~load_uint(32);
+    g_end_time = ds~load_uint(32);
+    g_bid_count = ds~load_uint(32);
+    g_next_claim_id = ds~load_uint(64);
+    g_delivery_qid = ds~load_uint(64);
+
+    g_static_cfg = ds~load_ref();
+
+    slice st = ds~load_ref().begin_parse();
+    g_top_bidder = st~load_msg_addr();
+    g_top_bid = st~load_coins();
+    g_nft_received_at = st~load_uint(32);
+    g_settled_at = st~load_uint(32);
+    g_seller_net = st~load_coins();
+    g_fee_paid = st~load_coins();
+    g_seller_claim_id = st~load_uint(64);
+    g_fee_claim_id = st~load_uint(64);
+    if (st.slice_refs() > 0) {
+        slice cst = st~load_ref().begin_parse();
+        g_debt_paid = cst~load_coins();
+        g_vault_claim_id = cst~load_uint(64);
+    } else {
+        g_debt_paid = 0;
+        g_vault_claim_id = 0;
+    }
+
+    slice dc = ds~load_ref().begin_parse();
+    g_claims = dc~load_dict();
+    g_bids = dc~load_dict();
+    g_predictors = dc~load_dict();
+}
+
+() save_data() impure inline_ref {
+    builder stb = begin_cell()
+        .store_slice(g_top_bidder)
+        .store_coins(g_top_bid)
+        .store_uint(g_nft_received_at, 32)
+        .store_uint(g_settled_at, 32)
+        .store_coins(g_seller_net)
+        .store_coins(g_fee_paid)
+        .store_uint(g_seller_claim_id, 64)
+        .store_uint(g_fee_claim_id, 64);
+    if ((g_debt_paid > 0) | (g_vault_claim_id > 0)) {
+        cell cst = begin_cell()
+            .store_coins(g_debt_paid)
+            .store_uint(g_vault_claim_id, 64)
+            .end_cell();
+        stb = stb.store_ref(cst);
+    }
+    cell st = stb.end_cell();
+
+    cell dc = begin_cell()
+        .store_dict(g_claims)
+        .store_dict(g_bids)
+        .store_dict(g_predictors)
+        .end_cell();
+
+    set_data(
+        begin_cell()
+            .store_uint(g_state, 8)
+            .store_uint(g_verify_pending, 1)
+            .store_uint(g_delivery_failed, 1)
+            .store_uint(g_lot_id, 64)
+            .store_slice(g_seller)
+            .store_slice(g_nft_addr)
+            .store_uint(g_start_time, 32)
+            .store_uint(g_end_time, 32)
+            .store_uint(g_bid_count, 32)
+            .store_uint(g_next_claim_id, 64)
+            .store_uint(g_delivery_qid, 64)
+            .store_ref(g_static_cfg)
+            .store_ref(st)
+            .store_ref(dc)
+            .end_cell()
+    );
+}
+
+() send_msg(slice to_addr, int val, int mode, int bounce, cell body) impure inline_ref {
+    int flags = bounce ? 0x18 : 0x10;
+    cell msg = begin_cell()
+        .store_uint(flags, 6)
+        .store_slice(to_addr)
+        .store_coins(val)
+        .store_uint(0, 106)
+        .store_uint(1, 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, mode);
+}
+
+() send_nft_transfer(slice nft_addr, int query_id, slice to_addr, slice resp_addr, int fwd_ton, int val, int mode, int bounce) impure inline_ref {
+    cell body = begin_cell()
+        .store_uint(OP_NFT_TRANSFER, 32)
+        .store_uint(query_id, 64)
+        .store_slice(to_addr)
+        .store_slice(resp_addr)
+        .store_uint(0, 1)
+        .store_coins(fwd_ton)
+        .store_uint(0, 1)
+        .end_cell();
+    send_msg(nft_addr, val, mode, bounce, body);
+}
+
+(int, slice) verify_four_digit_dns_item(slice ton_dns_collection, cell label_cell, cell ton_dns_item_code) inline_ref {
+    slice ls = label_cell.begin_parse();
+    if ((ls.slice_refs() != 0) | (ls.slice_bits() != 32)) {
+        return (0, my_address());
+    }
+    int d0 = ls~load_uint(8);
+    int d1 = ls~load_uint(8);
+    int d2 = ls~load_uint(8);
+    int d3 = ls~load_uint(8);
+    int ok = (d0 >= 48) & (d0 <= 57) & (d1 >= 48) & (d1 <= 57) & (d2 >= 48) & (d2 <= 57) & (d3 >= 48) & (d3 <= 57);
+    if (~ ok) {
+        return (0, my_address());
+    }
+    int item_index = cell_hash(label_cell);
+    cell item_data = begin_cell()
+        .store_uint(item_index, 256)
+        .store_slice(ton_dns_collection)
+        .end_cell();
+    cell state_init = begin_cell()
+        .store_uint(0, 2)
+        .store_uint(1, 1)
+        .store_ref(ton_dns_item_code)
+        .store_uint(1, 1)
+        .store_ref(item_data)
+        .store_uint(0, 1)
+        .end_cell();
+    slice expected_addr = begin_cell()
+        .store_uint(4, 3)
+        .store_int(0, 8)
+        .store_uint(cell_hash(state_init), 256)
+        .end_cell()
+        .begin_parse();
+    return (-1, expected_addr);
+}
+
+cell pack_claim(int kind, int status, int attempt_no, int last_qid, int amount, slice recipient) inline {
+    return begin_cell()
+        .store_uint(kind, 8)
+        .store_uint(status, 8)
+        .store_uint(attempt_no, 32)
+        .store_uint(last_qid, 64)
+        .store_coins(amount)
+        .store_slice(recipient)
+        .end_cell();
+}
+
+(int, int, int, int, int, slice) unpack_claim(cell c) inline {
+    slice s = c.begin_parse();
+    int kind = s~load_uint(8);
+    int status = s~load_uint(8);
+    int attempt_no = s~load_uint(32);
+    int last_qid = s~load_uint(64);
+    int amount = s~load_coins();
+    slice recipient = s~load_msg_addr();
+    return (kind, status, attempt_no, last_qid, amount, recipient);
+}
+
+int register_claim(int kind, int amount, slice recipient) impure inline_ref {
+    int cid = g_next_claim_id;
+    g_next_claim_id = cid + 1;
+    g_claims = udict_set_ref(g_claims, 64, cid, pack_claim(kind, CLAIM_STATUS_AVAILABLE, 0, 0, amount, recipient));
+    return cid;
+}
+
+() dispatch_claim(int cid, int qid) impure inline_ref {
+    (cell rec, int found) = udict_get_ref?(g_claims, 64, cid);
+    if (~ found) {
+        return ();
+    }
+    (int kind, int status, int attempt_no, _, int amount, slice recipient) = unpack_claim(rec);
+    if ((status != CLAIM_STATUS_AVAILABLE) | (amount <= 0)) {
+        return ();
+    }
+    int next_attempt = attempt_no + 1;
+    g_claims = udict_set_ref(g_claims, 64, cid, pack_claim(kind, CLAIM_STATUS_SENT, next_attempt, qid, amount, recipient));
+    if (kind == CLAIM_KIND_VAULT_PAYOFF) {
+        cell vbody = begin_cell()
+            .store_uint(OP_VAULT_AUCTION_PAYOFF, 32)
+            .store_uint(qid, 64)
+            .store_uint(cid, 64)
+            .store_uint(next_attempt, 32)
+            .store_uint(g_lot_id, 64)
+            .store_uint(kind, 8)
+            .store_slice(g_nft_addr)
+            .store_uint(g_settled_at, 32)
+            .end_cell();
+        send_msg(recipient, amount + VAULT_PAYOFF_GAS, 1, 1, vbody);
+        return ();
+    }
+    cell body = begin_cell()
+        .store_uint(OP_PAYOUT_DELIVERY, 32)
+        .store_uint(qid, 64)
+        .store_uint(cid, 64)
+        .store_uint(next_attempt, 32)
+        .store_uint(g_lot_id, 64)
+        .store_uint(kind, 8)
+        .end_cell();
+    send_msg(recipient, amount, 1, 1, body);
+}
+
+() emit_predict_result(slice predict_addr, int round_id, int qid, int outcome, int winning_bid, int settled_ts) impure inline_ref {
+    if ((round_id == 0) | is_addr_none(predict_addr)) {
+        return ();
+    }
+    cell body = begin_cell()
+        .store_uint(OP_AUCTION_RESULT, 32)
+        .store_uint(qid, 64)
+        .store_uint(1, 16) ;; protocol version 1
+        .store_uint(g_lot_id, 64)
+        .store_uint(round_id, 64)
+        .store_slice(g_nft_addr)
+        .store_uint(outcome, 8)
+        .store_coins(winning_bid)
+        .store_uint(settled_ts, 32)
+        .end_cell();
+    ;; Ignore errors (+2) so Predict unavailability or bounce never blocks auction settlement
+    send_msg(predict_addr, PREDICT_NOTIFY_GAS, 3, 1, body);
+}
+
+() handle_bounced(slice in_msg_body, int msg_value) impure inline_ref {
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+    in_msg_body~load_uint(32); ;; skip 0xffffffff
+    if (in_msg_body.slice_bits() < 96) {
+        return ();
+    }
+    int orig_op = in_msg_body~load_uint(32);
+    int qid = in_msg_body~load_uint(64);
+
+    if (orig_op == OP_NFT_TRANSFER) {
+        if ((g_state == STATE_CREATED) & (g_verify_pending == 1)) {
+            g_verify_pending = 0;
+            save_data();
+            return ();
+        }
+        if (((g_state == STATE_DELIVERING_SOLD) | (g_state == STATE_DELIVERING_UNSOLD)) & (qid == g_delivery_qid)) {
+            g_delivery_failed = 1;
+            save_data();
+            return ();
+        }
+        if (g_state == STATE_CANCELLED) {
+            (_, _, _, _, _, _, _, _, _, _, _, int collateral_mode, slice vault_addr, _, _) = unpack_static_cfg();
+            if (collateral_mode & (~ is_addr_none(vault_addr))) {
+                raw_reserve(1000000, 0);
+                cell cbody = begin_cell()
+                    .store_uint(OP_VAULT_AUCTION_UNFUNDED_CANCELLED, 32)
+                    .store_uint(qid, 64)
+                    .store_uint(g_lot_id, 64)
+                    .store_slice(g_nft_addr)
+                    .end_cell();
+                send_msg(vault_addr, 0, 130, 0, cbody);
+            }
+        }
+        return ();
+    }
+
+    if ((orig_op == OP_PAYOUT_DELIVERY) | (orig_op == OP_VAULT_AUCTION_PAYOFF)) {
+        if (in_msg_body.slice_bits() < 96) {
+            return ();
+        }
+        int cid = in_msg_body~load_uint(64);
+        int bounced_attempt = in_msg_body~load_uint(32);
+        (cell rec, int found) = udict_get_ref?(g_claims, 64, cid);
+        if (found) {
+            (int kind, int status, int attempt_no, int last_qid, int orig_amount, slice recipient) = unpack_claim(rec);
+            if ((status == CLAIM_STATUS_SENT) & (attempt_no == bounced_attempt)) {
+                int restored = (msg_value < orig_amount) ? msg_value : orig_amount;
+                if (restored > 0) {
+                    g_claims = udict_set_ref(g_claims, 64, cid, pack_claim(kind, CLAIM_STATUS_AVAILABLE, attempt_no, last_qid, restored, recipient));
+                    save_data();
+                }
+            }
+        }
+        return ();
+    }
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    load_data();
+
+    if (flags & 1) {
+        handle_bounced(in_msg_body, msg_value);
+        return ();
+    }
+
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+
+    slice sender_addr = cs~load_msg_addr();
+    int op = in_msg_body~load_uint(32);
+    int query_id = (in_msg_body.slice_bits() >= 64) ? in_msg_body~load_uint(64) : 0;
+
+    (
+        slice ton_dns_collection,
+        slice fee_recipient,
+        int reserve_price,
+        int min_step,
+        int service_fee_bps,
+        int duration_sec,
+        cell label_cell,
+        cell ton_dns_item_code,
+        slice predict_addr,
+        int round_id,
+        int predict_deadline,
+        int collateral_mode,
+        slice vault_addr,
+        slice custody_holder,
+        int max_debt_cap
+    ) = unpack_static_cfg();
+
+    slice expected_holder = collateral_mode ? custody_holder : g_seller;
+
+    ;; ------------------------------------------------------------------------
+    ;; 1. TEP-62 NFT Receipt (`ownership_assigned`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_OWNERSHIP_ASSIGNED) {
+        slice prev_owner = in_msg_body~load_msg_addr();
+        (int valid_4d, slice expected_nft) = verify_four_digit_dns_item(ton_dns_collection, label_cell, ton_dns_item_code);
+
+        int is_target_nft = valid_4d & equal_slices(sender_addr, expected_nft) & equal_slices(sender_addr, g_nft_addr);
+        int is_expected_seller = equal_slices(prev_owner, expected_holder) | ((g_verify_pending == 1) & equal_slices(prev_owner, my_address()));
+        int time_ok = (g_end_time == 0) | (now() < g_end_time);
+        int fee_at_reserve = (reserve_price * service_fee_bps) / 10000;
+        int solvency_ok = (~ collateral_mode) | ((reserve_price - fee_at_reserve) >= max_debt_cap);
+
+        if ((~ is_target_nft) | (~ is_expected_seller) | (g_state != STATE_CREATED) | (~ time_ok) | (~ solvency_ok)) {
+            slice return_to = equal_slices(prev_owner, my_address()) ? expected_holder : prev_owner;
+            int ret_fwd = collateral_mode ? COLLATERAL_RETURN_FWD_GAS : 1000000;
+            int ret_val = (msg_value > NFT_RETURN_GAS) ? NFT_RETURN_GAS : (msg_value / 2);
+            send_nft_transfer(sender_addr, query_id, return_to, return_to, ret_fwd, ret_val, 2, 0);
+            return ();
+        }
+
+        g_state = STATE_ACTIVE;
+        g_verify_pending = 0;
+        g_nft_received_at = now();
+        if (g_start_time == 0) {
+            g_start_time = now();
+        }
+        if (g_end_time == 0) {
+            int dur = (duration_sec > 0) ? duration_sec : 604800;
+            g_end_time = g_start_time + dur;
+        }
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 2. Unnotified NFT Custody Self-Verification Probe (`Task 04`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_VERIFY_CUSTODY) {
+        throw_unless(401, g_state == STATE_CREATED);
+        throw_unless(402, msg_value >= VERIFY_PROBE_GAS + 15000000);
+        throw_unless(403, (g_end_time == 0) | (now() < g_end_time));
+        (int valid_4d, slice expected_nft) = verify_four_digit_dns_item(ton_dns_collection, label_cell, ton_dns_item_code);
+        throw_unless(404, valid_4d & equal_slices(g_nft_addr, expected_nft));
+
+        g_verify_pending = 1;
+        save_data();
+        send_nft_transfer(g_nft_addr, query_id, my_address(), my_address(), 15000000, VERIFY_PROBE_GAS, 1, 1);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 3. Cancel Unfunded Lot / Reclaim Unnotified NFT Before Activation
+    ;; ------------------------------------------------------------------------
+    if (op == OP_CANCEL_UNFUNDED) {
+        throw_unless(405, g_state == STATE_CREATED);
+        int is_auth_caller = equal_slices(sender_addr, g_seller) | (collateral_mode & (equal_slices(sender_addr, vault_addr) | equal_slices(sender_addr, custody_holder)));
+        int seller_before_round = is_auth_caller & ((round_id == 0) | (predict_deadline == 0) | (now() >= g_end_time));
+        int expired_unfunded = (g_end_time > 0) & (now() >= g_end_time);
+        throw_unless(406, seller_before_round | expired_unfunded);
+        throw_unless(407, msg_value >= NFT_RETURN_GAS + 20000000);
+
+        g_state = STATE_CANCELLED;
+        g_verify_pending = 0;
+        save_data();
+        int ret_fwd = collateral_mode ? COLLATERAL_RETURN_FWD_GAS : 1000000;
+        int ret_gas = collateral_mode ? COLLATERAL_RETURN_GAS : NFT_RETURN_GAS;
+        send_nft_transfer(g_nft_addr, query_id, expected_holder, expected_holder, ret_fwd, ret_gas, 3, 1);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 4. Predictor Isolation Marker from Bound Predict Contract (`QA-47`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_REGISTER_PREDICTOR) {
+        throw_unless(408, (~ is_addr_none(predict_addr)) & equal_slices(sender_addr, predict_addr));
+        int rid = in_msg_body~load_uint(64);
+        slice predictor = in_msg_body~load_msg_addr();
+        if (rid == round_id) {
+            g_predictors = udict_set_builder(g_predictors, 256, addr_key(predictor), begin_cell().store_uint(1, 1));
+            save_data();
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 5. Full-Payment Bid (`OP_PLACE_BID`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_PLACE_BID) {
+        int bid_amount = in_msg_body~load_coins();
+        throw_unless(410, bid_amount > 0);
+        throw_unless(411, msg_value >= bid_amount + BID_GAS_OVERHEAD);
+        throw_unless(412, ~ equal_slices(sender_addr, g_seller));
+        if (collateral_mode) {
+            throw_unless(412, (~ equal_slices(sender_addr, custody_holder)) & (~ equal_slices(sender_addr, vault_addr)));
+        }
+
+        (_, int is_pred) = udict_get?(g_predictors, 256, addr_key(sender_addr));
+        throw_unless(413, ~ is_pred);
+
+        int eff_step = (min_step >= MIN_STEP_FLOOR) ? min_step : MIN_STEP_FLOOR;
+        int min_req = (g_bid_count == 0) ? reserve_price : (g_top_bid + eff_step);
+
+        int open_now = (g_state == STATE_ACTIVE) & (now() >= g_start_time) & (now() < g_end_time);
+        if ((~ open_now) | (bid_amount < min_req)) {
+            int refund_val = msg_value - 15000000;
+            if (refund_val > 0) {
+                int reason = (~ open_now) ? 1 : 2;
+                cell rbody = begin_cell()
+                    .store_uint(OP_INSTANT_BID_REFUND, 32)
+                    .store_uint(query_id, 64)
+                    .store_uint(g_lot_id, 64)
+                    .store_uint(reason, 8)
+                    .store_coins(bid_amount)
+                    .end_cell();
+                send_msg(sender_addr, refund_val, 1, 0, rbody);
+            }
+            return ();
+        }
+
+        if (g_bid_count > 0) {
+            register_claim(CLAIM_KIND_REFUND, g_top_bid, g_top_bidder);
+        }
+
+        int new_seq = g_bid_count + 1;
+        g_bid_count = new_seq;
+        g_top_bidder = sender_addr;
+        g_top_bid = bid_amount;
+
+        cell bid_rec = begin_cell()
+            .store_uint(new_seq, 32)
+            .store_uint(now(), 32)
+            .store_coins(bid_amount)
+            .store_slice(sender_addr)
+            .end_cell();
+        g_bids = udict_set_ref(g_bids, 32, new_seq, bid_rec);
+
+        int excess = msg_value - bid_amount - BID_KEEP_GAS;
+        if (excess > 10000000) {
+            cell ebody = begin_cell()
+                .store_uint(OP_EXCESSES, 32)
+                .store_uint(query_id, 64)
+                .end_cell();
+            send_msg(sender_addr, excess, 3, 0, ebody);
+        }
+
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 6. Permissionless Finalize After Hard Deadline (`OP_FINALIZE`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_FINALIZE) {
+        throw_unless(420, g_state == STATE_ACTIVE);
+        throw_unless(421, now() >= g_end_time);
+        throw_unless(422, msg_value >= FINALIZE_MIN_GAS);
+
+        int dqid = (query_id > 0) ? query_id : (now() * 1000 + g_lot_id % 1000 + 1);
+        g_delivery_qid = dqid;
+        g_delivery_failed = 0;
+
+        if (g_bid_count == 0) {
+            g_state = STATE_DELIVERING_UNSOLD;
+            save_data();
+            int ret_fwd = collateral_mode ? COLLATERAL_RETURN_FWD_GAS : 1000000;
+            int ret_gas = collateral_mode ? COLLATERAL_RETURN_GAS : NFT_DELIVERY_GAS;
+            send_nft_transfer(g_nft_addr, dqid, expected_holder, my_address(), ret_fwd, ret_gas, 1, 1);
+            return ();
+        }
+
+        g_state = STATE_DELIVERING_SOLD;
+        save_data();
+
+        cell empty_dns = begin_cell().store_uint(0, 9).end_cell();
+        cell clear_dns = begin_cell()
+            .store_uint(OP_EDIT_CONTENT, 32)
+            .store_uint(dqid, 64)
+            .store_ref(empty_dns)
+            .end_cell();
+        send_msg(g_nft_addr, DNS_CLEAR_GAS, 1, 0, clear_dns);
+
+        send_nft_transfer(g_nft_addr, dqid, g_top_bidder, my_address(), 1000000, NFT_DELIVERY_GAS, 1, 1);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 7. Retry NFT Delivery After Confirmed Bounce (`QA-41`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_RETRY_DELIVERY) {
+        throw_unless(425, (g_state == STATE_DELIVERING_SOLD) | (g_state == STATE_DELIVERING_UNSOLD));
+        throw_unless(426, g_delivery_failed == 1);
+        throw_unless(427, msg_value >= FINALIZE_MIN_GAS);
+
+        int dqid = g_delivery_qid + 1;
+        g_delivery_qid = dqid;
+        g_delivery_failed = 0;
+        save_data();
+
+        slice target_owner = (g_state == STATE_DELIVERING_SOLD) ? g_top_bidder : expected_holder;
+        int ret_fwd = ((g_state == STATE_DELIVERING_UNSOLD) & collateral_mode) ? COLLATERAL_RETURN_FWD_GAS : 1000000;
+        int ret_gas = ((g_state == STATE_DELIVERING_UNSOLD) & collateral_mode) ? COLLATERAL_RETURN_GAS : NFT_DELIVERY_GAS;
+        send_nft_transfer(g_nft_addr, dqid, target_owner, my_address(), ret_fwd, ret_gas, 1, 1);
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 8. NFT Delivery Confirmation (`OP_EXCESSES` from `g_nft_addr`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_EXCESSES) {
+        if (~ equal_slices(sender_addr, g_nft_addr)) {
+            return ();
+        }
+        if ((query_id != g_delivery_qid) | (g_delivery_failed == 1)) {
+            return ();
+        }
+
+        if (g_state == STATE_DELIVERING_UNSOLD) {
+            g_state = STATE_UNSOLD_SETTLED;
+            g_settled_at = now();
+            save_data();
+            emit_predict_result(predict_addr, round_id, query_id, OUTCOME_NO_SALE, 0, g_settled_at);
+            return ();
+        }
+
+        if (g_state == STATE_DELIVERING_SOLD) {
+            g_state = STATE_SOLD_SETTLED;
+            g_settled_at = now();
+
+            int fee_amt = (g_top_bid * service_fee_bps) / 10000;
+            if (fee_amt > g_top_bid) {
+                fee_amt = g_top_bid;
+            }
+            int net_amt = g_top_bid - fee_amt;
+            int vault_pay = 0;
+            if (collateral_mode & (max_debt_cap > 0) & (~ is_addr_none(vault_addr))) {
+                vault_pay = (net_amt < max_debt_cap) ? net_amt : max_debt_cap;
+            }
+            int seller_surplus = net_amt - vault_pay;
+            g_seller_net = seller_surplus;
+            g_fee_paid = fee_amt;
+            g_debt_paid = vault_pay;
+
+            if (vault_pay > 0) {
+                g_vault_claim_id = register_claim(CLAIM_KIND_VAULT_PAYOFF, vault_pay, vault_addr);
+                dispatch_claim(g_vault_claim_id, query_id);
+            }
+            if (seller_surplus > 0) {
+                g_seller_claim_id = register_claim(CLAIM_KIND_SELLER, seller_surplus, g_seller);
+                dispatch_claim(g_seller_claim_id, query_id);
+            }
+            if ((fee_amt > 0) & (~ is_addr_none(fee_recipient))) {
+                g_fee_claim_id = register_claim(CLAIM_KIND_FEE, fee_amt, fee_recipient);
+                dispatch_claim(g_fee_claim_id, query_id);
+            }
+
+            save_data();
+            emit_predict_result(predict_addr, round_id, query_id, OUTCOME_SOLD, g_top_bid, g_settled_at);
+            return ();
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 9. Claim Independent Refund / Payout Obligation (`OP_CLAIM_PAYOUT`, `N08`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_CLAIM_PAYOUT) {
+        throw_unless(430, msg_value >= CLAIM_CALL_MIN_GAS);
+        int cid = in_msg_body~load_uint(64);
+        (cell rec, int found) = udict_get_ref?(g_claims, 64, cid);
+        throw_unless(431, found);
+        (_, int status, _, _, int amount, _) = unpack_claim(rec);
+        throw_unless(432, (status == CLAIM_STATUS_AVAILABLE) & (amount > 0));
+
+        dispatch_claim(cid, query_id);
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 10. Replay Settled Result to Bound Predict (`OP_REQUEST_RESULT`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_REQUEST_RESULT) {
+        throw_unless(435, (g_state == STATE_SOLD_SETTLED) | (g_state == STATE_UNSOLD_SETTLED));
+        throw_unless(436, msg_value >= PREDICT_NOTIFY_GAS + 15000000);
+        int outcome = (g_state == STATE_SOLD_SETTLED) ? OUTCOME_SOLD : OUTCOME_NO_SALE;
+        int win_price = (g_state == STATE_SOLD_SETTLED) ? g_top_bid : 0;
+        emit_predict_result(predict_addr, round_id, query_id, outcome, win_price, g_settled_at);
+        return ();
+    }
+
+    throw(0xffff);
+}
+
+;; ============================================================================
+;; Get-Methods
+;; ============================================================================
+
+(int, int, int, int, slice, slice, int, int, int, int, int, int, slice, int, int, int, int, int, int, slice) get_auction_state() method_id {
+    load_data();
+    (_, _, int reserve_price, int min_step, int service_fee_bps, _, _, _, slice predict_addr, int round_id, _, _, _, _, _) = unpack_static_cfg();
+    return (
+        g_state,
+        g_verify_pending,
+        g_delivery_failed,
+        g_lot_id,
+        g_seller,
+        g_nft_addr,
+        reserve_price,
+        min_step,
+        service_fee_bps,
+        g_start_time,
+        g_end_time,
+        g_bid_count,
+        g_top_bidder,
+        g_top_bid,
+        g_nft_received_at,
+        g_settled_at,
+        g_seller_net,
+        g_fee_paid,
+        round_id,
+        predict_addr
+    );
+}
+
+(int, int, int, int, int, int, slice) get_claim_info(int claim_id) method_id {
+    load_data();
+    (cell rec, int found) = udict_get_ref?(g_claims, 64, claim_id);
+    if (~ found) {
+        return (0, 0, 0, 0, 0, 0, addr_none());
+    }
+    (int kind, int status, int attempt_no, int last_qid, int amount, slice recipient) = unpack_claim(rec);
+    return (-1, kind, status, attempt_no, last_qid, amount, recipient);
+}
+
+(int, int, int, slice) get_bid_info(int seq) method_id {
+    load_data();
+    (cell rec, int found) = udict_get_ref?(g_bids, 32, seq);
+    if (~ found) {
+        return (0, 0, 0, addr_none());
+    }
+    slice s = rec.begin_parse();
+    s~load_uint(32);
+    int ts = s~load_uint(32);
+    int amount = s~load_coins();
+    slice bidder = s~load_msg_addr();
+    return (-1, ts, amount, bidder);
+}
+
+int is_predictor_blocked(slice addr) method_id {
+    load_data();
+    (_, int found) = udict_get?(g_predictors, 256, addr_key(addr));
+    return found ? -1 : 0;
+}
+
+slice get_expected_nft_address() method_id {
+    load_data();
+    (slice ton_dns_collection, _, _, _, _, _, cell label_cell, cell ton_dns_item_code, _, _, _, _, _, _, _) = unpack_static_cfg();
+    (_, slice expected) = verify_four_digit_dns_item(ton_dns_collection, label_cell, ton_dns_item_code);
+    return expected;
+}
+
+(int, slice, slice, int, int, int) get_collateral_info() method_id {
+    load_data();
+    (_, _, _, _, _, _, _, _, _, _, _, int collateral_mode, slice vault_addr, slice custody_holder, int max_debt_cap) = unpack_static_cfg();
+    return (collateral_mode, vault_addr, custody_holder, max_debt_cap, g_debt_paid, g_vault_claim_id);
+}

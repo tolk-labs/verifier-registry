@@ -1,0 +1,24 @@
+{
+  "code_hash": "9b97ef598cc5ab74d1ca7f6db9f5daef8f521860647c08c7fd75b81d8f4b65c0",
+  "source_bundle_hash": "db13cac5469d322b52dd5c561c61be1dae08ffa01edd6555a861b1088743d51c",
+  "payment_tx_hash": "a7187ff1d6847a822daccff106f806c14a5adaf7ca99a78b1abef0c523223467",
+  "verified_at": 1798156354,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/domain_auction.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/domain_auction.fc",
+      "content_hash": "b823f8b6c972fbce223577701240dce2a34ddd233af2999cf202507d0be01e5b",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
