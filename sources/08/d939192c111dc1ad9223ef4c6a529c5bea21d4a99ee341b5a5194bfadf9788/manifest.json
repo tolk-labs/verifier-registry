@@ -1,0 +1,31 @@
+{
+  "code_hash": "08d939192c111dc1ad9223ef4c6a529c5bea21d4a99ee341b5a5194bfadf9788",
+  "source_bundle_hash": "8133ea88dfd7b92220664123f6805c05b276186630152f7e4d435d3f1bde6300",
+  "payment_tx_hash": "45e5a2aa1bf3eeb27951e6de4399972f17bfd39ac8aea1b0e4f37f3ed3fb9ecc",
+  "verified_at": 1798156294,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/verifier/dns_mint_vault.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/verifier/dns_mint_vault.fc",
+      "content_hash": "2c5394e4675cdc6903678db255ee09c76e07cb28978153f57330d0321aeeaef1",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/verifier/tact_stdlib.fc",
+      "content_hash": "1f00addf23766207cbafec5fdd972bad51bbc013a1e4c99f6e6fff6628733630",
+      "include_in_command": false,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}
