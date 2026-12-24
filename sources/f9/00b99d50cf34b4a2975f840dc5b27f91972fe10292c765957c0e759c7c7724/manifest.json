@@ -1,0 +1,24 @@
+{
+  "code_hash": "f900b99d50cf34b4a2975f840dc5b27f91972fe10292c765957c0e759c7c7724",
+  "source_bundle_hash": "3e9178dbdc27fc4c479d4f6b558ae955a9ddfc69cd4ba00154e4aaf13100284b",
+  "payment_tx_hash": "caa768640290e614e4ea6121163b7995350d09cb8702dcecb7e315879f53fb5e",
+  "verified_at": 1798156366,
+  "compiler": {
+    "language": "func",
+    "version": "0.4.6-wasmfix.0",
+    "entrypoint": "contracts/points_predict.fc",
+    "params": {
+      "compiler_version": "0.4.6-wasmfix.0"
+    }
+  },
+  "source_map": null,
+  "files": [
+    {
+      "path": "contracts/points_predict.fc",
+      "content_hash": "f066d97f5d56908663bcd2699acbb5a65a6093330958cee0f71c9405258f7f7e",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    }
+  ]
+}

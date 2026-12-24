@@ -1,0 +1,697 @@
+;; ============================================================================
+;; SplitMint Predict for Points (`points_predict.fc`)
+;; - Free non-transferable points predictions for 4-digit `.ton` secondary auctions.
+;; - Zero entry fee, zero cash pool, zero LP pool funding (Task 13, Task 26).
+;; - Enforces access policy modes on-chain: `off (0) -> team (1) -> pilot (2) -> public (3)`
+;;   with monotonic `g_policy_version` and invalidation of prior grants on `off` rollback.
+;; - In `team` / `pilot`, checks exact `(round_id, sender_addr)` grant >= `g_min_grant_version`.
+;; - One positive prediction per `(round_id, sender_addr)` strictly before `predict_deadline`
+;;   and `bidding_start`; notifies bound Auction (`OP_REGISTER_PREDICTOR`) so predictor
+;;   cannot bid on the same lot (`QA-47`).
+;; - Accepts `OP_AUCTION_RESULT` (`0x50524452`) ONLY from the round's pre-bound `auction_addr`
+;;   with matching `nft_addr`, even after rollback to `off` (`QA-48`).
+;; - Exact half-up points formula: `max(0, 100 - round(1000 * |pred - price| / price))`
+;;   computed via `(2000 * diff + price) / (2 * price)`; 0 points on no-sale (`OUTCOME_NO_SALE`).
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+cell null() asm "PUSHNULL";
+int cell_null?(cell c) asm "ISNULL";
+int slice_bits(slice s) asm "SBITS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, int) load_coins(slice s) asm( -> 1 0) "LDGRAMS";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+(slice, cell) load_dict(slice s) asm( -> 1 0) "LDDICT";
+slice skip_bits(slice s, int len) asm "SDSKIPFIRST";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+builder store_dict(builder b, cell c) asm(c b) "STDICT";
+int equal_slices(slice a, slice b) asm "SDEQ";
+int cell_hash(cell c) asm "HASHCU";
+(slice, int) udict_get?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGET" "NULLSWAPIFNOT";
+cell udict_set_builder(cell dict, int key_len, int index, builder value) asm(value index dict key_len) "DICTUSETB";
+cell udict_set_ref(cell dict, int key_len, int index, cell value) asm(value index dict key_len) "DICTUSETREF";
+(cell, int) udict_delete?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUDEL";
+(cell, int) udict_get_ref?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGETOPTREF" "DUP" "ISNULL" "NOT";
+int now() asm "NOW";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+
+;; Access modes
+const int MODE_OFF                    = 0;
+const int MODE_TEAM                   = 1;
+const int MODE_PILOT                  = 2;
+const int MODE_PUBLIC                 = 3;
+
+;; Round statuses & outcomes
+const int ROUND_OPEN                  = 1;
+const int ROUND_SETTLED               = 2;
+
+const int OUTCOME_NONE                = 0;
+const int OUTCOME_SOLD                = 1;
+const int OUTCOME_NO_SALE             = 2;
+
+;; Opcodes
+const int OP_SET_POLICY               = 0x50524430; ;; "PRD0" - admin: set mode (increments policy_version)
+const int OP_SUBMIT_PREDICTION        = 0x50524431; ;; "PRD1" - user: lock free points prediction
+const int OP_CREATE_ROUND             = 0x50524432; ;; "PRD2" - admin: bind round to Auction lot
+const int OP_SET_PILOT_ALLOW          = 0x50524433; ;; "PRD3" - admin: grant/revoke (round_id, user_addr)
+const int OP_FINALIZE_POINTS          = 0x50524434; ;; "PRD4" - permissionless: materialize settled points into user totals
+const int OP_AUCTION_RESULT           = 0x50524452; ;; "PRDR" - from bound Auction contract
+const int OP_REGISTER_PREDICTOR       = 0x41554350; ;; "AUCP" - outgoing marker to bound Auction
+const int OP_EXCESSES                 = 0xd53276db;
+
+const int MIN_PREDICT_GAS             = 45000000;   ;; 0.045 TON (covers Auction notify + gas refund)
+const int AUCTION_MARKER_GAS          = 15000000;   ;; 0.015 TON to Auction OP_REGISTER_PREDICTOR
+const int KEEP_BOOKKEEPING_GAS        = 12000000;   ;; 0.012 TON storage/compute reserve
+
+global slice g_admin;
+global int g_mode;
+global int g_policy_version;
+global int g_min_grant_version;
+global int g_rounds_count;
+global int g_predictions_count;
+global cell g_rounds;
+global cell g_allowlist;
+global cell g_predictions;
+global cell g_user_totals;
+
+slice addr_none() inline {
+    return begin_cell().store_uint(0, 2).end_cell().begin_parse();
+}
+
+int pair_key(int round_id, slice user_addr) inline {
+    return cell_hash(begin_cell().store_uint(round_id, 64).store_slice(user_addr).end_cell());
+}
+
+int user_key(slice user_addr) inline {
+    return cell_hash(begin_cell().store_slice(user_addr).end_cell());
+}
+
+int compute_points(int predicted, int actual_price) inline {
+    if ((predicted <= 0) | (actual_price <= 0)) {
+        return 0;
+    }
+    int diff = (predicted >= actual_price) ? (predicted - actual_price) : (actual_price - predicted);
+    ;; Half-up rounding of (1000 * diff / actual_price)
+    int penalty = (2000 * diff + actual_price) / (2 * actual_price);
+    if (penalty >= 100) {
+        return 0;
+    }
+    return 100 - penalty;
+}
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    g_admin = ds~load_msg_addr();
+    g_mode = ds~load_uint(8);
+    g_policy_version = ds~load_uint(32);
+    g_min_grant_version = ds~load_uint(32);
+    g_rounds_count = ds~load_uint(32);
+    g_predictions_count = ds~load_uint(64);
+    g_rounds = ds~load_dict();
+    g_allowlist = ds~load_dict();
+    g_predictions = ds~load_dict();
+    g_user_totals = ds~load_dict();
+}
+
+() save_data() impure inline_ref {
+    set_data(
+        begin_cell()
+            .store_slice(g_admin)
+            .store_uint(g_mode, 8)
+            .store_uint(g_policy_version, 32)
+            .store_uint(g_min_grant_version, 32)
+            .store_uint(g_rounds_count, 32)
+            .store_uint(g_predictions_count, 64)
+            .store_dict(g_rounds)
+            .store_dict(g_allowlist)
+            .store_dict(g_predictions)
+            .store_dict(g_user_totals)
+            .end_cell()
+    );
+}
+
+() send_msg(slice to_addr, int val, int mode, int bounce, cell body) impure inline_ref {
+    int flags = bounce ? 0x18 : 0x10;
+    cell msg = begin_cell()
+        .store_uint(flags, 6)
+        .store_slice(to_addr)
+        .store_coins(val)
+        .store_uint(0, 106)
+        .store_uint(1, 1)
+        .store_ref(body)
+        .end_cell();
+    send_raw_message(msg, mode);
+}
+
+cell pack_round(
+    int status,
+    int outcome,
+    int discrepancy,
+    int lot_id,
+    int pattern_code,
+    int predict_deadline,
+    int bidding_start,
+    int settled_at,
+    int responses_count,
+    int final_price,
+    slice auction_addr,
+    slice nft_addr,
+    slice seller_addr
+) inline_ref {
+    cell sc = begin_cell().store_slice(seller_addr).end_cell();
+    return begin_cell()
+        .store_uint(status, 8)
+        .store_uint(outcome, 8)
+        .store_uint(discrepancy, 1)
+        .store_uint(lot_id, 64)
+        .store_uint(pattern_code, 32)
+        .store_uint(predict_deadline, 32)
+        .store_uint(bidding_start, 32)
+        .store_uint(settled_at, 32)
+        .store_uint(responses_count, 32)
+        .store_coins(final_price)
+        .store_slice(auction_addr)
+        .store_slice(nft_addr)
+        .store_ref(sc)
+        .end_cell();
+}
+
+(int, int, int, int, int, int, int, int, int, int, slice, slice, slice) unpack_round(cell c) inline_ref {
+    slice s = c.begin_parse();
+    int status = s~load_uint(8);
+    int outcome = s~load_uint(8);
+    int discrepancy = s~load_uint(1);
+    int lot_id = s~load_uint(64);
+    int pattern_code = s~load_uint(32);
+    int predict_deadline = s~load_uint(32);
+    int bidding_start = s~load_uint(32);
+    int settled_at = s~load_uint(32);
+    int responses_count = s~load_uint(32);
+    int final_price = s~load_coins();
+    slice auction_addr = s~load_msg_addr();
+    slice nft_addr = s~load_msg_addr();
+    slice sc = s~load_ref().begin_parse();
+    slice seller_addr = sc~load_msg_addr();
+    return (
+        status,
+        outcome,
+        discrepancy,
+        lot_id,
+        pattern_code,
+        predict_deadline,
+        bidding_start,
+        settled_at,
+        responses_count,
+        final_price,
+        auction_addr,
+        nft_addr,
+        seller_addr
+    );
+}
+
+cell pack_prediction(int round_id, int predicted_price, int submitted_at, int policy_ver, int settled, int awarded_points, slice user_addr) inline {
+    return begin_cell()
+        .store_uint(round_id, 64)
+        .store_coins(predicted_price)
+        .store_uint(submitted_at, 32)
+        .store_uint(policy_ver, 32)
+        .store_uint(settled, 1)
+        .store_uint(awarded_points, 16)
+        .store_slice(user_addr)
+        .end_cell();
+}
+
+(int, int, int, int, int, int, slice) unpack_prediction(cell c) inline {
+    slice s = c.begin_parse();
+    int round_id = s~load_uint(64);
+    int predicted_price = s~load_coins();
+    int submitted_at = s~load_uint(32);
+    int policy_ver = s~load_uint(32);
+    int settled = s~load_uint(1);
+    int awarded_points = s~load_uint(16);
+    slice user_addr = s~load_msg_addr();
+    return (round_id, predicted_price, submitted_at, policy_ver, settled, awarded_points, user_addr);
+}
+
+int check_allowlist_pair(int round_id, slice user_addr) inline {
+    (slice gs, int found) = udict_get?(g_allowlist, 256, pair_key(round_id, user_addr));
+    if (~ found) {
+        return 0;
+    }
+    int grant_ver = gs~load_uint(32);
+    return (grant_ver >= g_min_grant_version) ? -1 : 0;
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    if (flags & 1) {
+        ;; Ignore bounced OP_REGISTER_PREDICTOR notifications
+        return ();
+    }
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+
+    load_data();
+    slice sender_addr = cs~load_msg_addr();
+    int op = in_msg_body~load_uint(32);
+    int query_id = (in_msg_body.slice_bits() >= 64) ? in_msg_body~load_uint(64) : 0;
+
+    ;; ------------------------------------------------------------------------
+    ;; 1. Admin: Update Access Policy Mode (`off -> team -> pilot -> public`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_SET_POLICY) {
+        throw_unless(401, equal_slices(sender_addr, g_admin));
+        int new_mode = in_msg_body~load_uint(8);
+        throw_unless(402, (new_mode >= MODE_OFF) & (new_mode <= MODE_PUBLIC));
+
+        g_policy_version += 1;
+        g_mode = new_mode;
+        if (new_mode == MODE_OFF) {
+            ;; Prior allowlist grants do not automatically revive after re-enabling (integration.md:218)
+            g_min_grant_version = g_policy_version + 1;
+        }
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 2. Admin: Grant or Revoke `(round_id, user_addr)` Allowlist Entry
+    ;; ------------------------------------------------------------------------
+    if (op == OP_SET_PILOT_ALLOW) {
+        throw_unless(401, equal_slices(sender_addr, g_admin));
+        int round_id = in_msg_body~load_uint(64);
+        slice target_user = in_msg_body~load_msg_addr();
+        int allow_flag = in_msg_body~load_uint(1);
+
+        g_policy_version += 1;
+        int pk = pair_key(round_id, target_user);
+        if (allow_flag) {
+            if (g_min_grant_version > g_policy_version) {
+                g_min_grant_version = g_policy_version;
+            }
+            g_allowlist = udict_set_builder(g_allowlist, 256, pk, begin_cell().store_uint(g_policy_version, 32));
+        } else {
+            (g_allowlist, _) = udict_delete?(g_allowlist, 256, pk);
+        }
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 3. Admin: Register Round Bound to Specific Auction Lot
+    ;; ------------------------------------------------------------------------
+    if (op == OP_CREATE_ROUND) {
+        throw_unless(401, equal_slices(sender_addr, g_admin));
+        throw_unless(410, g_mode != MODE_OFF);
+
+        int expected_ver = in_msg_body~load_uint(32);
+        throw_unless(411, expected_ver == g_policy_version);
+
+        int round_id = in_msg_body~load_uint(64);
+        (_, int exists) = udict_get_ref?(g_rounds, 64, round_id);
+        throw_unless(412, ~ exists);
+
+        int lot_id = in_msg_body~load_uint(64);
+        int pattern_code = in_msg_body~load_uint(32);
+        int predict_deadline = in_msg_body~load_uint(32);
+        int bidding_start = in_msg_body~load_uint(32);
+        throw_unless(413, (predict_deadline > 0) & (bidding_start >= predict_deadline));
+
+        slice auction_addr = in_msg_body~load_msg_addr();
+        slice nft_addr = in_msg_body~load_msg_addr();
+        slice sc = in_msg_body~load_ref().begin_parse();
+        slice seller_addr = sc~load_msg_addr();
+
+        cell rcell = pack_round(
+            ROUND_OPEN,
+            OUTCOME_NONE,
+            0,
+            lot_id,
+            pattern_code,
+            predict_deadline,
+            bidding_start,
+            0,
+            0,
+            0,
+            auction_addr,
+            nft_addr,
+            seller_addr
+        );
+        g_rounds = udict_set_ref(g_rounds, 64, round_id, rcell);
+        g_rounds_count += 1;
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 4. Participant: Submit Free Points Prediction (`OP_SUBMIT_PREDICTION`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_SUBMIT_PREDICTION) {
+        throw_unless(410, g_mode != MODE_OFF);
+        throw_unless(414, msg_value >= MIN_PREDICT_GAS);
+
+        int expected_ver = in_msg_body~load_uint(32);
+        throw_unless(411, expected_ver == g_policy_version);
+
+        int round_id = in_msg_body~load_uint(64);
+        int predicted_price = in_msg_body~load_coins();
+        throw_unless(415, predicted_price > 0);
+
+        (cell rcell, int rfound) = udict_get_ref?(g_rounds, 64, round_id);
+        throw_unless(416, rfound);
+        (
+            int status,
+            int outcome,
+            int discrepancy,
+            int lot_id,
+            int pattern_code,
+            int predict_deadline,
+            int bidding_start,
+            int settled_at,
+            int responses_count,
+            int final_price,
+            slice auction_addr,
+            slice nft_addr,
+            slice seller_addr
+        ) = unpack_round(rcell);
+
+        throw_unless(417, status == ROUND_OPEN);
+        throw_unless(418, (now() < predict_deadline) & (now() < bidding_start));
+        throw_unless(419, ~ equal_slices(sender_addr, seller_addr));
+
+        if ((g_mode == MODE_TEAM) | (g_mode == MODE_PILOT)) {
+            throw_unless(420, check_allowlist_pair(round_id, sender_addr));
+        }
+
+        int pk = pair_key(round_id, sender_addr);
+        (_, int already) = udict_get_ref?(g_predictions, 256, pk);
+        throw_unless(421, ~ already);
+
+        g_predictions = udict_set_ref(
+            g_predictions,
+            256,
+            pk,
+            pack_prediction(round_id, predicted_price, now(), g_policy_version, 0, 0, sender_addr)
+        );
+        g_predictions_count += 1;
+
+        g_rounds = udict_set_ref(
+            g_rounds,
+            64,
+            round_id,
+            pack_round(
+                status,
+                outcome,
+                discrepancy,
+                lot_id,
+                pattern_code,
+                predict_deadline,
+                bidding_start,
+                settled_at,
+                responses_count + 1,
+                final_price,
+                auction_addr,
+                nft_addr,
+                seller_addr
+            )
+        );
+
+        save_data();
+
+        ;; Notify bound Auction contract so this predictor cannot place a bid on the same lot (QA-47)
+        cell marker = begin_cell()
+            .store_uint(OP_REGISTER_PREDICTOR, 32)
+            .store_uint(query_id, 64)
+            .store_uint(round_id, 64)
+            .store_slice(sender_addr)
+            .end_cell();
+        send_msg(auction_addr, AUCTION_MARKER_GAS, 3, 1, marker);
+
+        ;; Zero entry fee: refund all unused gas back to participant
+        int refund = msg_value - AUCTION_MARKER_GAS - KEEP_BOOKKEEPING_GAS;
+        if (refund > 5000000) {
+            cell ebody = begin_cell()
+                .store_uint(OP_EXCESSES, 32)
+                .store_uint(query_id, 64)
+                .end_cell();
+            send_msg(sender_addr, refund, 3, 0, ebody);
+        }
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 5. Bound Auction Settlement Result (`OP_AUCTION_RESULT`)
+    ;;    Accepted even when `g_mode == MODE_OFF` so prior obligations settle!
+    ;; ------------------------------------------------------------------------
+    if (op == OP_AUCTION_RESULT) {
+        int proto_ver = in_msg_body~load_uint(16);
+        throw_unless(430, proto_ver == 1);
+        int incoming_lot_id = in_msg_body~load_uint(64);
+        int round_id = in_msg_body~load_uint(64);
+        slice incoming_nft = in_msg_body~load_msg_addr();
+        int incoming_outcome = in_msg_body~load_uint(8);
+        int winning_bid = in_msg_body~load_coins();
+        int incoming_settled_at = in_msg_body~load_uint(32);
+
+        (cell rcell, int rfound) = udict_get_ref?(g_rounds, 64, round_id);
+        throw_unless(431, rfound);
+        (
+            int status,
+            int outcome,
+            int discrepancy,
+            int lot_id,
+            int pattern_code,
+            int predict_deadline,
+            int bidding_start,
+            int settled_at,
+            int responses_count,
+            int final_price,
+            slice auction_addr,
+            slice nft_addr,
+            slice seller_addr
+        ) = unpack_round(rcell);
+
+        ;; Strictly verify bound Auction sender, lot_id, and NFT asset address
+        throw_unless(432, equal_slices(sender_addr, auction_addr));
+        throw_unless(433, incoming_lot_id == lot_id);
+        throw_unless(434, equal_slices(incoming_nft, nft_addr));
+        throw_unless(435, (incoming_outcome == OUTCOME_SOLD) | (incoming_outcome == OUTCOME_NO_SALE));
+
+        int norm_price = (incoming_outcome == OUTCOME_SOLD) ? winning_bid : 0;
+
+        if (status == ROUND_SETTLED) {
+            ;; Idempotent duplicate result -> no-op; conflicting result -> flag discrepancy without overwriting!
+            if ((outcome != incoming_outcome) | (final_price != norm_price)) {
+                g_rounds = udict_set_ref(
+                    g_rounds,
+                    64,
+                    round_id,
+                    pack_round(
+                        status,
+                        outcome,
+                        1,
+                        lot_id,
+                        pattern_code,
+                        predict_deadline,
+                        bidding_start,
+                        settled_at,
+                        responses_count,
+                        final_price,
+                        auction_addr,
+                        nft_addr,
+                        seller_addr
+                    )
+                );
+                save_data();
+            }
+            return ();
+        }
+
+        g_rounds = udict_set_ref(
+            g_rounds,
+            64,
+            round_id,
+            pack_round(
+                ROUND_SETTLED,
+                incoming_outcome,
+                0,
+                lot_id,
+                pattern_code,
+                predict_deadline,
+                bidding_start,
+                incoming_settled_at,
+                responses_count,
+                norm_price,
+                auction_addr,
+                nft_addr,
+                seller_addr
+            )
+        );
+        save_data();
+        return ();
+    }
+
+    ;; ------------------------------------------------------------------------
+    ;; 6. Materialize Single-Credit Points Into User Totals (`OP_FINALIZE_POINTS`)
+    ;; ------------------------------------------------------------------------
+    if (op == OP_FINALIZE_POINTS) {
+        int round_id = in_msg_body~load_uint(64);
+        slice target_user = in_msg_body~load_msg_addr();
+
+        (cell rcell, int rfound) = udict_get_ref?(g_rounds, 64, round_id);
+        throw_unless(440, rfound);
+        (int status, int outcome, int discrepancy, _, _, _, _, _, _, int final_price, _, _, _) = unpack_round(rcell);
+        throw_unless(441, (status == ROUND_SETTLED) & (discrepancy == 0));
+
+        int pk = pair_key(round_id, target_user);
+        (cell pcell, int pfound) = udict_get_ref?(g_predictions, 256, pk);
+        throw_unless(442, pfound);
+        (_, int predicted_price, int submitted_at, int policy_ver, int settled, _, _) = unpack_prediction(pcell);
+
+        if (settled == 1) {
+            ;; Already finalized once -> idempotent no-op
+            return ();
+        }
+
+        int pts = (outcome == OUTCOME_SOLD) ? compute_points(predicted_price, final_price) : 0;
+        g_predictions = udict_set_ref(
+            g_predictions,
+            256,
+            pk,
+            pack_prediction(round_id, predicted_price, submitted_at, policy_ver, 1, pts, target_user)
+        );
+
+        int uk = user_key(target_user);
+        int total_pts = 0;
+        int total_rounds = 0;
+        int exact_hits = 0;
+        (slice us, int ufound) = udict_get?(g_user_totals, 256, uk);
+        if (ufound) {
+            total_pts = us~load_uint(64);
+            total_rounds = us~load_uint(32);
+            exact_hits = us~load_uint(32);
+        }
+        total_pts += pts;
+        total_rounds += 1;
+        if (pts == 100) {
+            exact_hits += 1;
+        }
+        g_user_totals = udict_set_builder(
+            g_user_totals,
+            256,
+            uk,
+            begin_cell().store_uint(total_pts, 64).store_uint(total_rounds, 32).store_uint(exact_hits, 32)
+        );
+
+        save_data();
+        return ();
+    }
+
+    throw(0xffff);
+}
+
+;; ============================================================================
+;; Get-Methods
+;; ============================================================================
+
+(slice, int, int, int, int, int) get_predict_config() method_id {
+    load_data();
+    return (g_admin, g_mode, g_policy_version, g_min_grant_version, g_rounds_count, g_predictions_count);
+}
+
+(int, int, int, int, int, int, int, int, int, int, int, slice, slice, slice) get_round_info(int round_id) method_id {
+    load_data();
+    (cell rcell, int rfound) = udict_get_ref?(g_rounds, 64, round_id);
+    if (~ rfound) {
+        return (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, addr_none(), addr_none(), addr_none());
+    }
+    (
+        int status,
+        int outcome,
+        int discrepancy,
+        int lot_id,
+        int pattern_code,
+        int predict_deadline,
+        int bidding_start,
+        int settled_at,
+        int responses_count,
+        int final_price,
+        slice auction_addr,
+        slice nft_addr,
+        slice seller_addr
+    ) = unpack_round(rcell);
+    return (
+        -1,
+        status,
+        outcome,
+        discrepancy,
+        lot_id,
+        pattern_code,
+        predict_deadline,
+        bidding_start,
+        settled_at,
+        responses_count,
+        final_price,
+        auction_addr,
+        nft_addr,
+        seller_addr
+    );
+}
+
+int is_pilot_allowed(int round_id, slice user_addr) method_id {
+    load_data();
+    if (g_mode == MODE_OFF) {
+        return 0;
+    }
+    if (g_mode == MODE_PUBLIC) {
+        return -1;
+    }
+    return check_allowlist_pair(round_id, user_addr);
+}
+
+(int, int, int, int, int, int, int, int, int) get_prediction_info(int round_id, slice user_addr) method_id {
+    load_data();
+    int pk = pair_key(round_id, user_addr);
+    (cell pcell, int pfound) = udict_get_ref?(g_predictions, 256, pk);
+    if (~ pfound) {
+        return (0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+    (_, int predicted_price, int submitted_at, int policy_ver, int settled, int awarded_points, _) = unpack_prediction(pcell);
+
+    int r_status = 0;
+    int r_outcome = 0;
+    int r_price = 0;
+    int pts = awarded_points;
+    (cell rcell, int rfound) = udict_get_ref?(g_rounds, 64, round_id);
+    if (rfound) {
+        (int st, int outc, int disc, _, _, _, _, _, _, int fp, _, _, _) = unpack_round(rcell);
+        r_status = st;
+        r_outcome = outc;
+        r_price = fp;
+        if ((st == ROUND_SETTLED) & (disc == 0) & (settled == 0)) {
+            pts = (outc == OUTCOME_SOLD) ? compute_points(predicted_price, fp) : 0;
+        }
+    }
+    return (-1, predicted_price, submitted_at, policy_ver, r_status, r_outcome, r_price, pts, settled);
+}
+
+(int, int, int) get_user_points(slice user_addr) method_id {
+    load_data();
+    (slice us, int found) = udict_get?(g_user_totals, 256, user_key(user_addr));
+    if (~ found) {
+        return (0, 0, 0);
+    }
+    return (us~load_uint(64), us~load_uint(32), us~load_uint(32));
+}
+
+int calc_points_preview(int predicted_price, int actual_price) method_id {
+    return compute_points(predicted_price, actual_price);
+}
