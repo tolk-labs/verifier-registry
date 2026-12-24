@@ -1,0 +1,849 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "UsdtPayoutHolding",
+  "author": "Gettran",
+  "version": "1.1.0",
+  "description": "One durably selected USDT payout with separately sponsored native calls",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrepareUsdtPayoutHolding"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutTerms"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutDetails"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "EnumRef",
+      "enum_name": "UsdtPayoutLeg"
+    },
+    {
+      "kind": "uintN",
+      "n": 1
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 14
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 13
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SelectUsdtPayoutHolding"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RefundUnselectedUsdtHolding"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "TextComment"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 23
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "WithdrawUsdtPayoutHolding"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 6
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ProbeUsdtPayoutHolding"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReportUsdtPayoutHolding"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransferNotification"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "ForwardPayload"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PayloadInline"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PayloadInRef"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 24
+    },
+    {
+      "kind": "union",
+      "variants": [
+        {
+          "variant_ty_idx": 32,
+          "prefix_num": 0,
+          "prefix_len": 1,
+          "stack_type_id": 139,
+          "stack_width": 1
+        },
+        {
+          "variant_ty_idx": 33,
+          "prefix_num": 1,
+          "prefix_len": 1,
+          "stack_type_id": 140,
+          "stack_width": 1
+        }
+      ],
+      "stack_width": 2
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonExcesses"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RestoreUsdtPayoutSelection"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutHoldingStorage"
+    },
+    {
+      "kind": "EnumRef",
+      "enum_name": "UsdtPayoutStatus"
+    },
+    {
+      "kind": "uintN",
+      "n": 2
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 25
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReturnUsdtNativeBudget"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutHoldingReady"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutHoldingSelected"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutResolutionRequested"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutHoldingFunded"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "UsdtPayoutHoldingUnavailable"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "TextComment",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "text",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PayloadInline",
+      "ty_idx": 32,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PayloadInRef",
+      "ty_idx": 33,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 1
+      },
+      "fields": [
+        {
+          "name": "value",
+          "ty_idx": 34
+        }
+      ]
+    },
+    {
+      "kind": "alias",
+      "name": "ForwardPayload",
+      "ty_idx": 31,
+      "target_ty_idx": 35
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransferNotification",
+      "ty_idx": 30,
+      "prefix": {
+        "prefix_num": 1935855772,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "jettonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "transferInitiator",
+          "ty_idx": 21
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 24,
+          "client_ty_idx": 31
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransfer",
+      "ty_idx": 44,
+      "prefix": {
+        "prefix_num": 260734629,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "jettonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "transferRecipient",
+          "ty_idx": 7
+        },
+        {
+          "name": "sendExcessesTo",
+          "ty_idx": 21
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 45,
+          "default_value": {
+            "kind": "null"
+          }
+        },
+        {
+          "name": "forwardTonAmount",
+          "ty_idx": 6,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "int",
+              "v": "0"
+            },
+            "cast_to_ty_idx": 6
+          }
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonExcesses",
+      "ty_idx": 36,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrepareUsdtPayoutHolding",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1430474824,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutHoldingReady",
+      "ty_idx": 43,
+      "prefix": {
+        "prefix_num": 1430472786,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "leg",
+          "ty_idx": 16
+        },
+        {
+          "name": "attempt",
+          "ty_idx": 11
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutHoldingFunded",
+      "ty_idx": 48,
+      "prefix": {
+        "prefix_num": 1430472774,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SelectUsdtPayoutHolding",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1430475596,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 21,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutHoldingSelected",
+      "ty_idx": 46,
+      "prefix": {
+        "prefix_num": 1430475588,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RefundUnselectedUsdtHolding",
+      "ty_idx": 22,
+      "prefix": {
+        "prefix_num": 1430476114,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "comment",
+          "ty_idx": 25
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 21,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "WithdrawUsdtPayoutHolding",
+      "ty_idx": 26,
+      "prefix": {
+        "prefix_num": 1430476612,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "amount",
+          "ty_idx": 27,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ProbeUsdtPayoutHolding",
+      "ty_idx": 28,
+      "prefix": {
+        "prefix_num": 1430472784,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "refundTo",
+          "ty_idx": 21,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReportUsdtPayoutHolding",
+      "ty_idx": 29,
+      "prefix": {
+        "prefix_num": 1430472785,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "refundTo",
+          "ty_idx": 21,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RestoreUsdtPayoutSelection",
+      "ty_idx": 37,
+      "prefix": {
+        "prefix_num": 1430475602,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 21,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReturnUsdtNativeBudget",
+      "ty_idx": 42,
+      "prefix": {
+        "prefix_num": 1430471250,
+        "prefix_len": 32
+      },
+      "fields": []
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutHoldingUnavailable",
+      "ty_idx": 49,
+      "prefix": {
+        "prefix_num": 1430472789,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "leg",
+          "ty_idx": 16
+        },
+        {
+          "name": "attempt",
+          "ty_idx": 11
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutResolutionRequested",
+      "ty_idx": 47,
+      "prefix": {
+        "prefix_num": 1430472787,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "budgetOwner",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "UsdtPayoutLeg",
+      "ty_idx": 16,
+      "encoded_as_ty_idx": 17,
+      "members": [
+        {
+          "name": "Recipient",
+          "value": "0"
+        },
+        {
+          "name": "MarketplaceFee",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutDetails",
+      "ty_idx": 14,
+      "fields": [
+        {
+          "name": "contributionHash",
+          "ty_idx": 15
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        },
+        {
+          "name": "refundOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "leg",
+          "ty_idx": 16
+        },
+        {
+          "name": "attempt",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutTerms",
+      "ty_idx": 13,
+      "fields": [
+        {
+          "name": "reserveOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "escrow",
+          "ty_idx": 7
+        },
+        {
+          "name": "intake",
+          "ty_idx": 7
+        },
+        {
+          "name": "details",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "UsdtPayoutStatus",
+      "ty_idx": 39,
+      "encoded_as_ty_idx": 40,
+      "members": [
+        {
+          "name": "Collecting",
+          "value": "0"
+        },
+        {
+          "name": "Funded",
+          "value": "1"
+        },
+        {
+          "name": "Selected",
+          "value": "2"
+        },
+        {
+          "name": "Refunded",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "UsdtPayoutHoldingStorage",
+      "ty_idx": 38,
+      "fields": [
+        {
+          "name": "terms",
+          "ty_idx": 19
+        },
+        {
+          "name": "status",
+          "ty_idx": 39,
+          "default_value": {
+            "kind": "castTo",
+            "inner": {
+              "kind": "int",
+              "v": "0"
+            },
+            "cast_to_ty_idx": 39
+          }
+        },
+        {
+          "name": "refundComment",
+          "ty_idx": 41,
+          "default_value": {
+            "kind": "null"
+          }
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 38
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 22
+    },
+    {
+      "body_ty_idx": 26
+    },
+    {
+      "body_ty_idx": 28
+    },
+    {
+      "body_ty_idx": 29
+    },
+    {
+      "body_ty_idx": 30
+    },
+    {
+      "body_ty_idx": 36
+    },
+    {
+      "body_ty_idx": 37
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 42
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 43
+    },
+    {
+      "body_ty_idx": 44
+    },
+    {
+      "body_ty_idx": 46
+    },
+    {
+      "body_ty_idx": 47
+    },
+    {
+      "body_ty_idx": 48
+    },
+    {
+      "body_ty_idx": 49
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 69439,
+      "name": "payout_state",
+      "parameters": [],
+      "return_ty_idx": 38
+    },
+    {
+      "tvm_method_id": 84297,
+      "name": "usdt_recovery_storage_reserve",
+      "parameters": [],
+      "return_ty_idx": 6
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "UsdtPayoutErrors.Unauthorized",
+      "err_code": 1110
+    },
+    {
+      "kind": "enum_member",
+      "name": "UsdtPayoutErrors.InvalidTerms",
+      "err_code": 1111
+    },
+    {
+      "kind": "enum_member",
+      "name": "UsdtPayoutErrors.InvalidState",
+      "err_code": 1112
+    },
+    {
+      "kind": "enum_member",
+      "name": "UsdtPayoutErrors.InvalidReceipt",
+      "err_code": 1113
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
