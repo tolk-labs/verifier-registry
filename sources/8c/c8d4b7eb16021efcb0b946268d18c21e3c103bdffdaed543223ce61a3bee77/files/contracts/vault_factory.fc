@@ -1,0 +1,306 @@
+;; ============================================================================
+;; SplitMint VaultFactory (~1.2 KB FunC)
+;; - Stateless/singleton deployer holding the canonical `DnsMintVault` v8 TVM code cell.
+;; - Any LP wallet deploys a new `DnsMintVault` with a ~250-byte `DeployPeerVault`
+;;   (`0x10000009`) message and ZERO StateInit attached, permanently bypassing the
+;;   85 KB TonConnect HTTP bridge body ceiling across all TON wallets!
+;; ============================================================================
+
+cell get_data() asm "c4 PUSH";
+() set_data(cell c) impure asm "c4 POP";
+slice begin_parse(cell c) asm "CTOS";
+builder begin_cell() asm "NEWC";
+cell end_cell(builder b) asm "ENDC";
+int slice_bits(slice s) asm "SBITS";
+int slice_refs(slice s) asm "SREFS";
+(slice, slice) load_msg_addr(slice s) asm( -> 1 0) "LDMSGADDR";
+(slice, int) load_coins(slice s) asm( -> 1 0) "LDGRAMS";
+(slice, cell) load_ref(slice s) asm( -> 1 0) "LDREF";
+(slice, cell) load_dict(slice s) asm( -> 1 0) "LDDICT";
+cell null() asm "PUSHNULL";
+slice skip_bits(slice s, int len) asm "SDSKIPFIRST";
+builder store_slice(builder b, slice s) asm "STSLICER";
+builder store_coins(builder b, int x) asm "STGRAMS";
+builder store_ref(builder b, cell c) asm(c b) "STREF";
+builder store_dict(builder b, cell c) asm(c b) "STDICT";
+int equal_slices(slice a, slice b) asm "SDEQ";
+int cell_hash(cell c) asm "HASHCU";
+(int, int) parse_std_addr(slice s) asm "REWRITESTDADDR";
+(slice, int) udict_get?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUGET" "NULLSWAPIFNOT";
+cell udict_set_builder(cell dict, int key_len, int index, builder value) asm(value index dict key_len) "DICTUSETB";
+(cell, int) udict_delete?(cell dict, int key_len, int index) asm(index dict key_len) "DICTUDEL";
+() raw_reserve(int amount, int mode) impure asm "RAWRESERVE";
+() send_raw_message(cell msg, int mode) impure asm "SENDRAWMSG";
+int now() asm "NOW";
+int check_signature(int hash, slice signature, int public_key) asm "CHKSIGNU";
+
+const int OP_DEPLOY_PEER_VAULT  = 0x10000009;
+const int OP_VAULT_TOP_UP       = 0x60000002;
+const int OP_FACTORY_SET_CODE   = 0x500000f1;
+const int OP_EXCESSES           = 0xd53276db;
+const int MIN_FACTORY_RESERVE   = 10000000; ;; 0.01 TON
+const int MIN_DEPLOY_ATTACH     = 80000000; ;; 0.08 TON
+const int LP_DEPLOY_PROOF_MAGIC = 0x4c504450; ;; "LPDP"
+const int DEFAULT_CLUB_VERIFIER_PUBKEY = 0x80271fb0a636619368b91e3ee83318f163cd9065cfc5eda4c70a5908f344e6c2;
+const slice MAINNET_TON_DNS_COLLECTION = "EQC3dNlesgVD8YbAazcauIrXBPfiVhMMr5YYk2in0Mtsz0Bz"a;
+
+global slice g_owner;
+global slice g_ton_dns_collection;
+global slice g_webdom_marketplace;
+global int g_deployed_count;
+global cell g_vault_code;
+global cell g_ton_dns_item_code;
+global cell g_pending_deploys;
+
+() load_data() impure inline_ref {
+    slice ds = get_data().begin_parse();
+    g_owner = ds~load_msg_addr();
+    g_ton_dns_collection = ds~load_msg_addr();
+    g_webdom_marketplace = ds~load_msg_addr();
+    g_deployed_count = ds~load_uint(64);
+    g_vault_code = ds~load_ref();
+    g_ton_dns_item_code = ds~load_ref();
+    g_pending_deploys = (ds.slice_bits() >= 1) ? ds~load_dict() : null();
+}
+
+() save_data() impure inline_ref {
+    set_data(
+        begin_cell()
+            .store_slice(g_owner)
+            .store_slice(g_ton_dns_collection)
+            .store_slice(g_webdom_marketplace)
+            .store_uint(g_deployed_count, 64)
+            .store_ref(g_vault_code)
+            .store_ref(g_ton_dns_item_code)
+            .store_dict(g_pending_deploys)
+            .end_cell()
+    );
+}
+
+() validate_vault_config(cell cfg_cell, cell wd_cell, int is_mainnet) impure inline_ref {
+    slice cs = cfg_cell.begin_parse();
+    throw_unless(404, cs.slice_refs() == 0);
+    int mint_price = cs~load_coins();
+    int min_down = cs~load_coins();
+    int max_down = cs~load_coins();
+    int max_top_up = cs~load_coins();
+    int service_fee_bps = cs~load_uint(16);
+    int weekly_fee_bps = cs~load_uint(16);
+    int invalid_fee_bps = cs~load_uint(16);
+    int free_dur = cs~load_uint(32);
+    int step_down = cs~load_coins();
+    throw_unless(404, cs.slice_bits() == 147);
+    int step_dur = cs~load_uint(32);
+    int grace_dur = cs~load_uint(32);
+    int unminted_dur = cs~load_uint(32);
+    int expired_dur = cs~load_uint(32);
+    int min_len = cs~load_uint(8);
+    int max_len = cs~load_uint(8);
+    int digits_only = cs~load_uint(1);
+    int allowlist_only = cs~load_uint(1);
+    cs~load_uint(1); ;; paused
+
+    throw_unless(404, (mint_price >= 1000000000) & (min_down >= 500000000));
+    throw_unless(404, (max_down >= min_down) & (max_down < mint_price));
+    throw_unless(404, (max_top_up > 0) & (max_top_up < mint_price) & (min_down + max_top_up >= mint_price));
+    throw_unless(404, (service_fee_bps <= 5000) & (weekly_fee_bps <= 1000) & (invalid_fee_bps <= 500));
+    throw_unless(404, (free_dur >= 60) & (step_down >= 500000000) & (step_dur >= 60) & (grace_dur <= 2592000));
+    throw_unless(404, (unminted_dur >= 1) & (expired_dur >= 1));
+    throw_unless(404, (min_len >= 4) & (max_len <= 28) & (min_len <= max_len));
+
+    slice ws = wd_cell.begin_parse();
+    throw_unless(405, (ws.slice_refs() == 0) & (ws.slice_bits() == 120));
+    int liq_action = ws~load_uint(8);
+    int def_markup = ws~load_uint(16);
+    int two_markup = ws~load_uint(16);
+    int one_markup = ws~load_uint(16);
+    int list_dur = ws~load_uint(32);
+    int auc_dur = ws~load_uint(32);
+
+    throw_unless(405, liq_action <= 2);
+    throw_unless(405, (def_markup <= 50000) & (two_markup <= 50000) & (one_markup <= 50000));
+    throw_unless(405, (list_dur >= 300) & (list_dur <= 31449600));
+    throw_unless(405, (auc_dur >= 600) & (auc_dur <= 31449540));
+
+    if (is_mainnet) {
+        throw_unless(406, (mint_price == 100000000000) & (min_down == 25000000000) & (max_down == 50000000000) & (max_top_up == 75000000000));
+        throw_unless(406, (service_fee_bps == 0) & (weekly_fee_bps == 100) & (invalid_fee_bps == 10));
+        throw_unless(406, (free_dur == 604800) & (step_down == 10000000000) & (step_dur == 604800) & (grace_dur == 86400));
+        throw_unless(406, (unminted_dur == 3660) & (expired_dur == 604860) & (min_len == 4) & (max_len == 4) & (digits_only == 1) & (allowlist_only == 0));
+        throw_unless(407, (def_markup == 1000) & (two_markup == 5000) & (one_markup == 5000) & (list_dur == 15552000) & (auc_dur == 604800));
+    }
+}
+
+(cell, slice) build_vault_state_init(slice vault_owner, int salt, cell cfg_cell, cell wd_cell) inline_ref {
+    cell peer_cfg_ref = begin_cell()
+        .store_slice(cfg_cell.begin_parse())
+        .store_slice(wd_cell.begin_parse())
+        .end_cell();
+    cell init_data = begin_cell()
+        .store_uint(0, 1)
+        .store_slice(vault_owner)
+        .store_uint(salt, 64)
+        .store_slice(g_ton_dns_collection)
+        .store_slice(g_webdom_marketplace)
+        .store_ref(g_ton_dns_item_code)
+        .store_ref(peer_cfg_ref)
+        .end_cell();
+    cell state_init = begin_cell()
+        .store_uint(0, 2)
+        .store_uint(1, 1)
+        .store_ref(g_vault_code)
+        .store_uint(1, 1)
+        .store_ref(init_data)
+        .store_uint(0, 1)
+        .end_cell();
+    slice target_addr = begin_cell()
+        .store_uint(4, 3)
+        .store_int(0, 8)
+        .store_uint(cell_hash(state_init), 256)
+        .end_cell()
+        .begin_parse();
+    return (state_init, target_addr);
+}
+
+() recv_internal(int my_balance, int msg_value, cell in_msg_full, slice in_msg_body) impure {
+    slice cs = in_msg_full.begin_parse();
+    int flags = cs~load_uint(4);
+    if (flags & 1) {
+        if (in_msg_body.slice_bits() >= 128) {
+            in_msg_body = in_msg_body.skip_bits(32); ;; 0xffffffff
+            int bounced_op = in_msg_body~load_uint(32);
+            if (bounced_op == OP_VAULT_TOP_UP) {
+                int deploy_seq = in_msg_body~load_uint(64);
+                load_data();
+                (slice dep_s, int found) = udict_get?(g_pending_deploys, 64, deploy_seq);
+                if (found) {
+                    slice refund_to = dep_s~load_msg_addr();
+                    (g_pending_deploys, _) = udict_delete?(g_pending_deploys, 64, deploy_seq);
+                    save_data();
+                    int keep_b = my_balance - msg_value;
+                    if (keep_b < MIN_FACTORY_RESERVE) {
+                        keep_b = MIN_FACTORY_RESERVE;
+                    }
+                    raw_reserve(keep_b, 0);
+                    cell rbody = begin_cell().store_uint(OP_EXCESSES, 32).store_uint(deploy_seq, 64).end_cell();
+                    cell rmsg = begin_cell()
+                        .store_uint(0x10, 6)
+                        .store_slice(refund_to)
+                        .store_coins(0)
+                        .store_uint(0, 106)
+                        .store_uint(1, 1)
+                        .store_ref(rbody)
+                        .end_cell();
+                    send_raw_message(rmsg, 130);
+                }
+            }
+        }
+        return ();
+    }
+    slice sender_addr = cs~load_msg_addr();
+    if (in_msg_body.slice_bits() < 32) {
+        return ();
+    }
+
+    load_data();
+    int op = in_msg_body~load_uint(32);
+
+    if (op == OP_DEPLOY_PEER_VAULT) {
+        throw_unless(401, msg_value >= MIN_DEPLOY_ATTACH);
+        int query_id = in_msg_body~load_uint(64);
+        slice vault_owner = in_msg_body~load_msg_addr();
+        (int wc, _) = parse_std_addr(vault_owner);
+        throw_unless(402, wc == 0);
+        int salt = in_msg_body~load_uint(64);
+        cell cfg_cell = in_msg_body~load_ref();
+        cell wd_cell = in_msg_body~load_ref();
+        int is_mainnet = equal_slices(g_ton_dns_collection, MAINNET_TON_DNS_COLLECTION);
+        int has_proof = 0;
+        cell lp_proof = null();
+        if (in_msg_body.slice_bits() >= 1) {
+            has_proof = in_msg_body~load_uint(1);
+            if (has_proof) {
+                lp_proof = in_msg_body~load_ref();
+            }
+        } elseif (in_msg_body.slice_refs() >= 1) {
+            has_proof = 1;
+            lp_proof = in_msg_body~load_ref();
+        }
+        if (is_mainnet) {
+            throw_unless(408, salt == 0);
+            throw_unless(409, has_proof);
+        }
+        if (has_proof) {
+            slice ps = lp_proof.begin_parse();
+            throw_unless(410, (ps.slice_bits() == 544) & (ps.slice_refs() == 0));
+            slice sig = ps~load_bits(512);
+            int valid_until = ps~load_uint(32);
+            throw_unless(410, now() <= valid_until);
+            cell signed = begin_cell()
+                .store_uint(LP_DEPLOY_PROOF_MAGIC, 32)
+                .store_slice(vault_owner)
+                .store_uint(valid_until, 32)
+                .end_cell();
+            throw_unless(410, check_signature(cell_hash(signed), sig, DEFAULT_CLUB_VERIFIER_PUBKEY));
+        }
+        validate_vault_config(cfg_cell, wd_cell, is_mainnet);
+
+        (cell state_init, slice target_addr) = build_vault_state_init(vault_owner, salt, cfg_cell, wd_cell);
+        int deploy_seq = g_deployed_count + 1;
+        g_deployed_count = deploy_seq;
+        if (deploy_seq > 64) {
+            (g_pending_deploys, _) = udict_delete?(g_pending_deploys, 64, deploy_seq - 64);
+        }
+        g_pending_deploys = udict_set_builder(g_pending_deploys, 64, deploy_seq, begin_cell().store_slice(sender_addr));
+        save_data();
+
+        int keep_bal = my_balance - msg_value;
+        if (keep_bal < MIN_FACTORY_RESERVE) {
+            keep_bal = MIN_FACTORY_RESERVE;
+        }
+        raw_reserve(keep_bal, 0);
+
+        cell body = begin_cell()
+            .store_uint(OP_VAULT_TOP_UP, 32)
+            .store_uint(deploy_seq, 64)
+            .end_cell();
+        cell msg = begin_cell()
+            .store_uint(0x18, 6)
+            .store_slice(target_addr)
+            .store_coins(0)
+            .store_uint(0, 105)
+            .store_uint(1, 1) ;; init present
+            .store_uint(1, 1) ;; init as ref
+            .store_ref(state_init)
+            .store_uint(1, 1) ;; body as ref
+            .store_ref(body)
+            .end_cell();
+        send_raw_message(msg, 128);
+        return ();
+    }
+
+    if (op == OP_FACTORY_SET_CODE) {
+        throw_unless(403, equal_slices(sender_addr, g_owner));
+        int query_id = in_msg_body~load_uint(64);
+        g_vault_code = in_msg_body~load_ref();
+        save_data();
+        return ();
+    }
+}
+
+(slice, slice, slice, int, int) get_factory_data() method_id {
+    load_data();
+    return (
+        g_owner,
+        g_ton_dns_collection,
+        g_webdom_marketplace,
+        cell_hash(g_vault_code),
+        g_deployed_count
+    );
+}
+
+slice compute_vault_address(slice vault_owner, int salt, cell cfg_cell, cell wd_cell) method_id {
+    load_data();
+    (_, slice target_addr) = build_vault_state_init(vault_owner, salt, cfg_cell, wd_cell);
+    return target_addr;
+}
