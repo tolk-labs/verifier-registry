@@ -1,0 +1,1295 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "NftListing",
+  "author": "Marketapp & Getgems",
+  "version": "0.1.0",
+  "description": "NFT fixed-price sale and auction with buyout, GRAM or Jetton payments",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeployGramListing"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeployJettonListing"
+    },
+    {
+      "kind": "bitsN",
+      "n": 512
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonWalletPayload"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 15
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "OwnershipAssigned"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransferNotification"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Buy"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PlaceBid"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Finalize"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CancelListing"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ChangePrice"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonCurrency"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 25
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 26
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeliverNft"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "GetStatus"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RescueNft"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RescueJetton"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RescueGram"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Excesses"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "TextComment"
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "ListingExternalMessage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingConfig"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingMarket"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 39
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InitialTerms"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 43
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 37
+    },
+    {
+      "kind": "EnumRef",
+      "enum_name": "ListingStatus"
+    },
+    {
+      "kind": "uintN",
+      "n": 2
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Leader"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 48
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 49
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "AuctionParams"
+    },
+    {
+      "kind": "uintN",
+      "n": 5
+    },
+    {
+      "kind": "uintN",
+      "n": 21
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 51
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 54
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftTransferNoForward"
+    },
+    {
+      "kind": "uintN",
+      "n": 6
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "GasConstants"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer",
+      "type_args_ty_idx": [
+        3
+      ]
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "genericT",
+      "name_t": "TPayload"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer",
+      "type_args_ty_idx": [
+        61
+      ]
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 61
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonRefund"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "JettonTransfer",
+      "type_args_ty_idx": [
+        65
+      ]
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 65
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Outbid"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingCancelled"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingSold"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ListingOpen"
+    }
+  ],
+  "struct_instantiations": [
+    {
+      "ty_idx": 59,
+      "struct_name": "JettonTransfer<cell>",
+      "monomorphic_fields_ty_idx": [
+        11,
+        6,
+        7,
+        7,
+        60,
+        6,
+        60
+      ]
+    },
+    {
+      "ty_idx": 66,
+      "struct_name": "JettonTransfer<Cell<JettonRefund>>",
+      "monomorphic_fields_ty_idx": [
+        11,
+        6,
+        7,
+        7,
+        60,
+        6,
+        67
+      ]
+    }
+  ],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "NftTransferNoForward",
+      "ty_idx": 56,
+      "prefix": {
+        "prefix_num": 1607220500,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "newOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 7
+        },
+        {
+          "name": "noPayloadsNoForward",
+          "ty_idx": 57,
+          "default_value": {
+            "kind": "int",
+            "v": "0"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransfer",
+      "ty_idx": 62,
+      "type_params": [
+        "TPayload"
+      ],
+      "prefix": {
+        "prefix_num": 260734629,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "destination",
+          "ty_idx": 7
+        },
+        {
+          "name": "responseDestination",
+          "ty_idx": 7
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 60
+        },
+        {
+          "name": "forwardTonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 63
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Excesses",
+      "ty_idx": 33,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "OwnershipAssigned",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 85167505,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "prevOwner",
+          "ty_idx": 7
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonTransferNotification",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 1935855772,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "sender",
+          "ty_idx": 7
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DeployGramListing",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1313603585,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonWalletPayload",
+      "ty_idx": 15,
+      "prefix": {
+        "prefix_num": 1313603632,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "listingAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "jettonMaster",
+          "ty_idx": 7
+        },
+        {
+          "name": "jettonWallet",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DeployJettonListing",
+      "ty_idx": 13,
+      "prefix": {
+        "prefix_num": 1313603586,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "signature",
+          "ty_idx": 14
+        },
+        {
+          "name": "payload",
+          "ty_idx": 16
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Buy",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 1313603587,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "expectedPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PlaceBid",
+      "ty_idx": 21,
+      "prefix": {
+        "prefix_num": 1313603588,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Finalize",
+      "ty_idx": 22,
+      "prefix": {
+        "prefix_num": 1313603589,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CancelListing",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 1313603590,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonCurrency",
+      "ty_idx": 25,
+      "fields": [
+        {
+          "name": "master",
+          "ty_idx": 7
+        },
+        {
+          "name": "wallet",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ChangePrice",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 1313603591,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "price",
+          "ty_idx": 6
+        },
+        {
+          "name": "currency",
+          "ty_idx": 27
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "TextComment",
+      "ty_idx": 34,
+      "prefix": {
+        "prefix_num": 0,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "text",
+          "ty_idx": 18
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DeliverNft",
+      "ty_idx": 28,
+      "prefix": {
+        "prefix_num": 1313603592,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "GetStatus",
+      "ty_idx": 29,
+      "prefix": {
+        "prefix_num": 1313603593,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RescueNft",
+      "ty_idx": 30,
+      "prefix": {
+        "prefix_num": 1313603648,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "to",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RescueJetton",
+      "ty_idx": 31,
+      "prefix": {
+        "prefix_num": 1313603649,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "wallet",
+          "ty_idx": 7
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "to",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RescueGram",
+      "ty_idx": 32,
+      "prefix": {
+        "prefix_num": 1313603650,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "to",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "alias",
+      "name": "ListingExternalMessage",
+      "ty_idx": 35,
+      "target_ty_idx": 22
+    },
+    {
+      "kind": "struct",
+      "name": "Outbid",
+      "ty_idx": 68,
+      "prefix": {
+        "prefix_num": 1313603616,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "JettonRefund",
+      "ty_idx": 64,
+      "prefix": {
+        "prefix_num": 1313603617,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "exitCode",
+          "ty_idx": 41
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingOpen",
+      "ty_idx": 71,
+      "prefix": {
+        "prefix_num": 1313603602,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "status",
+          "ty_idx": 46
+        },
+        {
+          "name": "minBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "maxBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "endTime",
+          "ty_idx": 9
+        },
+        {
+          "name": "currency",
+          "ty_idx": 27
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingSold",
+      "ty_idx": 70,
+      "prefix": {
+        "prefix_num": 1313603600,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "buyer",
+          "ty_idx": 7
+        },
+        {
+          "name": "amount",
+          "ty_idx": 6
+        },
+        {
+          "name": "profit",
+          "ty_idx": 6
+        },
+        {
+          "name": "closedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "currency",
+          "ty_idx": 27
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingCancelled",
+      "ty_idx": 69,
+      "prefix": {
+        "prefix_num": 1313603601,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "closedAt",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "InitialTerms",
+      "ty_idx": 43,
+      "fields": [
+        {
+          "name": "minBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "maxBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "jettonMaster",
+          "ty_idx": 40
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "AuctionParams",
+      "ty_idx": 51,
+      "fields": [
+        {
+          "name": "minStepPercent",
+          "ty_idx": 52
+        },
+        {
+          "name": "duration",
+          "ty_idx": 53
+        },
+        {
+          "name": "extendTime",
+          "ty_idx": 41
+        },
+        {
+          "name": "delayedStart",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingMarket",
+      "ty_idx": 39,
+      "fields": [
+        {
+          "name": "mpAddress",
+          "ty_idx": 40
+        },
+        {
+          "name": "mpFeeAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "mpFeeBps",
+          "ty_idx": 41
+        },
+        {
+          "name": "royaltyAddress",
+          "ty_idx": 40
+        },
+        {
+          "name": "royaltyBps",
+          "ty_idx": 41
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingConfig",
+      "ty_idx": 37,
+      "fields": [
+        {
+          "name": "owner",
+          "ty_idx": 7
+        },
+        {
+          "name": "nft",
+          "ty_idx": 7
+        },
+        {
+          "name": "publicKey",
+          "ty_idx": 38
+        },
+        {
+          "name": "salt",
+          "ty_idx": 11
+        },
+        {
+          "name": "market",
+          "ty_idx": 42
+        },
+        {
+          "name": "initialState",
+          "ty_idx": 44
+        }
+      ]
+    },
+    {
+      "kind": "enum",
+      "name": "ListingStatus",
+      "ty_idx": 46,
+      "encoded_as_ty_idx": 47,
+      "members": [
+        {
+          "name": "Waiting",
+          "value": "0"
+        },
+        {
+          "name": "Active",
+          "value": "1"
+        },
+        {
+          "name": "Sold",
+          "value": "2"
+        },
+        {
+          "name": "Cancelled",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Leader",
+      "ty_idx": 48,
+      "fields": [
+        {
+          "name": "bidder",
+          "ty_idx": 7
+        },
+        {
+          "name": "bid",
+          "ty_idx": 6
+        },
+        {
+          "name": "bidAt",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ListingStorage",
+      "ty_idx": 36,
+      "fields": [
+        {
+          "name": "config",
+          "ty_idx": 45
+        },
+        {
+          "name": "status",
+          "ty_idx": 46
+        },
+        {
+          "name": "closedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "deployedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "startedAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "endTime",
+          "ty_idx": 9
+        },
+        {
+          "name": "jettonMaster",
+          "ty_idx": 40
+        },
+        {
+          "name": "jettonWallet",
+          "ty_idx": 40
+        },
+        {
+          "name": "leader",
+          "ty_idx": 50
+        },
+        {
+          "name": "minBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "maxBid",
+          "ty_idx": 6
+        },
+        {
+          "name": "auction",
+          "ty_idx": 55
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "GasConstants",
+      "ty_idx": 58,
+      "fields": [
+        {
+          "name": "gramSettleGas",
+          "ty_idx": 6
+        },
+        {
+          "name": "jettonSettleGas",
+          "ty_idx": 6
+        },
+        {
+          "name": "gramBidDeposit",
+          "ty_idx": 6
+        },
+        {
+          "name": "jettonBidDeposit",
+          "ty_idx": 6
+        },
+        {
+          "name": "cancelGas",
+          "ty_idx": 6
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 36
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 13
+    },
+    {
+      "body_ty_idx": 17
+    },
+    {
+      "body_ty_idx": 19
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 21
+    },
+    {
+      "body_ty_idx": 22
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 28
+    },
+    {
+      "body_ty_idx": 29
+    },
+    {
+      "body_ty_idx": 30
+    },
+    {
+      "body_ty_idx": 31
+    },
+    {
+      "body_ty_idx": 32
+    },
+    {
+      "body_ty_idx": 33
+    },
+    {
+      "body_ty_idx": 34
+    }
+  ],
+  "incoming_external": [
+    {
+      "body_ty_idx": 35
+    }
+  ],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 56
+    },
+    {
+      "body_ty_idx": 59
+    },
+    {
+      "body_ty_idx": 33
+    },
+    {
+      "body_ty_idx": 66
+    },
+    {
+      "body_ty_idx": 68
+    },
+    {
+      "body_ty_idx": 69
+    },
+    {
+      "body_ty_idx": 70
+    },
+    {
+      "body_ty_idx": 71
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 70102,
+      "name": "getListingData",
+      "parameters": [],
+      "return_ty_idx": 36
+    },
+    {
+      "tvm_method_id": 78787,
+      "name": "getCanonicalAddress",
+      "parameters": [],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 101328,
+      "name": "getGasConstants",
+      "parameters": [],
+      "return_ty_idx": 58
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "Err.Forbidden",
+      "err_code": 100
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.WrongStatus",
+      "err_code": 101
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.NotFixedPrice",
+      "err_code": 102
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.NotAuction",
+      "err_code": 103
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.InvalidPrice",
+      "err_code": 104
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.PriceTooLow",
+      "err_code": 105
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.InsufficientValue",
+      "err_code": 106
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.AuctionEnded",
+      "err_code": 107
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.AuctionNotEnded",
+      "err_code": 108
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.HasBids",
+      "err_code": 109
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.WrongCurrency",
+      "err_code": 110
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.WrongWorkchain",
+      "err_code": 111
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.LowBuffer",
+      "err_code": 113
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.InvalidSignature",
+      "err_code": 114
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.JettonWalletAlreadySet",
+      "err_code": 115
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.CancelTooEarly",
+      "err_code": 116
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.RescueTooEarly",
+      "err_code": 117
+    },
+    {
+      "kind": "enum_member",
+      "name": "Err.InvalidMessage",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
