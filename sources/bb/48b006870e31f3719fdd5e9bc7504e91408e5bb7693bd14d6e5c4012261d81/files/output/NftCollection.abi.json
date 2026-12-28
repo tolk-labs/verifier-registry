@@ -1,0 +1,714 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "NftCollection",
+  "version": "5.1",
+  "description": "Pocket Goat. Sponsored issuance, no public coin sale",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SponsorMint"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ResolveStar"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CancelStar"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "MintReceipt"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NotDelivered"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RequestRoyaltyParams"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftCollectionStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectionContent"
+    },
+    {
+      "kind": "string"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 21
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoyaltyParams"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 24
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "StarOrders"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "Order"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 13,
+      "value_ty_idx": 27
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 14,
+      "value_ty_idx": 13
+    },
+    {
+      "kind": "uintN",
+      "n": 128
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 28,
+      "value_ty_idx": 32
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 26
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReturnExcessesBack"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SetupPaid"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CheckDelivery"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ResponseRoyaltyParams"
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1,
+        1,
+        1,
+        29
+      ]
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        7,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectionDataReply"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "OffchainMetadataReply"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 42
+    },
+    {
+      "kind": "tensor",
+      "items_ty_idx": [
+        1,
+        1
+      ]
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "SponsorMint",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1346851661,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "orderKey",
+          "ty_idx": 13
+        },
+        {
+          "name": "index",
+          "ty_idx": 14
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ResolveStar",
+      "ty_idx": 15,
+      "prefix": {
+        "prefix_num": 1346851666,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "orderKey",
+          "ty_idx": 13
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CancelStar",
+      "ty_idx": 16,
+      "prefix": {
+        "prefix_num": 1346851651,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "orderKey",
+          "ty_idx": 13
+        },
+        {
+          "name": "index",
+          "ty_idx": 14
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SetupPaid",
+      "ty_idx": 36,
+      "prefix": {
+        "prefix_num": 1346849102,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "index",
+          "ty_idx": 11
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        },
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "ownerAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CheckDelivery",
+      "ty_idx": 37,
+      "prefix": {
+        "prefix_num": 1346847563,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "index",
+          "ty_idx": 11
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NotDelivered",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 1346850383,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "index",
+          "ty_idx": 11
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "MintReceipt",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 1346847043,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "index",
+          "ty_idx": 11
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RequestRoyaltyParams",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 1765620048,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ResponseRoyaltyParams",
+      "ty_idx": 38,
+      "prefix": {
+        "prefix_num": 2831876269,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 24
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReturnExcessesBack",
+      "ty_idx": 35,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RoyaltyParams",
+      "ty_idx": 24,
+      "fields": [
+        {
+          "name": "numerator",
+          "ty_idx": 14
+        },
+        {
+          "name": "denominator",
+          "ty_idx": 14
+        },
+        {
+          "name": "royaltyAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "NftCollectionStorage",
+      "ty_idx": 20,
+      "fields": [
+        {
+          "name": "adminAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "sponsor",
+          "ty_idx": 7
+        },
+        {
+          "name": "content",
+          "ty_idx": 23
+        },
+        {
+          "name": "nftItemCode",
+          "ty_idx": 3
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 25
+        },
+        {
+          "name": "sale",
+          "ty_idx": 34
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "Order",
+      "ty_idx": 27,
+      "fields": [
+        {
+          "name": "status",
+          "ty_idx": 28
+        },
+        {
+          "name": "index",
+          "ty_idx": 14
+        },
+        {
+          "name": "generation",
+          "ty_idx": 9
+        },
+        {
+          "name": "expiresAt",
+          "ty_idx": 9
+        },
+        {
+          "name": "recipient",
+          "ty_idx": 29
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "StarOrders",
+      "ty_idx": 26,
+      "fields": [
+        {
+          "name": "serial",
+          "ty_idx": 9
+        },
+        {
+          "name": "issued",
+          "ty_idx": 14
+        },
+        {
+          "name": "pending",
+          "ty_idx": 14
+        },
+        {
+          "name": "orders",
+          "ty_idx": 30
+        },
+        {
+          "name": "active",
+          "ty_idx": 31
+        },
+        {
+          "name": "done",
+          "ty_idx": 33
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectionContent",
+      "ty_idx": 21,
+      "fields": [
+        {
+          "name": "collectionMetadata",
+          "ty_idx": 3
+        },
+        {
+          "name": "commonContent",
+          "ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectionDataReply",
+      "ty_idx": 41,
+      "fields": [
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 1
+        },
+        {
+          "name": "collectionMetadata",
+          "ty_idx": 3
+        },
+        {
+          "name": "adminAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "OffchainMetadataReply",
+      "ty_idx": 42,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "string",
+          "ty_idx": 22
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 20
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 15
+    },
+    {
+      "body_ty_idx": 16
+    },
+    {
+      "body_ty_idx": 17
+    },
+    {
+      "body_ty_idx": 18
+    },
+    {
+      "body_ty_idx": 19
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 35
+    },
+    {
+      "body_ty_idx": 36
+    },
+    {
+      "body_ty_idx": 37
+    },
+    {
+      "body_ty_idx": 38
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 82465,
+      "name": "get_order",
+      "parameters": [
+        {
+          "name": "orderKey",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 39
+    },
+    {
+      "tvm_method_id": 128082,
+      "name": "get_sponsor_data",
+      "parameters": [],
+      "return_ty_idx": 40
+    },
+    {
+      "tvm_method_id": 102491,
+      "name": "get_collection_data",
+      "parameters": [],
+      "return_ty_idx": 41
+    },
+    {
+      "tvm_method_id": 92067,
+      "name": "get_nft_address_by_index",
+      "parameters": [
+        {
+          "name": "index",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 85719,
+      "name": "royalty_params",
+      "parameters": [],
+      "return_ty_idx": 24
+    },
+    {
+      "tvm_method_id": 68445,
+      "name": "get_nft_content",
+      "parameters": [
+        {
+          "name": "_index",
+          "ty_idx": 1
+        },
+        {
+          "name": "individual",
+          "ty_idx": 22
+        }
+      ],
+      "return_ty_idx": 43
+    },
+    {
+      "tvm_method_id": 68999,
+      "name": "get_limits",
+      "parameters": [],
+      "return_ty_idx": 44
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "Errors.InvalidItemIndex",
+      "err_code": 402
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.TooSmallRestAmount",
+      "err_code": 406
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.InvalidTarget",
+      "err_code": 709
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.SaleNotReady",
+      "err_code": 715
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.BadReceipt",
+      "err_code": 716
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_CONFLICT",
+      "err_code": 717
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_SPONSOR",
+      "err_code": 718
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BAD_KEY",
+      "err_code": 719
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
