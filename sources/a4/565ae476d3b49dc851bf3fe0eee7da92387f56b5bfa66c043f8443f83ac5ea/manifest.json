@@ -1,0 +1,3392 @@
+{
+  "code_hash": "a4565ae476d3b49dc851bf3fe0eee7da92387f56b5bfa66c043f8443f83ac5ea",
+  "source_bundle_hash": "2dd32d32eef49e700fef1faac8e5eaa1281e38a07b80524d6f8629ce2812d775",
+  "payment_tx_hash": "2a0755bada5026ead4d551be445513711a62ff3f6b3a618a3a88e3de73047868",
+  "verified_at": 1798449244,
+  "compiler": {
+    "language": "tolk",
+    "version": "1.5.0",
+    "entrypoint": "contracts/streak.tolk",
+    "params": {
+      "compiler_version": "1.5.0"
+    }
+  },
+  "source_map": {
+    "code_boc64": "te6ccgECDgEAAQcAART/APSkE/S88sgLAQIBYgIDAPjQ+JHyQCDXLCIiOmqcjmQx7UTQ+kjSP9I/0j/XCwf4kiXHBfLhkQXXCwcgwQPy4ZL4I4IBUYCpBCSkIbmVMzM0cCCaUgW8knA23lUgBeIjrlyw8tGTsQOTBKYZlgSmDwSkBOIDyPpSyj8Tyj/KP8sHye1U4DCEDwHHAPL0AgEgBAUCASAGBwIBIAgJACO68V7UTQ+kgx0j/SP9I/1wsHgAHbh0rtRND6SDHTfzHXCj+AIBIAoLAB24VW7UTQ+kgx078x1wsHgCAWoMDQAdtv69qJofSQY6Z+Y64UfwABCoGu1E0PpIMAAWqtHtRND6SDHXCj8=",
+    "symbol_types_json": {
+      "alias_instantiations": [],
+      "declarations": [
+        {
+          "fields": [
+            {
+              "name": "owner",
+              "ty_idx": 7
+            },
+            {
+              "name": "lastDay",
+              "ty_idx": 10
+            },
+            {
+              "name": "streakDays",
+              "ty_idx": 10
+            },
+            {
+              "name": "totalPoints",
+              "ty_idx": 10
+            },
+            {
+              "name": "todayMask",
+              "ty_idx": 14
+            }
+          ],
+          "ident_loc": [
+            1,
+            14,
+            8,
+            14,
+            15
+          ],
+          "kind": "struct",
+          "name": "Storage",
+          "ty_idx": 15
+        },
+        {
+          "fields": [
+            {
+              "name": "mission",
+              "ty_idx": 14
+            }
+          ],
+          "ident_loc": [
+            1,
+            30,
+            20,
+            30,
+            30
+          ],
+          "kind": "struct",
+          "name": "RunMission",
+          "prefix": {
+            "prefix_len": 32,
+            "prefix_num": 1145523539
+          },
+          "ty_idx": 13
+        },
+        {
+          "ident_loc": [
+            1,
+            34,
+            6,
+            34,
+            20
+          ],
+          "kind": "alias",
+          "name": "AllowedMessage",
+          "target_ty_idx": 13,
+          "ty_idx": 12
+        }
+      ],
+      "files": [
+        {
+          "file_id": 0,
+          "file_name": "@stdlib/common.tolk",
+          "imports": [],
+          "size_chars": 77804
+        },
+        {
+          "file_id": 1,
+          "file_name": "contracts/streak.tolk",
+          "imports": [],
+          "size_chars": 2721
+        }
+      ],
+      "functions": [
+        {
+          "end_loc": [
+            1,
+            78,
+            1,
+            78,
+            2
+          ],
+          "f_idx": 0,
+          "ident_loc": [
+            1,
+            45,
+            5,
+            45,
+            22
+          ],
+          "name": "onInternalMessage",
+          "num_params": 1,
+          "params": [
+            {
+              "name": "in.body",
+              "ty_idx": 2
+            }
+          ],
+          "return_ty_idx": 0
+        },
+        {
+          "end_loc": [
+            1,
+            28,
+            1,
+            28,
+            2
+          ],
+          "f_idx": 1,
+          "ident_loc": [
+            1,
+            26,
+            13,
+            26,
+            17
+          ],
+          "name": "Storage.save",
+          "num_params": 1,
+          "params": [
+            {
+              "name": "self",
+              "ty_idx": 15
+            }
+          ],
+          "return_ty_idx": 0
+        },
+        {
+          "end_loc": [
+            1,
+            83,
+            1,
+            83,
+            2
+          ],
+          "f_idx": 2,
+          "ident_loc": [
+            1,
+            80,
+            9,
+            80,
+            16
+          ],
+          "name": "lastDay",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 1
+        },
+        {
+          "end_loc": [
+            1,
+            88,
+            1,
+            88,
+            2
+          ],
+          "f_idx": 3,
+          "ident_loc": [
+            1,
+            85,
+            9,
+            85,
+            19
+          ],
+          "name": "streakDays",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 1
+        },
+        {
+          "end_loc": [
+            1,
+            93,
+            1,
+            93,
+            2
+          ],
+          "f_idx": 4,
+          "ident_loc": [
+            1,
+            90,
+            9,
+            90,
+            20
+          ],
+          "name": "totalPoints",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 1
+        },
+        {
+          "end_loc": [
+            1,
+            98,
+            1,
+            98,
+            2
+          ],
+          "f_idx": 5,
+          "ident_loc": [
+            1,
+            95,
+            9,
+            95,
+            18
+          ],
+          "name": "todayMask",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 1
+        },
+        {
+          "end_loc": [
+            1,
+            103,
+            1,
+            103,
+            2
+          ],
+          "f_idx": 6,
+          "ident_loc": [
+            1,
+            100,
+            9,
+            100,
+            21
+          ],
+          "name": "ownerAddress",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 7
+        },
+        {
+          "end_loc": [
+            1,
+            109,
+            1,
+            109,
+            2
+          ],
+          "f_idx": 7,
+          "ident_loc": [
+            1,
+            106,
+            9,
+            106,
+            14
+          ],
+          "name": "state",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 16
+        }
+      ],
+      "struct_instantiations": [],
+      "unique_types": [
+        {
+          "kind": "void"
+        },
+        {
+          "kind": "int"
+        },
+        {
+          "kind": "slice"
+        },
+        {
+          "kind": "cell"
+        },
+        {
+          "kind": "builder"
+        },
+        {
+          "kind": "bool"
+        },
+        {
+          "kind": "coins"
+        },
+        {
+          "kind": "address"
+        },
+        {
+          "kind": "intN",
+          "n": 32
+        },
+        {
+          "kind": "uintN",
+          "n": 32
+        },
+        {
+          "kind": "intN",
+          "n": 64
+        },
+        {
+          "kind": "uintN",
+          "n": 64
+        },
+        {
+          "alias_name": "AllowedMessage",
+          "kind": "AliasRef"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "RunMission"
+        },
+        {
+          "kind": "uintN",
+          "n": 8
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "Storage"
+        },
+        {
+          "items_ty_idx": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "kind": "tensor"
+        }
+      ]
+    },
+    "debug_marks_json": [
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_import": [
+          0
+        ],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 0,
+        "range": [
+          1,
+          45,
+          5,
+          45,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 1,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "ir_slots": [
+          0
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 2,
+        "ty_idx": 2,
+        "var_name": "in.body"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 3,
+        "range": [
+          1,
+          45,
+          5,
+          45,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 4,
+        "stack": [
+          0,
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 5,
+        "range": [
+          1,
+          45,
+          5,
+          45,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 6,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 7,
+        "stack": [
+          0,
+          4
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 8,
+        "range": [
+          1,
+          46,
+          9,
+          46,
+          12
+        ]
+      },
+      {
+        "ir_lazy_slice": 4,
+        "ir_slots": [
+          8
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 9,
+        "ty_idx": 12,
+        "var_name": "msg"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 10,
+        "range": [
+          1,
+          47,
+          5,
+          77,
+          6
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 11,
+        "stack": [
+          0,
+          4,
+          9
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 12,
+        "range": [
+          1,
+          47,
+          5,
+          77,
+          6
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 13,
+        "stack": [
+          0,
+          4
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 14,
+        "stack": [
+          4
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 15,
+        "range": [
+          1,
+          49,
+          21,
+          49,
+          40
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 16,
+        "stack": [
+          4,
+          13
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 17,
+        "range": [
+          1,
+          49,
+          21,
+          49,
+          40
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 18,
+        "stack": [
+          4,
+          12
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 19,
+        "range": [
+          1,
+          49,
+          17,
+          49,
+          18
+        ]
+      },
+      {
+        "ir_lazy_slice": 12,
+        "ir_slots": [
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 20,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 21,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 22,
+        "stack": [
+          4,
+          22,
+          12
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 23,
+        "stack": [
+          4,
+          17,
+          12
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 24,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 25,
+        "stack": [
+          4,
+          17,
+          24,
+          12
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 26,
+        "stack": [
+          4,
+          17,
+          18,
+          12
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 27,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 28,
+        "stack": [
+          4,
+          17,
+          18,
+          26,
+          12
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 29,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          12
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 30,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 31,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          28,
+          12
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 32,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          12
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 33,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 34,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          30
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 35,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          21
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 36,
+        "range": [
+          1,
+          50,
+          21,
+          50,
+          37
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 37,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          21,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 38,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          21,
+          32,
+          17
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 39,
+        "range": [
+          1,
+          50,
+          21,
+          50,
+          48
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 40,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          21,
+          34
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 41,
+        "range": [
+          1,
+          50,
+          13,
+          50,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 42,
+        "stack": [
+          4,
+          17,
+          18,
+          19,
+          20,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 43,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          4
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 44,
+        "range": [
+          1,
+          51,
+          13,
+          51,
+          60
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 45,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 46,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 47,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          8
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 48,
+        "range": [
+          1,
+          51,
+          21,
+          51,
+          37
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 49,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          39
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 50,
+        "range": [
+          1,
+          51,
+          13,
+          51,
+          60
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 51,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 52,
+        "range": [
+          1,
+          53,
+          23,
+          53,
+          39
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 53,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          40
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 54,
+        "range": [
+          1,
+          53,
+          42,
+          53,
+          47
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 55,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          40,
+          41
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 56,
+        "range": [
+          1,
+          53,
+          23,
+          53,
+          47
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 57,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          42
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 58,
+        "range": [
+          1,
+          53,
+          17,
+          53,
+          20
+        ]
+      },
+      {
+        "ir_slots": [
+          43
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 59,
+        "ty_idx": 1,
+        "var_name": "day"
+      },
+      {
+        "kind": "stack",
+        "mark_id": 60,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 61,
+        "range": [
+          1,
+          54,
+          13,
+          54,
+          15
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 62,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43,
+          18
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 63,
+        "range": [
+          1,
+          54,
+          23,
+          54,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 64,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43,
+          45
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 65,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43,
+          45,
+          43
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 66,
+        "range": [
+          1,
+          54,
+          17,
+          54,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 67,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43,
+          46
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 68,
+        "range": [
+          1,
+          54,
+          13,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 69,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43
+        ]
+      },
+      {
+        "kind": "scope_start",
+        "mark_id": 70,
+        "range": [
+          1,
+          54,
+          38,
+          57,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 71,
+        "stack": [
+          21,
+          17,
+          18,
+          43,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 72,
+        "stack": [
+          21,
+          17,
+          8,
+          43,
+          20
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 73,
+        "stack": [
+          20,
+          17,
+          8,
+          43
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 74,
+        "range": [
+          1,
+          55,
+          32,
+          55,
+          33
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 75,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          47
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 76,
+        "range": [
+          1,
+          55,
+          17,
+          55,
+          29
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 77,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 78,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19,
+          19
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 79,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19,
+          48
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 80,
+        "range": [
+          1,
+          56,
+          17,
+          56,
+          28
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 81,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19,
+          21
+        ]
+      },
+      {
+        "kind": "scope_end",
+        "mark_id": 82,
+        "range": [
+          1,
+          54,
+          38,
+          57,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 83,
+        "stack": [
+          21,
+          17,
+          18,
+          19,
+          20,
+          8,
+          43
+        ]
+      },
+      {
+        "kind": "scope_start",
+        "mark_id": 84,
+        "range": [
+          1,
+          57,
+          20,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 85,
+        "range": [
+          1,
+          57,
+          20,
+          57,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 86,
+        "stack": [
+          21,
+          17,
+          43,
+          19,
+          20,
+          8,
+          43,
+          18
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 87,
+        "range": [
+          1,
+          57,
+          24,
+          57,
+          39
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 88,
+        "stack": [
+          21,
+          17,
+          43,
+          19,
+          20,
+          8,
+          49
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 89,
+        "range": [
+          1,
+          57,
+          20,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 90,
+        "stack": [
+          21,
+          17,
+          43,
+          19,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "scope_start",
+        "mark_id": 91,
+        "range": [
+          1,
+          57,
+          41,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 92,
+        "range": [
+          1,
+          58,
+          31,
+          58,
+          32
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 93,
+        "range": [
+          1,
+          58,
+          31,
+          58,
+          32
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 94,
+        "range": [
+          1,
+          58,
+          17,
+          58,
+          28
+        ]
+      },
+      {
+        "kind": "scope_end",
+        "mark_id": 95,
+        "range": [
+          1,
+          57,
+          41,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 96,
+        "stack": [
+          21,
+          17,
+          43,
+          19,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 97,
+        "stack": [
+          21,
+          17,
+          43,
+          19,
+          20,
+          8
+        ]
+      },
+      {
+        "kind": "scope_end",
+        "mark_id": 98,
+        "range": [
+          1,
+          57,
+          20,
+          59,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 99,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 100,
+        "stack": [
+          20,
+          17,
+          8,
+          43,
+          19,
+          21
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 101,
+        "range": [
+          1,
+          60,
+          13,
+          60,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 102,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 103,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          8
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 104,
+        "range": [
+          1,
+          62,
+          23,
+          62,
+          39
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 105,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          52
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 106,
+        "range": [
+          1,
+          62,
+          17,
+          62,
+          20
+        ]
+      },
+      {
+        "ir_slots": [
+          53
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 107,
+        "ty_idx": 1,
+        "var_name": "bit"
+      },
+      {
+        "kind": "stack",
+        "mark_id": 108,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          53
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 109,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          53,
+          21,
+          53
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 110,
+        "range": [
+          1,
+          63,
+          21,
+          63,
+          40
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 111,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          53,
+          55
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 112,
+        "range": [
+          1,
+          63,
+          13,
+          63,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 113,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21,
+          53
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 114,
+        "range": [
+          1,
+          64,
+          27,
+          64,
+          44
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 115,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          58
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 116,
+        "range": [
+          1,
+          64,
+          13,
+          64,
+          24
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 117,
+        "stack": [
+          20,
+          17,
+          8,
+          18,
+          19,
+          21
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 118,
+        "range": [
+          1,
+          66,
+          13,
+          66,
+          15
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 119,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          19,
+          8
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 120,
+        "range": [
+          1,
+          66,
+          13,
+          71,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 121,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          19
+        ]
+      },
+      {
+        "kind": "scope_start",
+        "mark_id": 122,
+        "range": [
+          1,
+          69,
+          20,
+          71,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 123,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 124,
+        "range": [
+          1,
+          70,
+          17,
+          70,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 125,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          66
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 126,
+        "range": [
+          1,
+          70,
+          17,
+          70,
+          30
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 127,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "scope_end",
+        "mark_id": 128,
+        "range": [
+          1,
+          69,
+          20,
+          71,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 129,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          19
+        ]
+      },
+      {
+        "kind": "scope_start",
+        "mark_id": 130,
+        "range": [
+          1,
+          66,
+          35,
+          69,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 131,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 132,
+        "range": [
+          1,
+          67,
+          17,
+          67,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 133,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          62
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 134,
+        "range": [
+          1,
+          67,
+          17,
+          67,
+          30
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 135,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 136,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          19
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 137,
+        "range": [
+          1,
+          68,
+          17,
+          68,
+          34
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 138,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          64
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 139,
+        "range": [
+          1,
+          68,
+          17,
+          68,
+          29
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 140,
+        "stack": [
+          20,
+          17,
+          21,
+          18,
+          19
+        ]
+      },
+      {
+        "kind": "scope_end",
+        "mark_id": 141,
+        "range": [
+          1,
+          66,
+          35,
+          69,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 142,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 143,
+        "stack": [
+          19,
+          17,
+          21,
+          18,
+          20
+        ]
+      },
+      {
+        "f_idx": 1,
+        "f_name": "Storage.save",
+        "ir_import": [
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "is_builtin": false,
+        "is_inlined": true,
+        "kind": "enter_fun",
+        "mark_id": 144,
+        "range": [
+          1,
+          72,
+          15,
+          72,
+          19
+        ]
+      },
+      {
+        "ir_lazy_slice": 12,
+        "ir_slots": [
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 145,
+        "ty_idx": 15,
+        "var_name": "self"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 146,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 147,
+        "stack": [
+          19,
+          20,
+          21,
+          18,
+          17,
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 148,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 149,
+        "stack": [
+          19,
+          20,
+          21,
+          18,
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 150,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 151,
+        "stack": [
+          19,
+          20,
+          21,
+          68
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 152,
+        "stack": [
+          21,
+          20,
+          19,
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 153,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 154,
+        "stack": [
+          21,
+          20,
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 155,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 156,
+        "stack": [
+          21,
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 157,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 158,
+        "stack": [
+          68
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 159,
+        "range": [
+          1,
+          27,
+          22,
+          27,
+          35
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 160,
+        "stack": [
+          73
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 161,
+        "range": [
+          1,
+          27,
+          5,
+          27,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 162,
+        "stack": []
+      },
+      {
+        "f_idx": 1,
+        "f_name": "Storage.save",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 163,
+        "range": [
+          1,
+          28,
+          1,
+          28,
+          2
+        ]
+      },
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 164,
+        "range": [
+          1,
+          78,
+          1,
+          78,
+          2
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 165,
+        "stack": [
+          0,
+          4
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 166,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 167,
+        "range": [
+          1,
+          75,
+          46,
+          75,
+          52
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 168,
+        "stack": [
+          0,
+          74
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 169,
+        "stack": [
+          74,
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 170,
+        "range": [
+          1,
+          75,
+          29,
+          75,
+          36
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 171,
+        "stack": [
+          74,
+          75
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 172,
+        "range": [
+          1,
+          75,
+          13,
+          75,
+          52
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 173,
+        "stack": []
+      },
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 174,
+        "range": [
+          1,
+          78,
+          1,
+          78,
+          2
+        ]
+      },
+      {
+        "f_idx": 2,
+        "f_name": "lastDay",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 175,
+        "range": [
+          1,
+          80,
+          9,
+          80,
+          16
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 176,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 177,
+        "range": [
+          1,
+          81,
+          13,
+          81,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 178,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 179,
+        "range": [
+          1,
+          81,
+          13,
+          81,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 180,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 181,
+        "range": [
+          1,
+          81,
+          9,
+          81,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 182,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 183,
+        "range": [
+          1,
+          82,
+          5,
+          82,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 184,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 185,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 186,
+        "range": [
+          1,
+          82,
+          5,
+          82,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 187,
+        "stack": [
+          12
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 188,
+        "stack": [
+          6
+        ]
+      },
+      {
+        "f_idx": 2,
+        "f_name": "lastDay",
+        "ir_return": [
+          6
+        ],
+        "kind": "leave_fun",
+        "mark_id": 189,
+        "range": [
+          1,
+          82,
+          5,
+          82,
+          21
+        ]
+      },
+      {
+        "f_idx": 3,
+        "f_name": "streakDays",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 190,
+        "range": [
+          1,
+          85,
+          9,
+          85,
+          19
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 191,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 192,
+        "range": [
+          1,
+          86,
+          13,
+          86,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 193,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 194,
+        "range": [
+          1,
+          86,
+          13,
+          86,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 195,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 196,
+        "range": [
+          1,
+          86,
+          9,
+          86,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 197,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 198,
+        "range": [
+          1,
+          87,
+          5,
+          87,
+          24
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 199,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 200,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 201,
+        "range": [
+          1,
+          87,
+          5,
+          87,
+          24
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 202,
+        "range": [
+          1,
+          87,
+          5,
+          87,
+          24
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 203,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 204,
+        "range": [
+          1,
+          87,
+          5,
+          87,
+          24
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 205,
+        "stack": [
+          13
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 206,
+        "stack": [
+          7
+        ]
+      },
+      {
+        "f_idx": 3,
+        "f_name": "streakDays",
+        "ir_return": [
+          7
+        ],
+        "kind": "leave_fun",
+        "mark_id": 207,
+        "range": [
+          1,
+          87,
+          5,
+          87,
+          24
+        ]
+      },
+      {
+        "f_idx": 4,
+        "f_name": "totalPoints",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 208,
+        "range": [
+          1,
+          90,
+          9,
+          90,
+          20
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 209,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 210,
+        "range": [
+          1,
+          91,
+          13,
+          91,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 211,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 212,
+        "range": [
+          1,
+          91,
+          13,
+          91,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 213,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 214,
+        "range": [
+          1,
+          91,
+          9,
+          91,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 215,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 216,
+        "range": [
+          1,
+          92,
+          5,
+          92,
+          25
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 217,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 218,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 219,
+        "range": [
+          1,
+          92,
+          5,
+          92,
+          25
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 220,
+        "range": [
+          1,
+          92,
+          5,
+          92,
+          25
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 221,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 222,
+        "range": [
+          1,
+          92,
+          5,
+          92,
+          25
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 223,
+        "stack": [
+          13
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 224,
+        "stack": [
+          8
+        ]
+      },
+      {
+        "f_idx": 4,
+        "f_name": "totalPoints",
+        "ir_return": [
+          8
+        ],
+        "kind": "leave_fun",
+        "mark_id": 225,
+        "range": [
+          1,
+          92,
+          5,
+          92,
+          25
+        ]
+      },
+      {
+        "f_idx": 5,
+        "f_name": "todayMask",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 226,
+        "range": [
+          1,
+          95,
+          9,
+          95,
+          18
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 227,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 228,
+        "range": [
+          1,
+          96,
+          13,
+          96,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 229,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 230,
+        "range": [
+          1,
+          96,
+          13,
+          96,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 231,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 232,
+        "range": [
+          1,
+          96,
+          9,
+          96,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 233,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 234,
+        "range": [
+          1,
+          97,
+          5,
+          97,
+          23
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 235,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 236,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 237,
+        "range": [
+          1,
+          97,
+          5,
+          97,
+          23
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 238,
+        "range": [
+          1,
+          97,
+          5,
+          97,
+          23
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 239,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 240,
+        "range": [
+          1,
+          97,
+          5,
+          97,
+          23
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 241,
+        "stack": [
+          13
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 242,
+        "stack": [
+          9
+        ]
+      },
+      {
+        "f_idx": 5,
+        "f_name": "todayMask",
+        "ir_return": [
+          9
+        ],
+        "kind": "leave_fun",
+        "mark_id": 243,
+        "range": [
+          1,
+          97,
+          5,
+          97,
+          23
+        ]
+      },
+      {
+        "f_idx": 6,
+        "f_name": "ownerAddress",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 244,
+        "range": [
+          1,
+          100,
+          9,
+          100,
+          21
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 245,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 246,
+        "range": [
+          1,
+          101,
+          13,
+          101,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 247,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 248,
+        "range": [
+          1,
+          101,
+          13,
+          101,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 249,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 250,
+        "range": [
+          1,
+          101,
+          9,
+          101,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 251,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 252,
+        "range": [
+          1,
+          102,
+          5,
+          102,
+          19
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 253,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 254,
+        "stack": [
+          10
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 255,
+        "stack": [
+          5
+        ]
+      },
+      {
+        "f_idx": 6,
+        "f_name": "ownerAddress",
+        "ir_return": [
+          5
+        ],
+        "kind": "leave_fun",
+        "mark_id": 256,
+        "range": [
+          1,
+          102,
+          5,
+          102,
+          19
+        ]
+      },
+      {
+        "f_idx": 7,
+        "f_name": "state",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 257,
+        "range": [
+          1,
+          106,
+          9,
+          106,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 258,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 259,
+        "range": [
+          1,
+          107,
+          13,
+          107,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 260,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 261,
+        "range": [
+          1,
+          107,
+          13,
+          107,
+          32
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 262,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 263,
+        "range": [
+          1,
+          107,
+          9,
+          107,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 0,
+        "ir_slots": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 264,
+        "ty_idx": 15,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 265,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 266,
+        "stack": [
+          10,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 267,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 268,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 269,
+        "stack": [
+          12,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 270,
+        "stack": [
+          6,
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 271,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 272,
+        "stack": [
+          6,
+          14,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 273,
+        "stack": [
+          6,
+          7,
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 274,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 275,
+        "stack": [
+          6,
+          7,
+          16,
+          0
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 276,
+        "stack": [
+          6,
+          7,
+          8,
+          0
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 277,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 278,
+        "stack": [
+          6,
+          7,
+          8,
+          18
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 279,
+        "stack": [
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      {
+        "f_idx": 7,
+        "f_name": "state",
+        "ir_return": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "kind": "leave_fun",
+        "mark_id": 280,
+        "range": [
+          1,
+          108,
+          5,
+          108,
+          65
+        ]
+      }
+    ],
+    "debug_marks_base64": "te6ccgICAnIAAQAAEKwAAAIBIAABAAICASAAAwAEAgEgAPgA+QIBIAAFAAYCASAABwAIAgEgAAsADAFDv2MEatDVlJrdxhIsL0E2cjaiY+VlPtGkIpyvDDWeEmXTwADNAgJ0AAkACgFDv2ZOo/h5+9rJEGqgFdLr2bF93hkdlredvVmS6TfoYTgSwADyAUG+Szov2ZrlQjplvr+C4PP9c/h2o3SrSL0yxOfalS5yrwwA2wIBIADiAOMCASAADQAOAUK/IiuQ3x/RIa+ox1MrjunmNduZmY/FL68ai96PaldTh2kAJwFBvvXNxlNfyNIzmGEgyjC6jPQVpf1GImEUOSJr13w/HufPACwCAVgADwAQAUG+bq6IkP66w2XHWrojaU1p0fbmU3fakgjcPHfWiecmbZwAEQFBvnRmQEj1FchMDxuLwbBmhy13yS3FVmo4BtABzO09jCasAL4CA8xAABIAEwIBIAAUABUCAUgAIAAhAgEgABYAFwIBIAAaABsCASAAMQAyAgEgABgAGQIBIAA6ADsCASAASABJAgEgABwAHQIBIAAeAB8CASAAXwBgAgEgAHYAdwIBIACHAIgCASAAkQCSAgEgACIAIwIBYgAkACUCASAAoQCiAgEgALEAsgIBIAIXACYBAdQCIAIBIAIfAh8CCZsAAAEQACgAKQIBIADFAMYCASAAKgArAgEgADcAPAEB3AE6AgmcAAAAiAAtAC4CASABFgEXAgEgAOoALwIBIAEzADABAUgCaQIBbgEYADMCASAANAA1AgEgARsBGwIBIADTADYCASAAygA3AgEgAOwCZgIBIAA4ADkCASAA2ADYAgEgANgCcAIBIAA8AD0CASAAPwBAAgEgAm0BNgIBIAA+AUICASABOQFAAgEgAUMAQQIBIABEAEUCASAAQgFQAQEgAEMABKi4AgEgAVAARgIBIABGAE4BASAARwAEqNgCASAASgBLAgEgAFgAWQIBIABMAE0CASAAUgBTAgEgAE4AUAIBIABQAFQBASAATwAEqOABASAAUQAEqPACASAAVABWAgEgAFYAWwEBIABVAASpCAEBIABXAASpGAIBIABaAF0CASAAXQBeAgEgAFsBbgEBIABcAASpOAIBIAFuAW4CASABdgF2AgEgAGEAYgIBIABtAG4CASAAYwBkAgEgAGcAaAIBIABlAXgCASABeABpAQEgAGYABKlYAgEgAGkAawIBIABrAXwBASAAagAEqWgBASAAbAAEqXACASAAbwBwAgEgAHMAegIBIABxAX4CASABfgB0AQEgAHIABKmAAgEgAHQAdAEBIAB1AASpkAIBIAB4AHkCASABgQCEAgEgAHoAewIBIAB+AH8CASAAfAB8AgEgAHwAgAEBIAB9AASpmAIBIACAAIACASAAggCCAQEgAIEABKmgAQEgAIMABKmwAgEgAIUAhgIBIAGJAZECASABkwGTAgEgAIkAigIBIACNAI4CASABkACLAgEgAIwBoAIBIAGXAaECASABowGjAgEgAI8BrAIBIAGtAJACASABpgGuAgEgAbIAlgIBIACTAJQCASAAmgCbAgEgAJUBvAIBIACYAJkCASAAlgG+AQEgAJcABKoYAgEgAb8BvwIBIAG/AcgCASABxgCcAgEgAJ0AngIBIAHKAJ8CASAAnwHLAgEgAcsBywEBIACgAASqUAIBIACjAKQCASAAqACpAgEgAKUBzwIBIACmAKcCASABywHQAgEgAdYB3AIBIAHcAdwCASAAqgCrAgEgAKsArAIBIAHkAeQCASAArQCtAgEgAK8B5gEBIACuAASqkAEBIACwAASqmAIBIACzALQCASAAtwC4AgEgALUB6QIBIAC2AfQCASAB5gHmAgEgAfAB9gIBIAC5ALoCASACCgC9AgEgAgACAAIBIAC7ALsBASAAvAAEqugCASACEQIRAgmaAAAA4AC/AMACAVgAwQDCAgHSAnACcAIBIADDAOACASAA4QDEAgEgASwCWAIBIAJnAmwCASAAxwDIAgEgAMkAygIBIAEYASwCASABLQJgAgEgAmABJgIBIADLAMwCASACaAJqAgEgAmoCagIJmgAAAGAAzgDPAgFYANAA0QIBzgDVANYCASAA0gEiAgEgANMA1AEB9AJbAgEgAmAA7AIBIAEuAmYCASACaADXAgEgANcA2AEBIADZAQEgANoABKg4AASoUAIDy8AA3ADdAgHpAN4A3wEB0QJpAgFYASwCWAIBIADgAOECASACWQJgAgEgAmECZgFBvj5z7ZDLCqhcd0eUTsmAIYTqFKN+pFv0/a8JM0CuO4V4AOQBQb4Lsx8U3sz+JAz+0kI7FJVWR/1hh5Ce4WN6RN7wgaYx+ADuAgmbAAAAUADlAOYCASAA5wDoAgFiATMA7QIBWAEYARkCASAA6QDqAgEgAlkA6wIBIADsATMCASACYgEvAgEgAS8BLwEBSAJlAgmaAAAAYADvAPACAW4CVgDxAQHWAl0CASABGQEtAgmZAAAAwADzAPQCAfYCWgJaAgFiAPUA9gIBIAJXAl4CASACXwD3AgEgAmwCbQIBWAD6APsCASABEQESAUK/NCGV8E7P034rlG9tAWxdSn79DlmYS9tLRxg7ugzlEP0BHQFCvxqrL4y8K4nLntx0n7iQEFDNmkifbywoQ4CHitaPZuWtAPwCA8xAAP0A/gIBIAD/AQACAUgBDQEOAgEgAQEBAgIBIAEHAQgCASABAwEEAgEgAQUBBgIBIAEoASkCASABOwE8AgEgAVIBUwIBIAFwAXECASABCQEKAgEgAQsBDAIBIAGLAYwCASABqAGpAgEgAcIBwwIBIAHeAd8CASABDwEQAgFIAjMCNAIBIAH4AfkCASACEwIUAUO/Qjt3H00crxhLp55QNrvo2jPEfc8MbDvmUTH+BMNTR2XAARMBQ79ZK0nX+wJR4HV0WfCIXiFK9yl2fsNQaojCNiw/8vtDbMACUQIDzEABFAEVAgHyARYBFwEB3gJkAgEgARgBGQIBIAEaAmABAVgCWwIBIAJaARsCASABGwJiAQEgARwABKgIAgmbAAAAsAEeAR8BAfICWwIBIAEgASECASABIgEjAgEgASQBJQIBIAEsAS0CASACYAJgAgEgASYBJwIBSAJuAm4CASACYwJoAgEgAmgCbgIBIAEqASsCASABMQEyAgEgASwBLAIBIAEtAS4CASACWgJaAgEgAlwCXAIBIAEvAmMBASABMAAEqCACASABMwE0AgEgATUBNgIBIAJjAmMCASACYwJwAgEgAnABNwIBIAE5ATkBASABOAAEqHABASABOgAEqHgCASABPQE+AgEgAUYBRwIBIAE/AUICASABQgFDAgEgAUABQAEBIAFBAASoiAIBIAFEAUQCASABSgFKAQEgAUUABKiQAgEgAUgBSQIBIAFOAU8CASABSgFMAgEgAUwBTAEBIAFLAASooAEBIAFNAASosAIBIAFQAVACASABUAFYAQEgAVEABKjAAgEgAVQBVQIBIAFiAWMCASABVgFXAgEgAVoBWwIBIAFYAVgCASABXAFcAQEgAVkABKjQAgEgAVwBXQIBIAFgAWABASABXgEBIAFfAASo6AAEqPgBASABYQAEqQACASABZAFlAgEgAWoBawIBIAFmAWYCASABaAFsAQEgAWcABKkQAQEgAWkABKkoAgEgAWwBbgIBIAFuAXYBASABbQAEqTABASABbwAEqUgCASABcgFzAgEgAYABgQIBIAF0AXUCASABegF7AgEgAXYBeAIBIAF4AXwBASABdwAEqVABASABeQAEqWACASABfAF+AgEgAX4BgwEBIAF9AASpeAEBIAF/AASpiAIBIAGCAYUCASABhQGGAgEgAYMBhwEBIAGEAASpqAIBIAGHAYcCASABiQGJAQEgAYgABKm4AQEgAYoABKnAAgEgAY0BjgIBIAGdAZ4CASABjwGQAgEgAZUBlgIBIAGRAZMCASABkwGXAQEgAZIABKnIAQEgAZQABKnQAgEgAZcBmQIBIAGZAZoBASABmAAEqdgBASABmwEBIAGcAASp4AAEqegCASABnwGgAgEgAaUBrAIBIAGhAaMCASABowGmAQEgAaIABKnwAQEgAaQABKn4AgEgAaYBpgEBIAGnAASqAAIBIAGqAasCASABtgG3AgEgAawBrQIBIAGwAbECASABrgGuAgEgAa4BsgEBIAGvAASqCAIBIAGyAbICASABtAG0AQEgAbMABKoQAQEgAbUABKogAgEgAbgBuQIBIAG8Ab0CASABugG6AgEgAb4BvgEBIAG7AASqKAIBIAG+Ab8CASAByAHIAQEgAcABASABwQAEqjAABKo4AgEgAcQBxQIBIAHSAdMCASABxgHHAgEgAc4BzwIBIAHIAcoCASABygHLAQEgAckABKpAAQEgAcwBASABzQAEqkgABKpgAgEgAdAB0AIBIAHQAdYBASAB0QAEqmgCASAB1AHVAgEgAdgB2QIBIAHWAdoCASAB2gHaAQEgAdcABKpwAgEgAdoB3AIBIAHcAeQBASAB2wAEqngBASAB3QAEqoACASAB4AHhAgEgAewB7QIBIAHiAeMCASAB6AHpAgEgAeQB5gIBIAHmAeoBASAB5QAEqogBASAB5wAEqqACASAB6gHqAgEgAeoB8AEBIAHrAASqqAIBIAHuAe8CASAB9AH1AgEgAfAB8gIBIAHyAfYBASAB8QAEqrABASAB8wAEqrgCASAB9gH+AgEgAf4B/gEBIAH3AASqwAIBIAH6AfsCASACCAIJAgEgAfwB/QIBIAICAgMCASAB/gIAAgEgAgACBAEBIAH/AASq0AEBIAIBAASq2AIBIAIEAgYCASACBgIGAQEgAgUABKrgAQEgAgcABKrwAgEgAgoCDQIBIAINAg4CASACCwILAQEgAgwABKr4AgEgAg8CDwIBIAIRAhkBASACEAAEqwABASACEgAEqwgCASACFQIWAgEgAiUCJgIBIAIXAhgCASACHQIeAgEgAhkCGQIBIAIbAh8BASACGgAEqxABASACHAAEqxgCASACHwIhAgEgAiECIgEBIAIgAASrIAEBIAIjAQEgAiQABKswAASrQAIBIAInAigCASACLQIuAgEgAikCKQIBIAIrAisBASACKgAEq0gBASACLAAEq1gCASACLwIvAgEgAjECMQEBIAIwAASraAEBIAIyAASreAIBIAI1AjYCASACQwJEAgEgAjcCOAIBIAI7AjwCASACOQI5AgEgAj0CPQEBIAI6AASrgAIBIAI9Aj4CASACQQJBAQEgAj8BASACQAAEq5AABKuYAQEgAkIABKugAgEgAkUCRgIBIAJLAkwCASACRwJJAgEgAkkCTQEBIAJIAASrsAEBIAJKAASruAIBIAJNAk4BAUgCUAEBIAJPAQEgAlAABKvIAASr2AIJmwAAAPACUgJTAgEgAlQCVQIBYgJsAm0CASACVgJXAgEgAl4CXwIBWAJaAloCASACWAJZAgEgAloCXAIBIAJcAmIBASACWwAB1QEBIAJdAASoEAIBIAJgAmECASACZgJnAgEgAmICYgIBIAJiAmMBASACZAEBIAJlAASoGAAEqCgCASACaAJoAgEgAmoCbgEBIAJpAASoMAEBIAJrAASoQAIBIAJuAnACASACcAJwAQEgAm8ABKhIAQEgAnEABKhg"
+  },
+  "files": [
+    {
+      "path": "contracts/streak.tolk",
+      "content_hash": "8d3b103a65382278179c97959905320e73b8f699d2f0508b7488806c307483ff",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "output/streak.abi.json",
+      "content_hash": "c5ede5c9a781b6bf9980ca4ae809343c49309aec1491768ff484e504d4ea4ea1"
+    }
+  ]
+}
