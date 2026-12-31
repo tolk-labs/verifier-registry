@@ -1,0 +1,884 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "ClassicCollection",
+  "author": "YekaCoin",
+  "version": "2.0",
+  "description": "YekaCoin classic edition collection with immutable TEP-66 royalty",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RequestRoyaltyParams"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeployClassicNft"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "NftItemInitAtDeployment"
+    },
+    {
+      "kind": "string"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 14
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ChangeCollectionAdmin"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SetClassicMaxItems"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "SetClassicEditionPrice"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PrepareClassicEdition"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ApproveClassicEdition"
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RequestPreparedClassicEdition"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "InitializeClassicCollection"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "MintLegAcknowledgement"
+    },
+    {
+      "kind": "uintN",
+      "n": 8
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClassicCollectionStorage"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectionContent"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 28
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoyaltyParams"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 30
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClassicPreparedEdition"
+    },
+    {
+      "kind": "mapKV",
+      "key_ty_idx": 11,
+      "value_ty_idx": 33
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ResponseRoyaltyParams"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReturnExcessesBack"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ResponsePreparedClassicEdition"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 33
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ClassicItemDeploymentFailed"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectionDataReply"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "OffchainMetadataReply"
+    },
+    {
+      "kind": "cellOf",
+      "inner_ty_idx": 41
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "NftItemInitAtDeployment",
+      "ty_idx": 14,
+      "fields": [
+        {
+          "name": "ownerAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "content",
+          "ty_idx": 15
+        },
+        {
+          "name": "mintQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "ackAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RequestRoyaltyParams",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1765620048,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ResponseRoyaltyParams",
+      "ty_idx": 35,
+      "prefix": {
+        "prefix_num": 2831876269,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 30
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ChangeCollectionAdmin",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 3,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "newAdminAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "MintLegAcknowledgement",
+      "ty_idx": 25,
+      "prefix": {
+        "prefix_num": 2051772673,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "leg",
+          "ty_idx": 26
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RoyaltyParams",
+      "ty_idx": 30,
+      "fields": [
+        {
+          "name": "numerator",
+          "ty_idx": 31
+        },
+        {
+          "name": "denominator",
+          "ty_idx": 31
+        },
+        {
+          "name": "royaltyAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectionContent",
+      "ty_idx": 28,
+      "fields": [
+        {
+          "name": "collectionMetadata",
+          "ty_idx": 3
+        },
+        {
+          "name": "commonContent",
+          "ty_idx": 15
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "CollectionDataReply",
+      "ty_idx": 40,
+      "fields": [
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 1
+        },
+        {
+          "name": "collectionMetadata",
+          "ty_idx": 3
+        },
+        {
+          "name": "adminAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "OffchainMetadataReply",
+      "ty_idx": 41,
+      "prefix": {
+        "prefix_num": 1,
+        "prefix_len": 8
+      },
+      "fields": [
+        {
+          "name": "string",
+          "ty_idx": 15
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SetClassicMaxItems",
+      "ty_idx": 18,
+      "prefix": {
+        "prefix_num": 2034519297,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "maxItems",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PrepareClassicEdition",
+      "ty_idx": 20,
+      "prefix": {
+        "prefix_num": 2034519298,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "expectedVersion",
+          "ty_idx": 11
+        },
+        {
+          "name": "price",
+          "ty_idx": 6
+        },
+        {
+          "name": "content",
+          "ty_idx": 15
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ApproveClassicEdition",
+      "ty_idx": 21,
+      "prefix": {
+        "prefix_num": 2034519299,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "expectedPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "expectedVersion",
+          "ty_idx": 11
+        },
+        {
+          "name": "contentHash",
+          "ty_idx": 22
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RequestPreparedClassicEdition",
+      "ty_idx": 23,
+      "prefix": {
+        "prefix_num": 2034519300,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ResponsePreparedClassicEdition",
+      "ty_idx": 37,
+      "prefix": {
+        "prefix_num": 2034519301,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "maxItems",
+          "ty_idx": 11
+        },
+        {
+          "name": "adminAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 32
+        },
+        {
+          "name": "preparedEdition",
+          "ty_idx": 38
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "SetClassicEditionPrice",
+      "ty_idx": 19,
+      "prefix": {
+        "prefix_num": 2034519302,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "expectedVersion",
+          "ty_idx": 11
+        },
+        {
+          "name": "price",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DeployClassicNft",
+      "ty_idx": 13,
+      "prefix": {
+        "prefix_num": 2034519303,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "expectedVersion",
+          "ty_idx": 11
+        },
+        {
+          "name": "initParams",
+          "ty_idx": 16
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ClassicItemDeploymentFailed",
+      "ty_idx": 39,
+      "prefix": {
+        "prefix_num": 2034520837,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "InitializeClassicCollection",
+      "ty_idx": 24,
+      "prefix": {
+        "prefix_num": 2034520845,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "collectionId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ClassicCollectionStorage",
+      "ty_idx": 27,
+      "prefix": {
+        "prefix_num": 1497580290,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "adminAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "collectionId",
+          "ty_idx": 11
+        },
+        {
+          "name": "content",
+          "ty_idx": 29
+        },
+        {
+          "name": "nftItemCode",
+          "ty_idx": 3
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 32
+        },
+        {
+          "name": "maxItems",
+          "ty_idx": 11
+        },
+        {
+          "name": "preparedEditions",
+          "ty_idx": 34
+        },
+        {
+          "name": "pendingMintQueryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "pendingMintIndex",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ClassicPreparedEdition",
+      "ty_idx": 33,
+      "fields": [
+        {
+          "name": "content",
+          "ty_idx": 15
+        },
+        {
+          "name": "price",
+          "ty_idx": 6
+        },
+        {
+          "name": "version",
+          "ty_idx": 11
+        },
+        {
+          "name": "creatorApproved",
+          "ty_idx": 5
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReturnExcessesBack",
+      "ty_idx": 36,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "storage_ty_idx": 27
+  },
+  "incoming_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 13
+    },
+    {
+      "body_ty_idx": 17
+    },
+    {
+      "body_ty_idx": 18
+    },
+    {
+      "body_ty_idx": 19
+    },
+    {
+      "body_ty_idx": 20
+    },
+    {
+      "body_ty_idx": 21
+    },
+    {
+      "body_ty_idx": 23
+    },
+    {
+      "body_ty_idx": 24
+    },
+    {
+      "body_ty_idx": 25
+    }
+  ],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 14
+    },
+    {
+      "body_ty_idx": 25
+    },
+    {
+      "body_ty_idx": 35
+    },
+    {
+      "body_ty_idx": 36
+    },
+    {
+      "body_ty_idx": 37
+    },
+    {
+      "body_ty_idx": 39
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 102491,
+      "name": "get_collection_data",
+      "parameters": [],
+      "return_ty_idx": 40
+    },
+    {
+      "tvm_method_id": 92067,
+      "name": "get_nft_address_by_index",
+      "parameters": [
+        {
+          "name": "itemIndex",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 85719,
+      "name": "royalty_params",
+      "parameters": [],
+      "return_ty_idx": 30
+    },
+    {
+      "tvm_method_id": 111643,
+      "name": "max_items",
+      "parameters": [],
+      "return_ty_idx": 11
+    },
+    {
+      "tvm_method_id": 90585,
+      "name": "prepared_edition",
+      "parameters": [
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        }
+      ],
+      "return_ty_idx": 33
+    },
+    {
+      "tvm_method_id": 68445,
+      "name": "get_nft_content",
+      "parameters": [
+        {
+          "name": "_itemIndex",
+          "ty_idx": 1
+        },
+        {
+          "name": "individualNftContent",
+          "ty_idx": 15
+        }
+      ],
+      "return_ty_idx": 42
+    },
+    {
+      "tvm_method_id": 88490,
+      "name": "collection_id",
+      "parameters": [],
+      "return_ty_idx": 11
+    },
+    {
+      "tvm_method_id": 84688,
+      "name": "protocol_version",
+      "parameters": [],
+      "return_ty_idx": 1
+    },
+    {
+      "tvm_method_id": 108300,
+      "name": "has_prepared_edition",
+      "parameters": [
+        {
+          "name": "itemIndex",
+          "ty_idx": 11
+        }
+      ],
+      "return_ty_idx": 5
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "enum_member",
+      "name": "Errors.NotFromAdmin",
+      "err_code": 401
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.InvalidItemIndex",
+      "err_code": 402
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.NotFromCollection",
+      "err_code": 405
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkCapacityReached",
+      "err_code": 744
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkCapacityBelowMinted",
+      "err_code": 745
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkPriceInvalid",
+      "err_code": 746
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkEditionNotPrepared",
+      "err_code": 747
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkEditionAlreadyMinted",
+      "err_code": 748
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkCreatorNotAuthorized",
+      "err_code": 749
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkPriceChanged",
+      "err_code": 750
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkContentChanged",
+      "err_code": 751
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkMintPending",
+      "err_code": 752
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkEditionNotApproved",
+      "err_code": 753
+    },
+    {
+      "kind": "enum_member",
+      "name": "Errors.ArtworkInvalidAck",
+      "err_code": 754
+    },
+    {
+      "kind": "constant",
+      "name": "CLASSIC_VERSION_CHANGED",
+      "err_code": 790
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 791
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.4.2"
+}
