@@ -1,0 +1,21 @@
+enum Errors {
+    BatchLimitExceeded = 399
+    InvalidWorkchain = 333
+    NotFromAdmin = 401
+    NotFromOwner = 401
+    NotFromCollection = 405
+    InvalidItemIndex = 402
+    TooSmallRestAmount = 402
+    IncorrectForwardPayload = 708
+    ArtworkCapacityReached = 744
+    ArtworkCapacityBelowMinted = 745
+    ArtworkPriceInvalid = 746
+    ArtworkEditionNotPrepared = 747
+    ArtworkEditionAlreadyMinted = 748
+    ArtworkCreatorNotAuthorized = 749
+    ArtworkPriceChanged = 750
+    ArtworkContentChanged = 751
+    ArtworkMintPending = 752
+    ArtworkEditionNotApproved = 753
+    ArtworkInvalidAck = 754
+}
