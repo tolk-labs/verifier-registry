@@ -1,0 +1,1516 @@
+{
+  "code_hash": "fedab8b1b2cb7e7354521bc6349f44db70b9ff2c4012d6fc0c528b9690e3f356",
+  "source_bundle_hash": "ad545c3e6ce98335e356b5fed33b3d7bdbba520744b75d4387c5276bb6a9b126",
+  "payment_tx_hash": "2c8dc9847f1e46e561dc96a494ddde0c9196fcfc18de133e0ce730a49897bc1a",
+  "verified_at": 1798775183,
+  "compiler": {
+    "language": "tolk",
+    "version": "1.5.0",
+    "entrypoint": "contracts/locker.tolk",
+    "params": {
+      "compiler_version": "1.5.0"
+    }
+  },
+  "source_map": {
+    "code_boc64": "te6ccgEBBAEARwABFP8A9KQT9LzyyAsBAgFiAgMATNAw+JHc7UTQggr68IBy+wL6SDH6SDDIz4UI+lJwzwtuyYEAgvsAABWgPiXaiaH0kfSRow==",
+    "symbol_types_json": {
+      "alias_instantiations": [],
+      "declarations": [
+        {
+          "fields": [
+            {
+              "name": "assertEndAfterReading",
+              "ty_idx": 5
+            },
+            {
+              "name": "throwIfOpcodeDoesNotMatch",
+              "ty_idx": 1
+            }
+          ],
+          "ident_loc": [
+            0,
+            448,
+            8,
+            448,
+            21
+          ],
+          "kind": "struct",
+          "name": "UnpackOptions",
+          "ty_idx": 37
+        },
+        {
+          "ident_loc": [
+            0,
+            1588,
+            6,
+            1588,
+            24
+          ],
+          "kind": "alias",
+          "name": "ExtraCurrenciesMap",
+          "target_ty_idx": 21,
+          "ty_idx": 19
+        },
+        {
+          "fields": [
+            {
+              "name": "code",
+              "ty_idx": 3
+            },
+            {
+              "name": "data",
+              "ty_idx": 3
+            }
+          ],
+          "ident_loc": [
+            0,
+            1592,
+            8,
+            1592,
+            21
+          ],
+          "kind": "struct",
+          "name": "ContractState",
+          "ty_idx": 28
+        },
+        {
+          "fields": [
+            {
+              "name": "fixedPrefixLength",
+              "ty_idx": 31
+            },
+            {
+              "name": "closeTo",
+              "ty_idx": 7
+            }
+          ],
+          "ident_loc": [
+            0,
+            1599,
+            8,
+            1599,
+            30
+          ],
+          "kind": "struct",
+          "name": "AddressShardingOptions",
+          "ty_idx": 30
+        },
+        {
+          "fields": [
+            {
+              "name": "workchain",
+              "ty_idx": 24
+            },
+            {
+              "name": "stateInit",
+              "ty_idx": 29
+            },
+            {
+              "name": "toShard",
+              "ty_idx": 32
+            }
+          ],
+          "ident_loc": [
+            0,
+            1621,
+            8,
+            1621,
+            25
+          ],
+          "kind": "struct",
+          "name": "AutoDeployAddress",
+          "ty_idx": 27
+        },
+        {
+          "encoded_as_ty_idx": 16,
+          "ident_loc": [
+            0,
+            1677,
+            6,
+            1677,
+            16
+          ],
+          "kind": "enum",
+          "members": [
+            {
+              "name": "NoBounce",
+              "value": "0"
+            },
+            {
+              "name": "Only256BitsOfBody",
+              "value": "1"
+            },
+            {
+              "name": "RichBounce",
+              "value": "2"
+            },
+            {
+              "name": "RichBounceOnlyRootCell",
+              "value": "3"
+            }
+          ],
+          "name": "BounceMode",
+          "ty_idx": 15
+        },
+        {
+          "ident_loc": [
+            0,
+            1687,
+            6,
+            1687,
+            19
+          ],
+          "kind": "alias",
+          "name": "OldBounceMode",
+          "target_ty_idx": 5,
+          "ty_idx": 17
+        },
+        {
+          "fields": [
+            {
+              "name": "bounce",
+              "ty_idx": 18
+            },
+            {
+              "name": "value",
+              "ty_idx": 23
+            },
+            {
+              "name": "dest",
+              "ty_idx": 33
+            },
+            {
+              "name": "body",
+              "ty_idx": 34
+            }
+          ],
+          "ident_loc": [
+            0,
+            1691,
+            8,
+            1691,
+            28
+          ],
+          "kind": "struct",
+          "name": "CreateMessageOptions",
+          "ty_idx": 35,
+          "type_params": [
+            "TBody"
+          ]
+        },
+        {
+          "fields": [
+            {
+              "name": "messageCell",
+              "ty_idx": 3
+            }
+          ],
+          "ident_loc": [
+            0,
+            1788,
+            8,
+            1788,
+            18
+          ],
+          "kind": "struct",
+          "name": "OutMessage",
+          "ty_idx": 13
+        },
+        {
+          "fields": [
+            {
+              "name": "master",
+              "ty_idx": 7
+            },
+            {
+              "name": "beneficiary",
+              "ty_idx": 7
+            }
+          ],
+          "ident_loc": [
+            1,
+            19,
+            8,
+            19,
+            19
+          ],
+          "kind": "struct",
+          "name": "LockerReply",
+          "ty_idx": 36
+        },
+        {
+          "fields": [
+            {
+              "name": "master",
+              "ty_idx": 7
+            },
+            {
+              "name": "beneficiary",
+              "ty_idx": 7
+            }
+          ],
+          "ident_loc": [
+            2,
+            218,
+            8,
+            218,
+            21
+          ],
+          "kind": "struct",
+          "name": "LockerStorage",
+          "ty_idx": 12
+        }
+      ],
+      "files": [
+        {
+          "file_id": 0,
+          "file_name": "@stdlib/common.tolk",
+          "imports": [],
+          "size_chars": 77804
+        },
+        {
+          "file_id": 1,
+          "file_name": "contracts/locker.tolk",
+          "imports": [
+            2
+          ],
+          "size_chars": 937
+        },
+        {
+          "file_id": 2,
+          "file_name": "contracts/common.tolk",
+          "imports": [
+            3
+          ],
+          "size_chars": 15474
+        },
+        {
+          "file_id": 3,
+          "file_name": "@stdlib/gas-payments.tolk",
+          "imports": [],
+          "size_chars": 3657
+        }
+      ],
+      "functions": [
+        {
+          "end_loc": [
+            1,
+            14,
+            1,
+            14,
+            2
+          ],
+          "f_idx": 0,
+          "ident_loc": [
+            1,
+            9,
+            5,
+            9,
+            22
+          ],
+          "name": "onInternalMessage",
+          "num_params": 1,
+          "params": [
+            {
+              "name": "in.body",
+              "ty_idx": 2
+            }
+          ],
+          "return_ty_idx": 0
+        },
+        {
+          "end_loc": [
+            1,
+            17,
+            1,
+            17,
+            2
+          ],
+          "f_idx": 1,
+          "ident_loc": [
+            1,
+            16,
+            5,
+            16,
+            21
+          ],
+          "name": "onBouncedMessage",
+          "num_params": 1,
+          "params": [
+            {
+              "name": "in.body",
+              "ty_idx": 2
+            }
+          ],
+          "return_ty_idx": 0
+        },
+        {
+          "end_loc": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "f_idx": 2,
+          "ident_loc": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "createMessage<void>",
+          "num_params": 1,
+          "params": [
+            {
+              "name": "options",
+              "ty_idx": 14
+            }
+          ],
+          "return_ty_idx": 13
+        },
+        {
+          "end_loc": [
+            1,
+            24,
+            1,
+            24,
+            2
+          ],
+          "f_idx": 3,
+          "ident_loc": [
+            1,
+            21,
+            9,
+            21,
+            24
+          ],
+          "name": "get_locker_data",
+          "num_params": 0,
+          "params": [],
+          "return_ty_idx": 36
+        },
+        {
+          "end_loc": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "f_idx": 4,
+          "ident_loc": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "LockerStorage.fromCell",
+          "num_params": 2,
+          "params": [
+            {
+              "name": "packedCell",
+              "ty_idx": 3
+            },
+            {
+              "name": "options",
+              "ty_idx": 37
+            }
+          ],
+          "return_ty_idx": 12
+        }
+      ],
+      "struct_instantiations": [
+        {
+          "monomorphic_fields_ty_idx": [
+            18,
+            23,
+            33,
+            0
+          ],
+          "struct_name": "CreateMessageOptions<void>",
+          "ty_idx": 14
+        }
+      ],
+      "unique_types": [
+        {
+          "kind": "void"
+        },
+        {
+          "kind": "int"
+        },
+        {
+          "kind": "slice"
+        },
+        {
+          "kind": "cell"
+        },
+        {
+          "kind": "builder"
+        },
+        {
+          "kind": "bool"
+        },
+        {
+          "kind": "coins"
+        },
+        {
+          "kind": "address"
+        },
+        {
+          "kind": "intN",
+          "n": 32
+        },
+        {
+          "kind": "uintN",
+          "n": 32
+        },
+        {
+          "kind": "intN",
+          "n": 64
+        },
+        {
+          "kind": "uintN",
+          "n": 64
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "LockerStorage"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "OutMessage"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "CreateMessageOptions",
+          "type_args_ty_idx": [
+            0
+          ]
+        },
+        {
+          "enum_name": "BounceMode",
+          "kind": "EnumRef"
+        },
+        {
+          "kind": "uintN",
+          "n": 2
+        },
+        {
+          "alias_name": "OldBounceMode",
+          "kind": "AliasRef"
+        },
+        {
+          "kind": "union",
+          "stack_width": 2,
+          "variants": [
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 0,
+              "stack_type_id": 129,
+              "stack_width": 1,
+              "variant_ty_idx": 15
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 1,
+              "stack_type_id": 2,
+              "stack_width": 1,
+              "variant_ty_idx": 17
+            }
+          ]
+        },
+        {
+          "alias_name": "ExtraCurrenciesMap",
+          "kind": "AliasRef"
+        },
+        {
+          "kind": "varuintN",
+          "n": 32
+        },
+        {
+          "key_ty_idx": 8,
+          "kind": "mapKV",
+          "value_ty_idx": 20
+        },
+        {
+          "items_ty_idx": [
+            6,
+            19
+          ],
+          "kind": "tensor"
+        },
+        {
+          "kind": "union",
+          "stack_width": 3,
+          "variants": [
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 0,
+              "stack_type_id": 17,
+              "stack_width": 1,
+              "variant_ty_idx": 6
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 1,
+              "stack_type_id": 133,
+              "stack_width": 2,
+              "variant_ty_idx": 22
+            }
+          ]
+        },
+        {
+          "kind": "intN",
+          "n": 8
+        },
+        {
+          "kind": "uintN",
+          "n": 256
+        },
+        {
+          "items_ty_idx": [
+            24,
+            25
+          ],
+          "kind": "tensor"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "AutoDeployAddress"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "ContractState"
+        },
+        {
+          "kind": "union",
+          "stack_width": 3,
+          "variants": [
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 0,
+              "stack_type_id": 131,
+              "stack_width": 2,
+              "variant_ty_idx": 28
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 1,
+              "prefix_num": 1,
+              "stack_type_id": 3,
+              "stack_width": 1,
+              "variant_ty_idx": 3
+            }
+          ]
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "AddressShardingOptions"
+        },
+        {
+          "kind": "uintN",
+          "n": 5
+        },
+        {
+          "inner_ty_idx": 30,
+          "kind": "nullable",
+          "stack_type_id": 132,
+          "stack_width": 3
+        },
+        {
+          "kind": "union",
+          "stack_width": 8,
+          "variants": [
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 2,
+              "prefix_num": 0,
+              "stack_type_id": 8,
+              "stack_width": 1,
+              "variant_ty_idx": 7
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 2,
+              "prefix_num": 1,
+              "stack_type_id": 5,
+              "stack_width": 1,
+              "variant_ty_idx": 4
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 2,
+              "prefix_num": 2,
+              "stack_type_id": 134,
+              "stack_width": 2,
+              "variant_ty_idx": 26
+            },
+            {
+              "is_prefix_implicit": true,
+              "prefix_len": 2,
+              "prefix_num": 3,
+              "stack_type_id": 130,
+              "stack_width": 7,
+              "variant_ty_idx": 27
+            }
+          ]
+        },
+        {
+          "kind": "genericT",
+          "name_t": "TBody"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "CreateMessageOptions",
+          "type_args_ty_idx": [
+            34
+          ]
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "LockerReply"
+        },
+        {
+          "kind": "StructRef",
+          "struct_name": "UnpackOptions"
+        }
+      ]
+    },
+    "debug_marks_json": [
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_import": [
+          0
+        ],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 0,
+        "range": [
+          1,
+          9,
+          5,
+          9,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 1,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "ir_slots": [
+          0
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 2,
+        "ty_idx": 2,
+        "var_name": "in.body"
+      },
+      {
+        "kind": "stack",
+        "mark_id": 3,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 4,
+        "range": [
+          1,
+          9,
+          5,
+          9,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 5,
+        "stack": [
+          1
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 6,
+        "range": [
+          1,
+          9,
+          5,
+          9,
+          22
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 7,
+        "stack": []
+      },
+      {
+        "f_idx": 1,
+        "f_name": "onBouncedMessage",
+        "ir_import": [
+          0
+        ],
+        "is_builtin": false,
+        "is_inlined": true,
+        "kind": "enter_fun",
+        "mark_id": 8,
+        "range": [
+          1,
+          9,
+          5,
+          9,
+          22
+        ]
+      },
+      {
+        "ir_slots": [
+          0
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 9,
+        "ty_idx": 2,
+        "var_name": "in.body"
+      },
+      {
+        "f_idx": 1,
+        "f_name": "onBouncedMessage",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 10,
+        "range": [
+          1,
+          17,
+          1,
+          17,
+          2
+        ]
+      },
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 11,
+        "range": [
+          1,
+          14,
+          1,
+          14,
+          2
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 12,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 13,
+        "range": [
+          1,
+          10,
+          13,
+          10,
+          60
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 14,
+        "stack": [
+          4
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 15,
+        "range": [
+          1,
+          10,
+          13,
+          10,
+          60
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 16,
+        "stack": [
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 17,
+        "range": [
+          1,
+          10,
+          9,
+          10,
+          10
+        ]
+      },
+      {
+        "ir_lazy_slice": 3,
+        "ir_slots": [
+          8,
+          9
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 18,
+        "ty_idx": 12,
+        "var_name": "s"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 19,
+        "range": [
+          1,
+          11,
+          27,
+          11,
+          41
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 20,
+        "stack": [
+          3,
+          10
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 21,
+        "range": [
+          1,
+          11,
+          43,
+          11,
+          63
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 22,
+        "stack": [
+          3,
+          10,
+          11
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 23,
+        "range": [
+          1,
+          11,
+          5,
+          11,
+          64
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 24,
+        "stack": [
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 25,
+        "range": [
+          1,
+          12,
+          5,
+          13,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 26,
+        "stack": [
+          12,
+          3
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 27,
+        "stack": [
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 28,
+        "range": [
+          1,
+          12,
+          5,
+          13,
+          69
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 29,
+        "stack": [
+          13,
+          3
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 30,
+        "stack": [
+          13
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 31,
+        "stack": [
+          9
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 32,
+        "range": [
+          1,
+          12,
+          21,
+          12,
+          48
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 33,
+        "range": [
+          1,
+          12,
+          50,
+          12,
+          58
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 34,
+        "range": [
+          1,
+          12,
+          60,
+          12,
+          79
+        ]
+      },
+      {
+        "f_idx": 2,
+        "f_name": "createMessage<void>",
+        "ir_import": [
+          14,
+          15,
+          17,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          9,
+          25
+        ],
+        "is_builtin": true,
+        "is_inlined": true,
+        "kind": "enter_fun",
+        "mark_id": 35,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "ir_slots": [
+          14,
+          15,
+          17,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          9,
+          25
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 36,
+        "ty_idx": 14,
+        "var_name": "options"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 37,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 38,
+        "stack": [
+          9,
+          34
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 39,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 40,
+        "stack": [
+          9,
+          34
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 41,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 42,
+        "stack": [
+          34
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 43,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 44,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 45,
+        "stack": [
+          34
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 46,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 47,
+        "stack": [
+          89
+        ]
+      },
+      {
+        "f_idx": 2,
+        "f_name": "createMessage<void>",
+        "ir_return": [
+          89
+        ],
+        "kind": "leave_fun",
+        "mark_id": 48,
+        "range": [
+          1,
+          12,
+          5,
+          12,
+          82
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 49,
+        "range": [
+          1,
+          13,
+          15,
+          13,
+          68
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 50,
+        "stack": [
+          89,
+          92
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 51,
+        "range": [
+          1,
+          13,
+          10,
+          13,
+          14
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 52,
+        "stack": []
+      },
+      {
+        "f_idx": 0,
+        "f_name": "onInternalMessage",
+        "ir_return": [],
+        "kind": "leave_fun",
+        "mark_id": 53,
+        "range": [
+          1,
+          14,
+          1,
+          14,
+          2
+        ]
+      },
+      {
+        "f_idx": 3,
+        "f_name": "get_locker_data",
+        "ir_import": [],
+        "is_builtin": false,
+        "is_inlined": false,
+        "kind": "enter_fun",
+        "mark_id": 54,
+        "range": [
+          1,
+          21,
+          9,
+          21,
+          24
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 55,
+        "stack": []
+      },
+      {
+        "kind": "loc",
+        "mark_id": 56,
+        "range": [
+          1,
+          22,
+          36,
+          22,
+          54
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 57,
+        "stack": [
+          0
+        ]
+      },
+      {
+        "f_idx": 4,
+        "f_name": "LockerStorage.fromCell",
+        "ir_import": [
+          0,
+          1,
+          2
+        ],
+        "is_builtin": true,
+        "is_inlined": true,
+        "kind": "enter_fun",
+        "mark_id": 58,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "ir_slots": [
+          0
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 59,
+        "ty_idx": 3,
+        "var_name": "packedCell"
+      },
+      {
+        "ir_slots": [
+          1,
+          2
+        ],
+        "is_parameter": true,
+        "kind": "var",
+        "mark_id": 60,
+        "ty_idx": 37,
+        "var_name": "options"
+      },
+      {
+        "kind": "loc",
+        "mark_id": 61,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 62,
+        "stack": [
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 63,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 64,
+        "stack": [
+          4,
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 65,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 66,
+        "stack": [
+          4,
+          5,
+          3
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 67,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "kind": "stack",
+        "mark_id": 68,
+        "stack": [
+          4,
+          5
+        ]
+      },
+      {
+        "f_idx": 4,
+        "f_name": "LockerStorage.fromCell",
+        "ir_return": [
+          4,
+          5
+        ],
+        "kind": "leave_fun",
+        "mark_id": 69,
+        "range": [
+          1,
+          22,
+          13,
+          22,
+          55
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 70,
+        "range": [
+          1,
+          22,
+          9,
+          22,
+          10
+        ]
+      },
+      {
+        "ir_slots": [
+          6,
+          7
+        ],
+        "is_parameter": false,
+        "kind": "var",
+        "mark_id": 71,
+        "ty_idx": 12,
+        "var_name": "s"
+      },
+      {
+        "kind": "stack",
+        "mark_id": 72,
+        "stack": [
+          6,
+          7
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 73,
+        "range": [
+          1,
+          23,
+          14,
+          23,
+          30
+        ]
+      },
+      {
+        "kind": "loc",
+        "mark_id": 74,
+        "range": [
+          1,
+          23,
+          32,
+          23,
+          58
+        ]
+      },
+      {
+        "f_idx": 3,
+        "f_name": "get_locker_data",
+        "ir_return": [
+          6,
+          7
+        ],
+        "kind": "leave_fun",
+        "mark_id": 75,
+        "range": [
+          1,
+          23,
+          5,
+          23,
+          60
+        ]
+      }
+    ],
+    "debug_marks_base64": "te6ccgECdQEAAnkAAgEgAQICAUgGBwFDv8tRS2kSeULjPfdJ4YfFGEir+G1RruLcPyCFvDGFBOfj8AMCA85ABAUBAfw0AgFIMTEBQ79vTwTmXmMnd3xWRItZt+jDe1C8Srw4JbMo5YtrUMThDsAIAUO/TO7eh2Lcdk1GO5FrcezusacyH1vXhw35WipooCLkshrAFAIDzMAJCgIBbgsMAgFiIyQCAfQzMwIBIA0OAgEgDxACASAQEQIBIDMSAgEgEhICASA4OAEBIBMABKgQAgPNQBUWAgEgFxgCASAZGgIBIC0uAgEgQUICASBbXAIBSBscAgEgHR4CAUghIQIBIHJyAgEgHx8BASAgAASpGAEBICIABKkoAgEgJSYCAUgqKgIBICdFAgEgKioCASAoKAEBICkABKgoAgEgKysBASAsAASoQAIBIC8wAgFYOzwCASAxMgIBIDU2AgEgMzMCASAzNwEBIDQAAdUCASA3OAEBSDoBASA5AQEgOgAEqAgABKgYAgEgPT0CASA/PwEBID4ABKggAQEgQAAEqDACASBDRAIBIE5PAgEgRUUCASBISQIBIEZGAQEgRwAEqDgCASBKSgIBIExMAQEgSwAEqGABASBNAASoaAIBIFBRAgEgVl8CASBSUgIBIFRXAQEgUwAEqHgBASBVAASoiAIBIFdYAQEgWQEBIFoABKiQAASooAIBIF1eAgEgZWYCASBfXwIBIF9gAgEgYWECASBjYwEBIGIABKioAQEgZAAEqLACASBnaAIBIG1uAgEgaWkCASBrawEBIGoABKjIAQEgbAAEqNgCASBvcQIBIHFyAQEgcAAEqOABASBzAQEgdAAEqPgABKkA"
+  },
+  "files": [
+    {
+      "path": "contracts/common.tolk",
+      "content_hash": "b230d14d0dc1c1e22f4477072cf90f0640793864de6abf4911481ec13fad27ea",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "contracts/locker.tolk",
+      "content_hash": "2e81f07c62173ee8f7fe26523957412716eac0212d5d7179aaaed12baeb5de10",
+      "include_in_command": true,
+      "is_stdlib": false,
+      "has_include_directives": true
+    },
+    {
+      "path": "output/locker.abi.json",
+      "content_hash": "e27b5818a43dd2c8532ac62d501424226eb631ead64e8a54d2b69cb477f60f30"
+    }
+  ]
+}
