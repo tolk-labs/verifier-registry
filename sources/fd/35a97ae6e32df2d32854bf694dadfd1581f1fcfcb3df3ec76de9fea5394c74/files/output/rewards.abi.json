@@ -1,0 +1,291 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "AskToTransfer"
+    },
+    {
+      "kind": "addressOpt"
+    },
+    {
+      "kind": "nullable",
+      "inner_ty_idx": 3
+    },
+    {
+      "kind": "AliasRef",
+      "alias_name": "ForwardPayloadRemainder"
+    },
+    {
+      "kind": "remaining"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ReturnExcessesBack"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "PqKeys"
+    },
+    {
+      "kind": "uintN",
+      "n": 128
+    },
+    {
+      "kind": "uintN",
+      "n": 256
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RewardsReply"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "RewardsReply",
+      "ty_idx": 21,
+      "fields": [
+        {
+          "name": "pot",
+          "ty_idx": 1
+        },
+        {
+          "name": "nextBatch",
+          "ty_idx": 1
+        },
+        {
+          "name": "received",
+          "ty_idx": 1
+        },
+        {
+          "name": "paidHolders",
+          "ty_idx": 1
+        },
+        {
+          "name": "keeper",
+          "ty_idx": 7
+        },
+        {
+          "name": "team",
+          "ty_idx": 13
+        },
+        {
+          "name": "pool",
+          "ty_idx": 13
+        },
+        {
+          "name": "jettonWallet",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "alias",
+      "name": "ForwardPayloadRemainder",
+      "ty_idx": 15,
+      "target_ty_idx": 16
+    },
+    {
+      "kind": "struct",
+      "name": "AskToTransfer",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 260734629,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "jettonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "transferRecipient",
+          "ty_idx": 7
+        },
+        {
+          "name": "sendExcessesTo",
+          "ty_idx": 13
+        },
+        {
+          "name": "customPayload",
+          "ty_idx": 14
+        },
+        {
+          "name": "forwardTonAmount",
+          "ty_idx": 6
+        },
+        {
+          "name": "forwardPayload",
+          "ty_idx": 15
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ReturnExcessesBack",
+      "ty_idx": 17,
+      "prefix": {
+        "prefix_num": 3576854235,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "PqKeys",
+      "ty_idx": 18,
+      "fields": [
+        {
+          "name": "keeperId",
+          "ty_idx": 19
+        },
+        {
+          "name": "keeperKey",
+          "ty_idx": 20
+        },
+        {
+          "name": "keeperSeq",
+          "ty_idx": 9
+        },
+        {
+          "name": "teamId",
+          "ty_idx": 19
+        },
+        {
+          "name": "teamKey",
+          "ty_idx": 20
+        },
+        {
+          "name": "teamSeq",
+          "ty_idx": 9
+        }
+      ]
+    }
+  ],
+  "storage": {},
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 2
+    },
+    {
+      "body_ty_idx": 17
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 87058,
+      "name": "get_pq_keys",
+      "parameters": [],
+      "return_ty_idx": 18
+    },
+    {
+      "tvm_method_id": 74945,
+      "name": "get_rewards_data",
+      "parameters": [],
+      "return_ty_idx": 21
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_UNAUTHORIZED",
+      "err_code": 401
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_VALUE",
+      "err_code": 408
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_STATE",
+      "err_code": 410
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_ZERO",
+      "err_code": 412
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_PARAMS",
+      "err_code": 415
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_POT",
+      "err_code": 418
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_BATCH",
+      "err_code": 419
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_PQ_SIGNATURE",
+      "err_code": 420
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
