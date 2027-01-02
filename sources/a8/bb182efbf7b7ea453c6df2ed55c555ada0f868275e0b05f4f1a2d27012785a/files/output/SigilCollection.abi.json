@@ -1,0 +1,299 @@
+{
+  "abi_schema_version": "1.0",
+  "contract_name": "",
+  "unique_types": [
+    {
+      "kind": "void"
+    },
+    {
+      "kind": "int"
+    },
+    {
+      "kind": "slice"
+    },
+    {
+      "kind": "cell"
+    },
+    {
+      "kind": "builder"
+    },
+    {
+      "kind": "bool"
+    },
+    {
+      "kind": "coins"
+    },
+    {
+      "kind": "address"
+    },
+    {
+      "kind": "intN",
+      "n": 32
+    },
+    {
+      "kind": "uintN",
+      "n": 32
+    },
+    {
+      "kind": "intN",
+      "n": 64
+    },
+    {
+      "kind": "uintN",
+      "n": 64
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "DeployItem"
+    },
+    {
+      "kind": "uintN",
+      "n": 16
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "ResponseRoyaltyParams"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "RoyaltyParams"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "CollectionDataReply"
+    },
+    {
+      "kind": "StructRef",
+      "struct_name": "MintDataReply"
+    }
+  ],
+  "struct_instantiations": [],
+  "alias_instantiations": [],
+  "declarations": [
+    {
+      "kind": "struct",
+      "name": "CollectionDataReply",
+      "ty_idx": 16,
+      "fields": [
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "collectionContent",
+          "ty_idx": 3
+        },
+        {
+          "name": "ownerAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "MintDataReply",
+      "ty_idx": 17,
+      "fields": [
+        {
+          "name": "cap",
+          "ty_idx": 1
+        },
+        {
+          "name": "nextItemIndex",
+          "ty_idx": 11
+        },
+        {
+          "name": "mintPrice",
+          "ty_idx": 6
+        },
+        {
+          "name": "fNet",
+          "ty_idx": 6
+        },
+        {
+          "name": "itemRent",
+          "ty_idx": 6
+        },
+        {
+          "name": "rCol",
+          "ty_idx": 6
+        },
+        {
+          "name": "itemDeployGas",
+          "ty_idx": 6
+        },
+        {
+          "name": "mintGasBudget",
+          "ty_idx": 6
+        },
+        {
+          "name": "treasury",
+          "ty_idx": 7
+        },
+        {
+          "name": "royaltyNumerator",
+          "ty_idx": 13
+        },
+        {
+          "name": "royaltyDenominator",
+          "ty_idx": 13
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "RoyaltyParams",
+      "ty_idx": 15,
+      "fields": [
+        {
+          "name": "numerator",
+          "ty_idx": 13
+        },
+        {
+          "name": "denominator",
+          "ty_idx": 13
+        },
+        {
+          "name": "royaltyAddress",
+          "ty_idx": 7
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "DeployItem",
+      "ty_idx": 12,
+      "prefix": {
+        "prefix_num": 1397311248,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "itemIndex",
+          "ty_idx": 13
+        },
+        {
+          "name": "ownerAddress",
+          "ty_idx": 7
+        },
+        {
+          "name": "content",
+          "ty_idx": 3
+        },
+        {
+          "name": "treasury",
+          "ty_idx": 7
+        },
+        {
+          "name": "fnet",
+          "ty_idx": 6
+        }
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "ResponseRoyaltyParams",
+      "ty_idx": 14,
+      "prefix": {
+        "prefix_num": 2831876269,
+        "prefix_len": 32
+      },
+      "fields": [
+        {
+          "name": "queryId",
+          "ty_idx": 11
+        },
+        {
+          "name": "royaltyParams",
+          "ty_idx": 15
+        }
+      ]
+    }
+  ],
+  "storage": {},
+  "incoming_messages": [],
+  "incoming_external": [],
+  "outgoing_messages": [
+    {
+      "body_ty_idx": 12
+    },
+    {
+      "body_ty_idx": 14
+    }
+  ],
+  "emitted_events": [],
+  "get_methods": [
+    {
+      "tvm_method_id": 102491,
+      "name": "get_collection_data",
+      "parameters": [],
+      "return_ty_idx": 16
+    },
+    {
+      "tvm_method_id": 92067,
+      "name": "get_nft_address_by_index",
+      "parameters": [
+        {
+          "name": "index",
+          "ty_idx": 1
+        }
+      ],
+      "return_ty_idx": 7
+    },
+    {
+      "tvm_method_id": 68445,
+      "name": "get_nft_content",
+      "parameters": [
+        {
+          "name": "itemIndex",
+          "ty_idx": 1
+        },
+        {
+          "name": "individualNftContent",
+          "ty_idx": 3
+        }
+      ],
+      "return_ty_idx": 3
+    },
+    {
+      "tvm_method_id": 128411,
+      "name": "get_royalty_params",
+      "parameters": [],
+      "return_ty_idx": 15
+    },
+    {
+      "tvm_method_id": 73144,
+      "name": "get_mint_data",
+      "parameters": [],
+      "return_ty_idx": 17
+    }
+  ],
+  "thrown_errors": [
+    {
+      "kind": "constant",
+      "name": "ERR_NOT_ENOUGH_TON",
+      "err_code": 402
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_CAP_REACHED",
+      "err_code": 403
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_INVALID_ITEM_INDEX",
+      "err_code": 406
+    },
+    {
+      "kind": "plain_int",
+      "err_code": 65535
+    },
+    {
+      "kind": "constant",
+      "name": "ERR_WRONG_OP",
+      "err_code": 65535
+    }
+  ],
+  "compiler_name": "tolk",
+  "compiler_version": "1.5.0"
+}
